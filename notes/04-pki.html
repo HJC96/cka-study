@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04. 인증서 · PKI 기초 · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">04. 인증서 · PKI 기초</span>
+
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#파일-종류">파일 종류</a></li>
+<li><a href="#인증서-열어-보기">인증서 열어 보기</a></li>
+<li><a href="#ca는-두-개">CA는 두 개</a></li>
+<li><a href="#apiserver-인증서의-san">apiserver 인증서의 SAN</a></li>
+<li><a href="#crt와-key가-한-쌍인지-확인-rsa-키">crt와 key가 한 쌍인지 확인 (RSA 키)</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 04</p>
+<h1>인증서 · PKI 기초</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>crt = 신분증, key = 증거, ca.crt = 관청. CN은 Subject를 본다. CA는 쿠버네티스용과 etcd용 두 개.</p>
+<p>인증서(<code>.crt</code>)는 신분증, 비밀키(<code>.key</code>)는 그 신분증이 내 것이라는 증거, CA(<code>ca.crt</code>)는 신분증을 발급하는 관청이다. kubeadm 클러스터에는 관청이 두 곳(쿠버네티스 CA, etcd CA) 있다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="파일-종류">
+<h3>파일 종류</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>이름</th><th>무엇</th><th>공개해도 되나</th></tr></thead>
+<tbody>
+<tr><td><code>.crt</code></td><td>인증서: 공개키, 신원 정보, CA 서명</td><td>됨</td></tr>
+<tr><td><code>.key</code></td><td>비밀키 (인증서의 짝)</td><td>절대 안 됨</td></tr>
+<tr><td><code>ca.crt</code></td><td>인증서를 검증하는 기준. Subject와 Issuer가 같은 자기 서명 인증서</td><td>됨</td></tr>
+<tr><td><code>.pem</code></td><td>저장 형식 이름. BEGIN과 END 줄 사이의 Base64 텍스트</td><td>내용물에 따라 다름</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>.crt</code>, <code>.key</code>는 내용물을 나타내는 이름이고, <code>.pem</code>은 형식 이름이다. 쿠버네티스의 crt, key 파일은 PEM 형식이다.</li>
+<li><code>-----BEGIN</code> 뒤의 단어가 내용물을 알려 준다. CERTIFICATE는 인증서, PRIVATE KEY는 비밀키, CERTIFICATE REQUEST는 CSR이다.</li>
+<li>PEM이 아닌 형식은 바이너리인 DER이다. cat으로 열면 깨진 문자가 나온다.</li>
+<li>AWS EC2 키 페어의 <code>.pem</code> 파일도 열어 보면 PEM 형식의 비밀키다.</li>
+</ul>
+</section>
+<section class="concept" id="인증서-열어-보기">
+<h3>인증서 열어 보기</h3>
+<div class="code" data-lang="bash"><pre><code>openssl x509 -in /etc/kubernetes/pki/apiserver.crt -text -noout
+openssl x509 -in &lt;파일.crt&gt; -text -noout | grep -E "Issuer|Subject:|Not After"
+openssl x509 -in &lt;파일.crt&gt; -text -noout | grep -A1 "Alternative"</code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>항목</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td>Subject (CN)</td><td>이 인증서의 주인. CN을 묻는 문제는 이것</td></tr>
+<tr><td>Issuer</td><td>발급자(CA)</td></tr>
+<tr><td>Validity</td><td>유효기간. Not After가 만료일</td></tr>
+<tr><td>Subject Alternative Name</td><td>이 인증서로 증명할 수 있는 이름과 IP</td></tr>
+<tr><td>CA:FALSE</td><td>일반 인증서. 남에게 서명할 수 없음</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li class="warn">⚠️ 실습의 apiserver.crt는 Subject가 <code>CN = kube-apiserver</code>, Issuer가 <code>CN = kubernetes</code>였다. Issuer를 고르면 틀린다.</li>
+<li>문제의 <code>file-path.crt</code>는 자리 표시다. 실제 경로를 넣는다.</li>
+</ul>
+</section>
+<section class="concept" id="ca는-두-개">
+<h3>CA는 두 개</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>CA</th><th>파일</th><th>발급 대상</th></tr></thead>
+<tbody>
+<tr><td>쿠버네티스 CA</td><td><code>/etc/kubernetes/pki/ca.crt</code></td><td>apiserver, kubelet, 관리자 등</td></tr>
+<tr><td>etcd CA</td><td><code>/etc/kubernetes/pki/etcd/ca.crt</code></td><td>etcd의 server, peer 등</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>etcd CA는 etcd.yaml의 <code>--trusted-ca-file</code>로 확인한다 → <a href="05-etcd.html#etcd-설정에서-찾을-값">05</a></li>
+<li>이름이 <code>ca.crt</code>면 CA, <code>server</code>나 <code>client</code>가 붙으면 CA가 발급한 개별 신분증이다.</li>
+<li>kubelet 설정에도 CA가 두 군데 나오는데 검증하는 방향이 반대다 → <a href="17-kubelet.html#ca가-양쪽에-있지만-검증-방향이-반대다">17</a></li>
+</ul>
+</section>
+<section class="concept" id="apiserver-인증서의-san">
+<h3>apiserver 인증서의 SAN</h3>
+<p>kubeadm이 만드는 apiserver 인증서에는 kubernetes, kubernetes.default, kubernetes.default.svc, kubernetes.default.svc.cluster.local, 노드 이름, <code>kubernetes</code> Service의 ClusterIP, 노드 IP가 들어 있다. 목록에 없는 이름으로 접속하면 <code>x509: certificate is valid for ..., not ...</code> 에러가 난다.</p>
+<p class="warn">⚠️ 설정되지 않은 이름을 고르는 문제는 이 목록과 대조하면 된다. 실습의 kube-master처럼 옛 강의에 나오는 이름이 함정이다.</p>
+</section>
+<section class="concept" id="crt와-key가-한-쌍인지-확인-rsa-키">
+<h3>crt와 key가 한 쌍인지 확인 (RSA 키)</h3>
+<div class="code" data-lang="bash"><pre><code>openssl x509 -in server.crt -noout -modulus | md5sum
+openssl rsa  -in server.key -noout -modulus | md5sum    <span class="c"># 두 값이 같으면 한 쌍</span></code></pre></div>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+</section>
+
+<nav class="pager">
+<a class="prev" href="03-drain-taint.html"><span>← 이전</span>03. drain · cordon · uncordon · taint</a>
+<a class="next" href="05-etcd.html"><span>다음 →</span>05. etcd 백업 · 복구</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

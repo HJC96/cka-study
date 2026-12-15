@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12. 사이드카 컨테이너 · 로그 · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">12. 사이드카 컨테이너 · 로그</span>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#다른-컨테이너의-파일은-공유-볼륨으로-읽는다">다른 컨테이너의 파일은 공유 볼륨으로 읽는다</a></li>
+<li><a href="#로그가-kubectl-logs까지-가는-길">로그가 kubectl logs까지 가는 길</a></li>
+<li><a href="#파드의-컨테이너-목록은-바꿀-수-없어-다시-만든다">파드의 컨테이너 목록은 바꿀 수 없어 다시 만든다</a></li>
+<li><a href="#사이드카-패턴은-흔하지만-tail-중계는-레거시용">사이드카 패턴은 흔하지만, tail 중계는 레거시용</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+<ol>
+<li><a href="#사이드카-10--side-car-container-pod-실행"><span class="tag">사이드카</span> 10 · Side-car Container Pod 실행</a></li>
+</ol>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 12</p>
+<h1>사이드카 컨테이너 · 로그</h1>
+<p class="tldr"><span class="label">한 줄 요약</span>kubectl logs는 컨테이너의 stdout만 보여 준다. 로그를 파일에만 쓰는 앱은 사이드카 컨테이너가 그 파일을 tail로 읽어 자기 stdout에 내보내게 하고, 두 컨테이너가 같은 볼륨을 마운트해 파일을 공유한다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="다른-컨테이너의-파일은-공유-볼륨으로-읽는다">
+<h3>다른 컨테이너의 파일은 공유 볼륨으로 읽는다</h3>
+<p>같은 파드의 컨테이너끼리 네트워크는 공유하지만 파일시스템은 각자 따로다(<a href="14-pod-network.html#ip는-파드마다-하나-cni는-클러스터에-하나">14. IP는 파드마다 하나</a>). 그래서 emptyDir 볼륨을 만들어 두 컨테이너 모두 <code>/var/log</code>에 마운트한다. 실제 파일은 노드 디스크의 한 폴더에 하나만 있고, 두 컨테이너가 그 폴더를 각자 <code>/var/log</code>로 본다.</p>
+<div class="code"><pre><code>노드 디스크
+└─ /var/lib/kubelet/pods/&lt;파드ID&gt;/volumes/kubernetes.io~empty-dir/logs/
+     └─ cart-app.log        <span class="n">← 실제 파일은 여기 하나뿐</span>
+
+cart-app 컨테이너: /var/log ─┐
+                             ├─ 둘 다 위 폴더를 가리킴
+sidecar  컨테이너: /var/log ─┘</code></pre></div>
+</section>
+<section class="concept" id="로그가-kubectl-logs까지-가는-길">
+<h3>로그가 kubectl logs까지 가는 길</h3>
+<ol>
+<li>cart-app이 <code>/var/log/cart-app.log</code>에 쓴다. 실제로는 공유 볼륨에 저장된다.</li>
+<li>sidecar의 <code>tail -n+1 -f</code>가 같은 파일을 읽어 자기 stdout으로 출력한다. <code>-n+1</code>은 첫 줄부터, <code>-f</code>는 새 줄을 계속 따라간다는 뜻이다.</li>
+<li>containerd가 각 컨테이너의 stdout을 노드의 <code>/var/log/pods/&lt;네임스페이스&gt;_&lt;파드&gt;_&lt;UID&gt;/sidecar/0.log</code>에 저장한다.</li>
+<li><code>kubectl logs eshop-cart-app -c sidecar</code>를 치면 kubelet이 그 파일을 읽어 돌려준다.</li>
+</ol>
+<p>비유하면 cart-app은 화이트보드(공유 볼륨)에만 메모하는 사람, sidecar는 새 메모를 마이크(stdout)로 읽어 주는 사람, kubectl logs는 그 방송을 듣는 사람이다.</p>
+<p class="warn">⚠️ 컨테이너가 2개면 <code>-c</code> 없이 kubectl logs를 쳤을 때 첫 번째 컨테이너(cart-app)의 stdout이 나온다. 비어 있으니 <code>-c sidecar</code>를 붙인다.</p>
+<p>같은 <code>/var/log/pods/</code> 아래 파일은 apiserver가 죽어 kubectl을 못 쓸 때 컨트롤 플레인 로그를 직접 읽는 데도 쓴다 → <a href="16-control-plane.html#진단-순서">16</a></p>
+</section>
+<section class="concept" id="파드의-컨테이너-목록은-바꿀-수-없어-다시-만든다">
+<h3>파드의 컨테이너 목록은 바꿀 수 없어 다시 만든다</h3>
+<p><code>kubectl edit</code>로 컨테이너를 추가하면 Forbidden 에러가 난다. YAML로 뽑아 고친 뒤 <code>kubectl replace --force</code>로 지웠다 다시 만든다. edit에서 막히면 <code>/tmp/kubectl-edit-xxxx.yaml</code>에 수정본이 남으니 그 파일로 <code>replace --force -f</code> 해도 된다.</p>
+<div class="code" data-lang="yaml"><pre><code><span class="k">spec</span>:
+  <span class="k">containers</span>:
+  - <span class="k">name</span>: cart-app
+    <span class="c"># image, command 등 기존 내용은 그대로</span>
+    <span class="k">volumeMounts</span>:            <span class="c"># 없으면 이 부분만 추가</span>
+    - <span class="k">name</span>: logs
+      <span class="k">mountPath</span>: /var/log
+  - <span class="k">name</span>: sidecar            <span class="c"># 새로 추가</span>
+    <span class="k">image</span>: busybox
+    <span class="k">command</span>: ["/bin/sh", "-c", "tail -n+1 -f /var/log/cart-app.log"]
+    <span class="k">volumeMounts</span>:
+    - <span class="k">name</span>: logs
+      <span class="k">mountPath</span>: /var/log
+  <span class="k">volumes</span>:                   <span class="c"># 없으면 추가</span>
+  - <span class="k">name</span>: logs
+    <span class="k">emptyDir</span>: {}</code></pre></div>
+<ul>
+<li>"Don't modify the cart-app"은 image, command 같은 기존 설정을 건드리지 말라는 뜻이다. cart-app에 <code>/var/log</code> 마운트가 없으면 공유가 안 되므로 volumeMount 추가는 필요하다.</li>
+<li>cart-app에 이미 <code>/var/log</code>로 마운트된 볼륨이 있으면 그 이름을 그대로 쓴다.</li>
+<li>kubernetes.io 문서의 <a href="https://kubernetes.io/docs/concepts/cluster-administration/logging/" target="_blank" rel="noopener">Logging Architecture</a> 페이지에 streaming sidecar 예제가 있다. 시험 중 검색해서 쓸 수 있다.</li>
+<li>최근 버전에는 initContainers에 <code>restartPolicy: Always</code>를 주는 네이티브 사이드카도 있지만, 문서 예제는 일반 containers에 추가하는 방식이다.</li>
+</ul>
+</section>
+<section class="concept" id="사이드카-패턴은-흔하지만-tail-중계는-레거시용">
+<h3>사이드카 패턴은 흔하지만, tail 중계는 레거시용</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>방식</th><th>구조</th><th>실무 빈도</th></tr></thead>
+<tbody>
+<tr><td>stdout + 노드 에이전트</td><td>앱은 stdout으로만 출력하고, 노드마다 뜬 수집기(DaemonSet)가 <code>/var/log/containers</code>를 읽어 Loki, Elasticsearch 등으로 보낸다</td><td>가장 흔함</td></tr>
+<tr><td>스트리밍 사이드카 (이 문제)</td><td>앱은 파일에 쓰고, 사이드카가 tail로 stdout에 중계한다</td><td>레거시 대응용</td></tr>
+<tr><td>로그 에이전트 사이드카</td><td>사이드카가 Fluent Bit 같은 수집기를 직접 돌려 외부로 보낸다</td><td>특수한 경우</td></tr>
+</tbody>
+</table></div>
+<p>스트리밍 사이드카는 코드나 설정을 못 바꾸는 레거시 앱, 또는 로그 파일이 여러 개라 구분해야 할 때 쓴다. 같은 로그를 파일과 stdout 두 곳에 저장해 디스크를 두 배로 쓰고(공식 문서 주의사항), 파일 로테이션도 따로 챙겨야 한다.</p>
+<p>로그 외 사이드카 예로는 Istio의 Envoy 프록시, Vault Agent, Cloud SQL Proxy, 설정 리로더가 있다. Spring Boot는 기본이 콘솔 출력이라 쿠버네티스에서는 그대로 두는 게 정석이다.</p>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<article class="lab" id="사이드카-10--side-car-container-pod-실행">
+<h3><span class="tag">사이드카</span> 10 · Side-car Container Pod 실행</h3>
+<p class="lab-meta">CKA 문제 모음 · 10번 · 2026-12-15</p>
+<ul>
+<li class="situation"><p><strong>문제</strong>: 작업 클러스터: <code>kubectl config use-context k8s</code></p>
+<blockquote>
+<p>An existing Pod needs to be integrated into the Kubernetes built-in logging architecture (e.g. kubectl logs). Adding a streaming sidecar container is a good and common way to accomplish this requirement.</p>
+<p>Task: Add a sidecar container named <code>sidecar</code>, using the busybox Image, to the existing Pod <code>eshop-cart-app</code>. The new sidecar container has to run the following command: <code>/bin/sh -c "tail -n+1 -f /var/log/cart-app.log"</code>. Use a Volume, mounted at <code>/var/log</code>, to make the log file <code>cart-app.log</code> available to the sidecar container. Don't modify the <code>cart-app</code>.</p>
+</blockquote></li>
+<li class="answer"><p><strong>풀이</strong></p>
+<div class="code" data-lang="bash"><pre><code>kubectl config use-context k8s
+kubectl get pod eshop-cart-app -o yaml &gt; cart.yaml
+cp cart.yaml cart.yaml.bak
+grep -n -A3 -E 'volumeMounts|volumes:' cart.yaml    <span class="c"># 기존 볼륨 확인</span>
+vi cart.yaml                                       <span class="c"># sidecar 추가, 볼륨 공유</span>
+kubectl replace --force -f cart.yaml
+kubectl get pod eshop-cart-app                     <span class="c"># READY 2/2</span>
+kubectl logs eshop-cart-app -c sidecar</code></pre></div></li>
+<li class="why"><p><strong>해설</strong>: kubectl edit로는 컨테이너를 추가할 수 없어 replace --force로 다시 만든다. cart-app의 image와 command는 그대로 두고, 공유에 필요한 volumeMount만 추가한다.</p></li>
+<li><p><strong>관련 개념</strong>: <a href="#파드의-컨테이너-목록은-바꿀-수-없어-다시-만든다">풀이 패턴</a> · <a href="#다른-컨테이너의-파일은-공유-볼륨으로-읽는다">볼륨 공유</a></p></li>
+</ul>
+</article>
+</section>
+
+<nav class="pager">
+<a class="prev" href="11-rollout.html"><span>← 이전</span>11. Deployment 롤링 업데이트 · 롤백</a>
+<a class="next" href="13-cri-cni.html"><span>다음 →</span>13. CRI 소켓 · CNI 플러그인</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

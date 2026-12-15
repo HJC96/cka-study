@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05. etcd 백업 · 복구 · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">05. etcd 백업 · 복구</span>
+
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#etcd-설정에서-찾을-값">etcd 설정에서 찾을 값</a></li>
+<li><a href="#백업">백업</a></li>
+<li><a href="#스냅샷에-들어가는-것">스냅샷에 들어가는 것</a></li>
+<li><a href="#복구">복구</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 05</p>
+<h1>etcd 백업 · 복구</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>2379 클라이언트, 2380 peer. 백업 = save + 출입증 세 개. 복구 = restore(새 폴더) + hostPath 변경.</p>
+<p>etcd 백업은 <code>etcdctl snapshot save</code>에 접속 정보 네 개(주소, CA, 인증서, 키)를 붙이면 된다. 복구는 스냅샷을 새 폴더에 풀고, etcd가 그 폴더를 보게 바꾸는 두 단계다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="etcd-설정에서-찾을-값">
+<h3>etcd 설정에서 찾을 값</h3>
+<p><code>/etc/kubernetes/manifests/etcd.yaml</code> 또는 <code>kubectl describe pod etcd-controlplane -n kube-system</code>에서 찾는다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>etcd 플래그</th><th>의미</th><th>etcdctl 옵션</th></tr></thead>
+<tbody>
+<tr><td><code>--listen-client-urls</code></td><td>클라이언트 접속 주소 (2379)</td><td><code>--endpoints</code></td></tr>
+<tr><td><code>--trusted-ca-file</code></td><td>etcd CA</td><td><code>--cacert</code></td></tr>
+<tr><td><code>--cert-file</code></td><td>etcd 서버 인증서</td><td><code>--cert</code></td></tr>
+<tr><td><code>--key-file</code></td><td>그 비밀키</td><td><code>--key</code></td></tr>
+<tr><td><code>--data-dir</code></td><td>데이터 폴더</td><td>복구 때 사용</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>포트 2379는 클라이언트용, 2380은 etcd 멤버끼리(peer), 2381은 metrics다.</li>
+<li class="warn">⚠️ <code>--peer-cert-file</code>처럼 <code>peer-</code>가 붙은 플래그와 헷갈리지 않는다.</li>
+<li class="warn">⚠️ 10.96.0.1 같은 주소는 <code>kubernetes</code> Service, 즉 apiserver다. etcd가 아니다.</li>
+<li>인증서 옵션은 백업할 내용이 아니라 접속용 출입증이다. etcd가 <code>--client-cert-auth=true</code>라서 셋 다 필요하다.</li>
+<li>kubeadm의 etcd server.crt는 클라이언트 인증 용도도 허용돼서 etcdctl이 빌려 쓸 수 있다.</li>
+</ul>
+</section>
+<section class="concept" id="백업">
+<h3>백업</h3>
+<div class="code" data-lang="bash"><pre><code>ETCDCTL_API=3 etcdctl snapshot save /opt/snapshot-pre-boot.db \
+  --endpoints=https://127.0.0.1:2379 \
+  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/server.crt \
+  --key=/etc/kubernetes/pki/etcd/server.key
+
+etcdutl snapshot status /opt/snapshot-pre-boot.db -w table    <span class="c"># 확인</span></code></pre></div>
+<ul>
+<li>성공하면 <code>Snapshot saved at ...</code>이 나온다.</li>
+<li>값 찾기: <code>grep -E "trusted-ca-file|cert-file|key-file|listen-client" /etc/kubernetes/manifests/etcd.yaml</code>에서 <code>peer-</code>가 없는 줄을 고른다.</li>
+<li>공식 문서 예시의 빈칸 이름(<code>&lt;trusted-ca-file&gt;</code>, <code>&lt;cert-file&gt;</code>, <code>&lt;key-file&gt;</code>)이 etcd 플래그 이름과 같다. 내용을 몰라도 기계적으로 채울 수 있다.</li>
+<li class="warn">⚠️ 문서의 Built-in snapshot 예시에는 TLS 옵션이 없다. Snapshot using etcdctl options 예시를 쓴다.</li>
+</ul>
+</section>
+<section class="concept" id="스냅샷에-들어가는-것">
+<h3>스냅샷에 들어가는 것</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>들어감</th><th>안 들어감</th></tr></thead>
+<tbody>
+<tr><td>etcd의 모든 키: Deployment, Pod, Service, Secret, ConfigMap, RBAC, Namespace, CRD (찍은 시점 기준)</td><td>PV 안의 실제 데이터, 인증서(<code>pki</code>), static pod 매니페스트, kubelet 설정, 이미지</td></tr>
+</tbody>
+</table></div>
+<p>MySQL Deployment가 있다는 정보는 복구되지만 MySQL 안의 테이블은 복구되지 않는다. Secret도 들어가니 스냅샷 파일은 비밀번호 모음집처럼 보관한다.</p>
+</section>
+<section class="concept" id="복구">
+<h3>복구</h3>
+<div class="code" data-lang="bash"><pre><code><span class="c"># 1. 새 폴더에 풀기 (파일 작업이라 인증서 옵션 불필요)</span>
+etcdutl snapshot restore /opt/snapshot-pre-boot.db --data-dir /var/lib/etcd-from-backup
+
+<span class="c"># 2. etcd.yaml의 volumes에서 etcd-data의 hostPath만 변경</span>
+vi /etc/kubernetes/manifests/etcd.yaml
+<span class="c">#   - hostPath:</span>
+<span class="c">#       path: /var/lib/etcd-from-backup    # /var/lib/etcd 에서 변경</span>
+<span class="c">#       type: DirectoryOrCreate</span>
+<span class="c">#     name: etcd-data</span>
+
+<span class="c"># 3. 1~2분 기다린 뒤 확인</span>
+watch crictl ps
+kubectl get deploy,svc,po</code></pre></div>
+<ul>
+<li class="warn">⚠️ restore만 하면 반영되지 않는다. etcd가 새 폴더를 보도록 바꿔야 한다.</li>
+<li><code>--data-dir=/var/lib/etcd</code>와 <code>mountPath</code>는 컨테이너 안쪽 경로라 그대로 둔다. hostPath는 노드의 어느 폴더를 그 경로에 연결할지 정한다.</li>
+<li>apiserver가 꼬이면 manifest를 <code>/tmp</code>로 옮겼다가 20초 뒤 되돌려서 재시작한다 → <a href="16-control-plane.html#그래도-안-될-때">16</a></li>
+<li>백업은 데이터가 멀쩡할 때 떠야 한다. 이미 사라진 뒤에 뜬 스냅샷으로는 복구가 안 된다.</li>
+</ul>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+</section>
+
+<nav class="pager">
+<a class="prev" href="04-pki.html"><span>← 이전</span>04. 인증서 · PKI 기초</a>
+<a class="next" href="06-csr.html"><span>다음 →</span>06. CSR로 사용자 인증서 발급</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

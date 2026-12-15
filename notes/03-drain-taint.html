@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03. drain · cordon · uncordon · taint · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">03. drain · cordon · uncordon · taint</span>
+
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#cordon-drain-uncordon">cordon, drain, uncordon</a></li>
+<li><a href="#drain이-멈추는-경우와-옵션">drain이 멈추는 경우와 옵션</a></li>
+<li><a href="#uncordon해도-pod는-돌아오지-않는다">uncordon해도 Pod는 돌아오지 않는다</a></li>
+<li><a href="#taint와-workload를-host할-수-있는-노드">taint와 workload를 host할 수 있는 노드</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 03</p>
+<h1>drain · cordon · uncordon · taint</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>drain = cordon + 퇴거. DaemonSet은 <code>--ignore-daemonsets</code>, 단독 Pod는 <code>--force</code>(사라짐). uncordon해도 안 돌아온다.</p>
+<p>drain은 cordon(새 Pod 금지)에 퇴거(evict)를 더한 것이다. 업그레이드처럼 노드를 손보기 전에 앱을 다른 노드로 옮기려고 쓴다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="cordon-drain-uncordon">
+<h3>cordon, drain, uncordon</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>명령</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><code>kubectl cordon &lt;노드&gt;</code></td><td>새 Pod 배치 금지(SchedulingDisabled). 있던 Pod는 그대로</td></tr>
+<tr><td><code>kubectl drain &lt;노드&gt;</code></td><td>cordon하고 그 노드의 Pod를 퇴거</td></tr>
+<tr><td><code>kubectl uncordon &lt;노드&gt;</code></td><td>다시 Pod를 받게 함</td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="concept" id="drain이-멈추는-경우와-옵션">
+<h3>drain이 멈추는 경우와 옵션</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>막히는 Pod</th><th>이유</th><th>옵션</th></tr></thead>
+<tbody>
+<tr><td>DaemonSet Pod (에러: <code>DaemonSet-managed Pods</code>)</td><td>kube-proxy, CNI 같은 DaemonSet Pod는 지워도 같은 노드에 다시 생김</td><td><code>--ignore-daemonsets</code>로 건너뛰기</td></tr>
+<tr><td>컨트롤러 없는 단독 Pod (에러: <code>cannot delete Pods that declare no controller</code>)</td><td>bare pod는 지우면 다시 안 생김</td><td><code>--force</code>. 그 Pod는 사라지니 신중히</td></tr>
+<tr><td>emptyDir를 쓰는 Pod</td><td>emptyDir 데이터는 Pod와 함께 지워짐</td><td><code>--delete-emptydir-data</code></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>drain이 실패해도 cordon은 이미 걸려 있다.</li>
+<li>Deployment가 관리하는 Pod는 퇴거되면 다른 노드에 다시 생긴다. 그래서 업그레이드 중에도 서비스가 이어진다.</li>
+<li>static pod(컨트롤 플레인 컴포넌트)는 drain 대상이 아니다.</li>
+</ul>
+</section>
+<section class="concept" id="uncordon해도-pod는-돌아오지-않는다">
+<h3>uncordon해도 Pod는 돌아오지 않는다</h3>
+<p>drain은 노드를 cordon(스케줄 금지)한 뒤 Pod를 내보낸다. Deployment Pod는 스케줄 가능한 다른 노드에 다시 만들어진다. 쿠버네티스는 이미 떠 있는 Pod를 자동으로 재배치하지 않으므로, uncordon해도 Pod는 원래 노드로 돌아가지 않는다. 새로 생기는 Pod부터 다시 배치된다.</p>
+<p>업그레이드 실습에서 drain 순서에 따라 gold-nginx가 옮겨 간 길:</p>
+<ol>
+<li><code>kubectl drain controlplane</code> → gold-nginx가 node01로 이동</li>
+<li>controlplane 업그레이드 후 <code>kubectl uncordon controlplane</code></li>
+<li><code>kubectl drain node01</code> → gold-nginx가 controlplane으로 이동</li>
+<li>node01 업그레이드 후 <code>kubectl uncordon node01</code> → gold-nginx는 controlplane에 남는다. uncordon해도 자동으로 돌아가지 않는다.</li>
+</ol>
+<ul>
+<li>노드가 하나만 남으면 옮겨 간 Pod가 그 노드(예: controlplane)로 몰린다. 그러려면 그 노드에 taint가 없어야 한다.</li>
+<li class="warn">⚠️ controlplane에 <code>node-role.kubernetes.io/control-plane:NoSchedule</code> taint가 있으면 node01을 drain했을 때 Pod가 갈 곳이 없어 Pending이 된다. 문제에서 controlplane에서 돌아야 한다고 했으니, taint가 있으면 지운다.</li>
+</ul>
+<div class="code" data-lang="bash"><pre><code>kubectl get pods -o wide | grep gold-nginx
+kubectl describe node controlplane | grep -i taints
+<span class="c"># taint가 있을 때만</span>
+kubectl taint node controlplane node-role.kubernetes.io/control-plane:NoSchedule-</code></pre></div>
+</section>
+<section class="concept" id="taint와-workload를-host할-수-있는-노드">
+<h3>taint와 workload를 host할 수 있는 노드</h3>
+<p>host workloads는 일반 앱 Pod를 받아서 실행할 수 있다는 뜻이다. taint 없는 노드를 세면 된다.</p>
+<ul>
+<li>kubeadm은 controlplane에 <code>node-role.kubernetes.io/control-plane:NoSchedule</code>을 붙인다. 실습 환경에서는 지워 두기도 하니 꼭 확인한다.</li>
+<li>노드가 NotReady면 <code>node.kubernetes.io/not-ready:NoSchedule</code>이 자동으로 붙는다. 노드가 Ready가 되면 자동으로 빠진다. 이 taint 때문에 새 Pod가 Pending이 된 실습 → <a href="18-pod-pending.html">18</a></li>
+</ul>
+<div class="code" data-lang="bash"><pre><code>kubectl describe nodes | grep -i taint       <span class="c"># Taints: &lt;none&gt; 이면 워크로드를 받을 수 있음</span>
+kubectl get pods -o wide                     <span class="c"># Pod가 실제로 어느 노드에 있는지</span>
+kubectl taint nodes &lt;노드&gt; &lt;key&gt;:&lt;effect&gt;-   <span class="c"># 끝의 - 가 제거</span></code></pre></div>
+<p><code>grep -i</code>는 대소문자를 무시한다. describe 출력은 <code>Taints:</code>처럼 대문자라서 <code>grep taint</code>로는 안 잡힌다.</p>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<p>아직 없음. drain 순서가 채점 조건이었던 업그레이드 실습은 <a href="02-upgrade.html#업그레이드-q1--136--137-업그레이드">02의 실습 문제</a>에 있다. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+</section>
+
+<nav class="pager">
+<a class="prev" href="02-upgrade.html"><span>← 이전</span>02. 버전 · kubeadm 업그레이드</a>
+<a class="next" href="04-pki.html"><span>다음 →</span>04. 인증서 · PKI 기초</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

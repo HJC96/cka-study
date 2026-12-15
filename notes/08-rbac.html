@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08. 인가(Authorization) · RBAC · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">08. 인가(Authorization) · RBAC</span>
+
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#인증과-인가">인증과 인가</a></li>
+<li><a href="#authorization-mode">authorization-mode</a></li>
+<li><a href="#role-읽는-법">Role 읽는 법</a></li>
+<li><a href="#verbs">verbs</a></li>
+<li><a href="#만들고-확인하기">만들고 확인하기</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 08</p>
+<h1>인가(Authorization) · RBAC</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>Unauthorized는 누구냐, Forbidden은 권한. Role(무엇을) + RoleBinding(누구에게). 확인은 <code>auth can-i --as</code>.</p>
+<p>apiserver는 요청마다 인증(누구냐)을 먼저, 인가(해도 되냐)를 다음에 확인한다. 인가 규칙은 보통 RBAC의 Role(무엇을)과 RoleBinding(누구에게)으로 만든다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="인증과-인가">
+<h3>인증과 인가</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>단계</th><th>질문</th><th>실패하면</th></tr></thead>
+<tbody>
+<tr><td>인증 (Authentication)</td><td>누구냐 (인증서 등)</td><td>Unauthorized</td></tr>
+<tr><td>인가 (Authorization)</td><td>해도 되냐</td><td>Forbidden</td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="concept" id="authorization-mode">
+<h3>authorization-mode</h3>
+<div class="code" data-lang="bash"><pre><code>grep authorization-mode /etc/kubernetes/manifests/kube-apiserver.yaml
+<span class="c"># kubeadm 기본값: --authorization-mode=Node,RBAC</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>모드</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>Node</td><td>kubelet이 자기 노드와 관련된 것만 접근하게 제한</td></tr>
+<tr><td>RBAC</td><td>Role과 RoleBinding으로 권한 관리</td></tr>
+<tr><td>ABAC</td><td>JSON 정책 파일. 옛 방식이고 바꿀 때마다 apiserver 재시작</td></tr>
+<tr><td>Webhook</td><td>외부 서비스에 허용 여부를 물어봄</td></tr>
+<tr><td>AlwaysAllow, AlwaysDeny</td><td>테스트용</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>적힌 순서대로 물어본다. 허용이나 거부를 결정한 모드가 나오면 그 결정으로 끝난다. 모두 의견이 없으면 거부다.</li>
+<li>RBAC에는 거부 규칙이 없다. 허용만 정의한다.</li>
+<li><code>system:masters</code> 그룹은 인가 검사를 건너뛴다.</li>
+</ul>
+</section>
+<section class="concept" id="role-읽는-법">
+<h3>Role 읽는 법</h3>
+<div class="code"><pre><code>Resources   Non-Resource URLs  Resource Names  Verbs
+configmaps  []                 [kube-proxy]    [get]</code></pre></div>
+<p>"[Verbs] 할 수 있다, [Resources] 중에서 [Resource Names]를", 이렇게 읽는다. 위는 kube-system의 kube-proxy ConfigMap 하나를 get만 할 수 있다는 뜻이다.</p>
+<ul>
+<li>Resource Names가 비어 있으면 그 종류 전부다.</li>
+<li>Non-Resource URLs는 <code>/healthz</code>처럼 리소스가 아닌 API 경로다.</li>
+<li class="warn">⚠️ Role은 네임스페이스에 속한다. <code>-n</code> 없이 찾으면 NotFound가 난다.</li>
+<li>Role만으로는 아무 일도 안 일어난다. RoleBinding이 누구에게 줄지 정한다.</li>
+</ul>
+</section>
+<section class="concept" id="verbs">
+<h3>verbs</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>verb</th><th>kubectl 예</th></tr></thead>
+<tbody>
+<tr><td>get</td><td><code>kubectl get cm kube-proxy</code> (이름 지정, 하나)</td></tr>
+<tr><td>list</td><td><code>kubectl get cm</code> (목록)</td></tr>
+<tr><td>watch</td><td><code>kubectl get cm -w</code></td></tr>
+<tr><td>create</td><td><code>kubectl create</code></td></tr>
+<tr><td>update, patch</td><td><code>kubectl edit</code>, <code>kubectl apply</code></td></tr>
+<tr><td>delete</td><td><code>kubectl delete</code></td></tr>
+</tbody>
+</table></div>
+<p class="warn">⚠️ get과 list는 다른 권한이다. get만 있으면 목록 보기는 안 된다.</p>
+</section>
+<section class="concept" id="만들고-확인하기">
+<h3>만들고 확인하기</h3>
+<div class="code" data-lang="bash"><pre><code>kubectl create role developer --verb=list,create,delete --resource=pods -n default
+kubectl create rolebinding dev-user-binding --role=developer --user=dev-user -n default
+<span class="c"># 그룹: --group=&lt;이름&gt;, ServiceAccount: --serviceaccount=&lt;네임스페이스&gt;:&lt;이름&gt;</span>
+
+kubectl auth can-i create pods --as dev-user        <span class="c"># yes 또는 no</span>
+kubectl describe rolebinding dev-user-binding        <span class="c"># Subjects = 누구에게</span>
+kubectl get roles -A                                 <span class="c"># 모든 네임스페이스의 Role</span></code></pre></div>
+<ul>
+<li>Role과 RoleBinding은 같은 네임스페이스에 만든다.</li>
+<li><code>--verb</code> 값은 쉼표 사이에 공백 없이 쓴다.</li>
+<li>YAML로 쓰면 pods는 core 그룹이라 <code>apiGroups: [""]</code>다.</li>
+<li>명령형으로 만든 뒤 <code>-o yaml</code>로 보면 YAML 모양을 배울 수 있다.</li>
+</ul>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+</section>
+
+<nav class="pager">
+<a class="prev" href="07-kubeconfig.html"><span>← 이전</span>07. kubeconfig · context</a>
+<a class="next" href="09-helm.html"><span>다음 →</span>09. Helm</a>
+</nav>
+</main>
+</div>
+</body>
+</html>
