@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>16. 컨트롤 플레인 트러블슈팅 · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">16. 컨트롤 플레인 트러블슈팅</span>
+
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#kubectl--apiserver--etcd">kubectl → apiserver → etcd</a></li>
+<li><a href="#진단-순서">진단 순서</a></li>
+<li><a href="#실습에서-본-사례">실습에서 본 사례</a></li>
+<li><a href="#그래도-안-될-때">그래도 안 될 때</a></li>
+<li><a href="#셸-실수-모음">셸 실수 모음</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 16</p>
+<h1>컨트롤 플레인 트러블슈팅</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>kubectl이 죽으면 crictl과 <code>/var/log/pods</code>. 에러에서 경로를 찾고, manifest를 고치고, 기다린다.</p>
+<p>kubectl이 응답하지 않으면 crictl과 <code>/var/log/pods/</code>의 로그로 원인을 찾고, <code>/etc/kubernetes/manifests/</code>의 yaml을 고친다. 저장만 하면 kubelet이 다시 띄운다(<a href="01-architecture.html#static-pod">01. static pod</a>).</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="kubectl--apiserver--etcd">
+<h3>kubectl → apiserver → etcd</h3>
+<p>kubectl → apiserver → etcd 순서로 이어져 있어서, etcd가 죽으면 apiserver도 못 뜨고 kubectl도 멈춘다. crictl은 apiserver를 거치지 않고 노드의 containerd에 직접 물어본다(CRI 소켓 → <a href="13-cri-cni.html#cri-소켓은-kubelet과-런타임-사이의-통로">13</a>).</p>
+</section>
+<section class="concept" id="진단-순서">
+<h3>진단 순서</h3>
+<ol>
+<li>컨테이너 상태를 본다. etcd와 kube-apiserver가 Exited로 재시작을 반복하는지 확인한다.</li>
+<li><code>crictl logs &lt;컨테이너ID&gt;</code>로 로그를 본다.</li>
+<li><code>not found</code>가 나오면 컨테이너가 재시작으로 교체된 것이다. 목록을 다시 보거나 로그 파일을 직접 읽는다.</li>
+<li>에러 메시지에서 무엇이 없는지, 무엇이 틀렸는지 찾는다.</li>
+<li>manifest yaml을 고치고 저장한다.</li>
+<li>1~3분 기다리며 etcd → kube-apiserver 순서로 Running이 되는지 보고, <code>kubectl get pods -n kube-system</code>으로 확인한다.</li>
+</ol>
+<div class="code" data-lang="bash"><pre><code>crictl ps -a | grep etcd
+crictl ps -a | grep kube-apiserver
+crictl logs &lt;컨테이너ID&gt;
+ls -d /var/log/pods/kube-system_etcd-controlplane_*
+tail -n 20 /var/log/pods/kube-system_etcd-controlplane_*/etcd/*.log
+grep -i error &lt;로그파일&gt;
+watch crictl ps</code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>crictl ps 칸</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td>첫 번째</td><td>컨테이너 ID. <code>crictl logs</code>에 넣는 값</td></tr>
+<tr><td>두 번째</td><td>이미지 ID</td></tr>
+<tr><td>POD ID</td><td>Pod(샌드박스) ID</td></tr>
+</tbody>
+</table></div>
+<p><code>/var/log/pods/</code> 아래 파일은 containerd가 컨테이너의 stdout을 저장한 것이다 → <a href="12-sidecar.html#로그가-kubectl-logs까지-가는-길">12</a></p>
+</section>
+<section class="concept" id="실습에서-본-사례">
+<h3>실습에서 본 사례</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>로그</th><th>원인</th><th>조치</th></tr></thead>
+<tbody>
+<tr><td>etcd: <code>open /etc/kubernetes/pki/etcd/server-certificate.crt: no such file or directory</code></td><td>etcd.yaml의 <code>--cert-file</code> 경로 오타</td><td>실제 파일(<code>server.crt</code>)로 수정</td></tr>
+<tr><td>apiserver: <code>dial tcp 127.0.0.1:2379: connect: connection refused</code></td><td>etcd가 죽어 있음</td><td>etcd부터 고치기</td></tr>
+<tr><td>etcd: <code>rejected connection ... remote error: tls: bad certificate</code></td><td>접속해 온 쪽(apiserver)이 TLS를 거부. 흔한 원인은 apiserver의 <code>--etcd-cafile</code>이 다른 CA를 가리키는 것</td><td>kube-apiserver.yaml의 etcd 플래그 확인</td></tr>
+</tbody>
+</table></div>
+<p>kubeadm 기본 apiserver의 etcd 접속 설정이다. CA가 etcd CA라는 점을 본다 → <a href="04-pki.html#ca는-두-개">04. CA는 두 개</a></p>
+<div class="code"><pre><code>--etcd-cafile=/etc/kubernetes/pki/etcd/ca.crt
+--etcd-certfile=/etc/kubernetes/pki/apiserver-etcd-client.crt
+--etcd-keyfile=/etc/kubernetes/pki/apiserver-etcd-client.key
+--etcd-servers=https://127.0.0.1:2379</code></pre></div>
+</section>
+<section class="concept" id="그래도-안-될-때">
+<h3>그래도 안 될 때</h3>
+<ul>
+<li>apiserver가 재시도 대기(CrashLoopBackOff) 중이면 늦게 뜬다. manifest를 <code>/tmp</code>로 옮겼다가 20초 뒤 되돌리면 바로 다시 뜬다.</li>
+<li>마지막 수단은 <code>systemctl restart kubelet</code>이다. 재부팅까지는 거의 필요 없다.</li>
+<li>로그 파일은 번호 순서를 본다. 실습에서 <code>6.log</code>는 고치기 전 실패 기록, <code>7.log</code>는 고친 뒤 정상 기동 기록이었다.</li>
+<li class="warn">⚠️ Check는 apiserver가 완전히 뜨고 kubectl이 응답한 뒤에 누른다.</li>
+</ul>
+</section>
+<section class="concept" id="셸-실수-모음">
+<h3>셸 실수 모음</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>실수</th><th>바르게</th></tr></thead>
+<tbody>
+<tr><td><code>tail -20 *.log</code> (파일 여러 개)</td><td><code>tail -n 20 *.log</code></td></tr>
+<tr><td><code>cd</code> 경로에 <code>*</code>를 써서 폴더 여러 개가 잡힘</td><td><code>ls -d</code>로 보고 이름을 직접 쓰기</td></tr>
+<tr><td><code>systemctl ps</code></td><td><code>systemctl status kubelet</code> (형식: systemctl 동작 서비스)</td></tr>
+<tr><td>백업을 manifests 폴더에</td><td><code>/tmp</code>에</td></tr>
+</tbody>
+</table></div>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+</section>
+
+<nav class="pager">
+<a class="prev" href="15-cni-networkpolicy.html"><span>← 이전</span>15. CNI 설치 · 교체와 NetworkPolicy</a>
+<a class="next" href="17-kubelet.html"><span>다음 →</span>17. kubelet 트러블슈팅</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

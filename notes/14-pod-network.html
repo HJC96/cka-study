@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14. 파드 네트워크 · CIDR · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">14. 파드 네트워크 · CIDR</span>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#cni는-규격-flannelcalico는-구현체">CNI는 규격, flannel·Calico는 구현체</a></li>
+<li><a href="#cni-에이전트는-daemonset으로-노드마다-뜬다">CNI 에이전트는 DaemonSet으로 노드마다 뜬다</a></li>
+<li><a href="#ip는-파드마다-하나-cni는-클러스터에-하나">IP는 파드마다 하나, CNI는 클러스터에 하나</a></li>
+<li><a href="#cidr은-ip-범위를-한-줄로-쓰는-표기법">CIDR은 IP 범위를 한 줄로 쓰는 표기법</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+<ol>
+<li><a href="#cidr-이-클러스터의-파드-ip-범위"><span class="tag">CIDR</span> 이 클러스터의 파드 IP 범위</a></li>
+</ol>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 14</p>
+<h1>파드 네트워크 · CIDR</h1>
+<p class="tldr"><span class="label">한 줄 요약</span>CNI는 컨테이너에 네트워크를 붙이는 방법을 정한 표준 규격이고, flannel·Calico 같은 플러그인이 그 구현체다. IP는 파드마다 하나씩 붙고, 그 IP를 나눠 줄 범위가 파드 CIDR이다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="cni는-규격-flannelcalico는-구현체">
+<h3>CNI는 규격, flannel·Calico는 구현체</h3>
+<p>쿠버네티스는 파드 네트워크를 직접 만들지 않는다. 파드에 인터페이스를 꽂고, IP를 주고, 다른 노드의 파드와도 통신되게 길을 까는 일을 외부 플러그인에 맡기고, 플러그인을 부르는 방식만 약속해 둔다. 그 약속이 CNI(Container Network Interface)다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>JDBC</th><th>CNI</th></tr></thead>
+<tbody>
+<tr><td>JDBC 인터페이스 (표준 규격)</td><td>CNI 규격</td></tr>
+<tr><td>MySQL·PostgreSQL 드라이버</td><td>flannel, Calico, Cilium (플러그인)</td></tr>
+<tr><td>Spring 코드는 JDBC만 알고 드라이버는 교체</td><td>containerd는 CNI만 알고 플러그인은 교체</td></tr>
+<tr><td>드라이버 jar</td><td><code>/opt/cni/bin</code>의 실행 파일</td></tr>
+<tr><td>datasource 설정</td><td><code>/etc/cni/net.d</code>의 설정 파일</td></tr>
+</tbody>
+</table></div>
+<p>드라이버마다 지원 기능이 다르듯 플러그인도 다르다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>플러그인</th><th>파드 간 통신</th><th>NetworkPolicy 집행</th></tr></thead>
+<tbody>
+<tr><td>Flannel</td><td>지원</td><td>지원 안 함</td></tr>
+<tr><td>Calico</td><td>지원</td><td>지원</td></tr>
+<tr><td>Cilium</td><td>지원</td><td>지원 (eBPF 기반 고급 기능 포함)</td></tr>
+</tbody>
+</table></div>
+<p>전체 흐름은 kubelet →(CRI)→ containerd →(CNI)→ 플러그인이다. CRI는 "컨테이너 만들어 줘", CNI는 "그 컨테이너에 네트워크 붙여 줘"를 맡는 약속이다 → <a href="13-cri-cni.html#파드가-네트워크를-얻기까지">13</a></p>
+</section>
+<section class="concept" id="cni-에이전트는-daemonset으로-노드마다-뜬다">
+<h3>CNI 에이전트는 DaemonSet으로 노드마다 뜬다</h3>
+<p>CNI 규격 자체는 DaemonSet이 아니다. 플러그인을 노드에 깔고 계속 돌리는 에이전트(kube-flannel-ds, calico-node)가 DaemonSet으로 배포된다. 파드 네트워크는 모든 노드에서 동작해야 하기 때문이다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>항목</th><th>Deployment</th><th>DaemonSet</th></tr></thead>
+<tbody>
+<tr><td>파드 개수</td><td>replicas로 지정</td><td>노드마다 1개</td></tr>
+<tr><td>노드 추가 시</td><td>그대로</td><td>새 노드에도 자동으로 1개</td></tr>
+<tr><td>용도</td><td>일반 앱</td><td>네트워크(CNI 에이전트, kube-proxy), 로그 수집, 모니터링 에이전트</td></tr>
+</tbody>
+</table></div>
+<p>에이전트는 노드마다 두 가지 일을 한다. init 컨테이너가 플러그인 바이너리와 설정을 <code>/opt/cni/bin</code>, <code>/etc/cni/net.d</code>에 복사하고(Flannel이면 <code>install-cni-plugin</code>, <code>install-cni</code>), 본 컨테이너는 노드 간 라우팅과(Calico라면) 정책 집행을 계속 맡는다.</p>
+<ul>
+<li>DaemonSet 파드만 지우면 DaemonSet이 곧바로 다시 만든다. 없애려면 DaemonSet을 지운다.</li>
+<li>DaemonSet이 노드에 복사해 둔 파일은 DaemonSet을 지워도 노드 디스크에 남는다. 그래서 CNI를 지울 때는 노드 파일도 따로 지운다 → <a href="15-cni-networkpolicy.html#cni-제거는-클러스터-리소스와-노드-파일-둘-다">15</a></li>
+</ul>
+<div class="code" data-lang="bash"><pre><code>kubectl get ds -A     <span class="c"># kube-flannel-ds, calico-node, kube-proxy 등</span></code></pre></div>
+</section>
+<section class="concept" id="ip는-파드마다-하나-cni는-클러스터에-하나">
+<h3>IP는 파드마다 하나, CNI는 클러스터에 하나</h3>
+<p>네트워크는 컨테이너가 아니라 파드 단위로 붙는다. containerd가 파드의 pause 컨테이너(sandbox)를 띄우며 네트워크 네임스페이스를 만들고, CNI는 그 네임스페이스에 한 번 호출돼 IP를 붙인다. 앱 컨테이너들은 같은 네임스페이스에 들어간다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>상황</th><th>네트워크(IP)</th><th>CNI 호출</th></tr></thead>
+<tbody>
+<tr><td>파드 1개 안에 컨테이너 3개</td><td>1개. 컨테이너끼리 공유하고 localhost로 통신하며, 같은 포트를 동시에 쓸 수 없다</td><td>1번</td></tr>
+<tr><td>파드 3개</td><td>3개. 파드마다 각각</td><td>같은 플러그인이 3번</td></tr>
+</tbody>
+</table></div>
+<p>노드는 <code>/etc/cni/net.d</code>에서 이름순 첫 설정 파일 하나만 쓰므로, 메인 CNI는 사실상 클러스터에 하나다. 여러 개처럼 보이는 경우는 이렇다.</p>
+<ul>
+<li>플러그인 체인: conflist에 적힌 메인과 보조 플러그인을 순서대로 실행한다 (flannel → portmap).</li>
+<li>조합형: Canal = flannel(네트워크) + Calico(정책).</li>
+<li>멀티 CNI: Multus로 파드에 인터페이스를 여러 개 붙이는 고급 구성.</li>
+</ul>
+<p>파일시스템은 공유되지 않는다. 같은 파드의 컨테이너끼리 파일을 나누려면 볼륨을 함께 마운트해야 한다 → <a href="12-sidecar.html#다른-컨테이너의-파일은-공유-볼륨으로-읽는다">12. 사이드카</a></p>
+</section>
+<section class="concept" id="cidr은-ip-범위를-한-줄로-쓰는-표기법">
+<h3>CIDR은 IP 범위를 한 줄로 쓰는 표기법</h3>
+<p><code>172.17.0.0/16</code>의 <code>/16</code>은 앞 16비트(앞 두 칸)가 고정이라는 뜻이다. <code>/24</code>는 앞 세 칸이 고정이다. 숫자가 작을수록 범위가 넓다. AWS에서 VPC나 서브넷을 만들 때 넣는 값과 같은 표기다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>CIDR</th><th>범위</th><th>주소 수</th></tr></thead>
+<tbody>
+<tr><td><code>172.17.0.0/16</code></td><td>172.17.0.0 ~ 172.17.255.255</td><td>65,536</td></tr>
+<tr><td><code>192.168.50.0/24</code></td><td>192.168.50.0 ~ 192.168.50.255</td><td>256</td></tr>
+<tr><td><code>10.96.0.0/12</code></td><td>10.96.0.0 ~ 10.111.255.255</td><td>약 100만</td></tr>
+</tbody>
+</table></div>
+<h4 id="클러스터-안의-세-범위는-겹치면-안-된다">클러스터 안의 세 범위는 겹치면 안 된다</h4>
+<div class="table-wrap"><table>
+<thead><tr><th>범위</th><th>누가 쓰나</th><th>정하는 곳 · 확인할 곳</th><th>실습 예</th></tr></thead>
+<tbody>
+<tr><td>노드 네트워크</td><td>서버(VM) 자체</td><td>서버의 네트워크. <code>kubectl get nodes -o wide</code></td><td>10.244.96.30</td></tr>
+<tr><td>파드 CIDR</td><td>파드</td><td>kube-controller-manager의 <code>--cluster-cidr</code>, CNI 설정(Calico IPPool). 실제 배정은 CNI가 한다</td><td>172.17.x.x</td></tr>
+<tr><td>서비스 CIDR</td><td>Service(ClusterIP)</td><td>kube-apiserver의 <code>--service-cluster-ip-range</code> (kubeadm 기본 10.96.0.0/12)</td><td>172.20.0.1</td></tr>
+</tbody>
+</table></div>
+<p>실습 예는 <a href="18-pod-pending.html">18의 Pod Pending 실습</a> 환경에서 본 값이다.</p>
+<h4 id="노드별로-나누는-방식은-cni마다-다르다">노드별로 나누는 방식은 CNI마다 다르다</h4>
+<ul>
+<li>kube-controller-manager는 파드 CIDR을 노드마다 작게 나눠 <code>node.spec.podCIDR</code>에 적는다(기본 /24). flannel처럼 host-local IPAM을 쓰는 CNI는 이 값을 그대로 쓴다.</li>
+<li>Calico IPAM은 <code>podCIDR</code>을 쓰지 않고, IPPool을 기본 /26(64개) 블록으로 쪼개 노드에 배정한다.</li>
+</ul>
+<p>CNI를 설치할 때 IP 범위(CNI 설정의 대역)를 클러스터의 파드 CIDR(<code>--cluster-cidr</code>)에 맞추는 게 원칙이다. Calico 랩에서 cidr을 172.17.0.0/16으로 반드시 맞추라고 한 이유고, Flannel도 기본 대역(10.244.0.0/16)과 다르면 매니페스트를 고쳐서 설치한다(<a href="15-cni-networkpolicy.html#flannel-설치">15. Flannel 설치</a>). NetworkPolicy의 <code>ipBlock</code>에서도 CIDR로 범위를 지정한다.</p>
+<div class="code" data-lang="bash"><pre><code>grep cluster-cidr /etc/kubernetes/manifests/kube-controller-manager.yaml
+kubectl get installation default -o jsonpath='{.spec.calicoNetwork.ipPools[*].cidr}'; echo
+kubectl get pods -A -o wide          <span class="c"># 실제로 받은 파드 IP</span>
+kubectl get nodes -o custom-columns=NAME:.metadata.name,PODCIDR:.spec.podCIDR
+
+<span class="c"># 헷갈리지 않게: 서비스 범위</span>
+grep service-cluster-ip-range /etc/kubernetes/manifests/kube-apiserver.yaml</code></pre></div>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<article class="lab" id="cidr-이-클러스터의-파드-ip-범위">
+<h3><span class="tag">CIDR</span> 이 클러스터의 파드 IP 범위</h3>
+<p class="lab-meta">CKA 연습 랩 · 문제 번호 미기록 · 2026-12-14</p>
+<ul>
+<li class="situation"><p><strong>문제</strong></p>
+<blockquote>
+<p>What is the range of IP addresses configured for PODs on this cluster?</p>
+</blockquote>
+<p>보기: <code>10.0.0.0/12</code> / <code>172.18.0.0/24</code> / <code>192.168.50.0/24</code> / <code>172.17.0.0/16</code></p></li>
+<li class="answer"><p><strong>답</strong>: 랩에서 확인한 값은 기록하지 못했다. Calico 랩과 같은 클러스터였다면 설치 때 넣은 <code>172.17.0.0/16</code>일 가능성이 높다.</p>
+<div class="code" data-lang="bash"><pre><code>grep cluster-cidr /etc/kubernetes/manifests/kube-controller-manager.yaml
+kubectl get installation default -o jsonpath='{.spec.calicoNetwork.ipPools[*].cidr}'; echo
+kubectl get pods -A -o wide</code></pre></div></li>
+<li class="why"><p><strong>해설</strong>: 파드 범위와 서비스 범위를 헷갈리지 않는다. /12로 끝나는 보기는 서비스 대역(kubeadm 기본 10.96.0.0/12)과 헷갈리게 하려는 함정일 수 있다. 서비스 범위는 kube-apiserver의 <code>--service-cluster-ip-range</code>에 있다.</p></li>
+<li><p><strong>관련 개념</strong>: <a href="#cidr은-ip-범위를-한-줄로-쓰는-표기법">CIDR</a> · <a href="#클러스터-안의-세-범위는-겹치면-안-된다">세 범위</a></p></li>
+</ul>
+</article>
+</section>
+
+<nav class="pager">
+<a class="prev" href="13-cri-cni.html"><span>← 이전</span>13. CRI 소켓 · CNI 플러그인</a>
+<a class="next" href="15-cni-networkpolicy.html"><span>다음 →</span>15. CNI 설치 · 교체와 NetworkPolicy</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

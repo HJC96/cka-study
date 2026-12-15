@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>19. kube-proxy 트러블슈팅 · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">19. kube-proxy 트러블슈팅</span>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#kube-proxy는-service-ip를-실제-파드로-연결한다">kube-proxy는 Service IP를 실제 파드로 연결한다</a></li>
+<li><a href="#configmap을-볼륨으로-붙이면-키-하나가-파일-하나">ConfigMap을 볼륨으로 붙이면 키 하나가 파일 하나</a></li>
+<li><a href="#컨테이너-안-경로는-노드에서-안-보인다">컨테이너 안 경로는 노드에서 안 보인다</a></li>
+<li><a href="#설정-경로와-configmap-키를-비교해-고친다">설정 경로와 ConfigMap 키를 비교해 고친다</a></li>
+<li><a href="#kubelet-문제와-같은-패턴">kubelet 문제와 같은 패턴</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+<ol>
+<li><a href="#kube-proxy-troubleshooting-test-2--2-tier-앱이-다시-실패"><span class="tag">kube-proxy</span> Troubleshooting Test 2 · 2-tier 앱이 다시 실패</a></li>
+</ol>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 19</p>
+<h1>kube-proxy 트러블슈팅</h1>
+<p class="tldr"><span class="label">한 줄 요약</span>kube-proxy가 죽으면 Service를 통한 통신이 끊겨 앱이 실패한다. 실습의 원인은 DaemonSet의 <code>--config</code>가 ConfigMap에 없는 파일 이름(configuration.conf)을 가리킨 것이었고, ConfigMap의 키 이름(config.conf)으로 고치면 된다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="kube-proxy는-service-ip를-실제-파드로-연결한다">
+<h3>kube-proxy는 Service IP를 실제 파드로 연결한다</h3>
+<p>Service(<code>web-service</code>, <code>mysql</code>)는 가상 IP일 뿐이고, 실제로 파드까지 패킷을 보내 주는 건 kube-proxy다. 노드마다 iptables(또는 IPVS) 규칙을 만들어 "Service IP로 온 요청은 이 파드들로 보내라"를 구현한다. 그래서 모든 노드에 있어야 하고, DaemonSet으로 뜬다. 식당 비유로는 길 안내다 → <a href="01-architecture.html#구성요소와-식당-비유">01</a></p>
+<p>kube-proxy가 죽으면 webapp-mysql이 mysql Service로 접속하지 못해 웹 페이지가 실패한다. 파드에 IP를 붙이는 건 CNI, Service를 파드로 연결하는 건 kube-proxy다.</p>
+</section>
+<section class="concept" id="configmap을-볼륨으로-붙이면-키-하나가-파일-하나">
+<h3>ConfigMap을 볼륨으로 붙이면 키 하나가 파일 하나</h3>
+<div class="code"><pre><code>ConfigMap kube-proxy             컨테이너 안 /var/lib/kube-proxy/
+├─ config.conf       ──────▶     ├─ config.conf
+└─ kubeconfig.conf   ──────▶     └─ kubeconfig.conf
+
+DaemonSet --config=/var/lib/kube-proxy/configuration.conf  <span class="n">← 없는 파일 → 시작 실패</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>항목</th><th>값</th><th>판정</th></tr></thead>
+<tbody>
+<tr><td>volumeMount ↔ configMap 연결</td><td><code>/var/lib/kube-proxy</code> ↔ ConfigMap <code>kube-proxy</code></td><td>정상</td></tr>
+<tr><td>ConfigMap 키 (= 파일 이름)</td><td><code>config.conf</code>, <code>kubeconfig.conf</code></td><td>정상</td></tr>
+<tr><td>DaemonSet <code>--config</code></td><td><code>/var/lib/kube-proxy/configuration.conf</code></td><td>틀림. config.conf로 고친다</td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="concept" id="컨테이너-안-경로는-노드에서-안-보인다">
+<h3>컨테이너 안 경로는 노드에서 안 보인다</h3>
+<p>노드(controlplane)에서 <code>ls /var/lib/kube-proxy</code>를 하면 아무것도 없는 게 정상이다. 그 경로는 kube-proxy 컨테이너 안에서만 보이는 ConfigMap 마운트 경로다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>항목</th><th>kubelet</th><th>kube-proxy</th></tr></thead>
+<tbody>
+<tr><td>실행 방식</td><td>노드에서 직접 도는 프로세스 (systemd)</td><td>컨테이너 (DaemonSet 파드)</td></tr>
+<tr><td>설정 파일 경로</td><td><code>/var/lib/kubelet/config.yaml</code>, 노드의 실제 파일</td><td><code>/var/lib/kube-proxy/config.conf</code>, 컨테이너 안에서만 보임</td></tr>
+<tr><td>파일의 출처</td><td>노드 디스크</td><td>ConfigMap을 볼륨으로 마운트</td></tr>
+<tr><td>확인 방법</td><td><code>cat</code>으로 바로 확인</td><td>ConfigMap을 본다 (파드가 죽어 있으면 exec도 안 됨)</td></tr>
+</tbody>
+</table></div>
+<p>노드에서 굳이 찾는다면 kubelet이 풀어 둔 <code>/var/lib/kubelet/pods/*/volumes/kubernetes.io~configmap/kube-proxy/</code>에 있다.</p>
+</section>
+<section class="concept" id="설정-경로와-configmap-키를-비교해-고친다">
+<h3>설정 경로와 ConfigMap 키를 비교해 고친다</h3>
+<p>확인:</p>
+<div class="code" data-lang="bash"><pre><code>kubectl -n kube-system get pods -l k8s-app=kube-proxy           <span class="c"># RESTARTS가 오르는지</span>
+kubectl -n kube-system logs &lt;kube-proxy 파드&gt; --previous        <span class="c"># 직전 실행의 에러</span>
+
+<span class="c"># DaemonSet이 ConfigMap을 어디에 붙이는지</span>
+kubectl -n kube-system get ds kube-proxy -o yaml | grep -n -A3 -E 'volumeMounts:|configMap:'
+<span class="c"># ConfigMap 키 (= 컨테이너 안 파일 이름)</span>
+kubectl -n kube-system describe cm kube-proxy | grep -B1 '^----$'
+<span class="c"># --config가 가리키는 파일</span>
+kubectl -n kube-system get ds kube-proxy -o yaml | grep -- '--config'</code></pre></div>
+<p>수정:</p>
+<div class="code" data-lang="bash"><pre><code>kubectl -n kube-system edit ds kube-proxy
+<span class="c">#   - --config=/var/lib/kube-proxy/config.conf     ← ConfigMap 키 이름과 일치</span>
+
+kubectl -n kube-system get pods -l k8s-app=kube-proxy -w   <span class="c"># 새 파드 Running, RESTARTS 0</span>
+kubectl -n kube-system delete pod -l k8s-app=kube-proxy    <span class="c"># 교체가 안 되면</span></code></pre></div>
+<ul>
+<li><code>grep -- '--config'</code>를 하면 last-applied annotation의 JSON 줄도 같이 나온다. 마지막 <code>- --config=</code> 줄이 실제 값이다.</li>
+<li>edit 화면의 <code>last-applied-configuration</code> annotation 안 값은 고칠 필요 없다. 동작은 <code>spec.template.spec.containers[].command</code>가 정한다.</li>
+<li>describe 결과를 <code>\.conf</code>로 grep하면 <code>apiVersion: kubeproxy.config...</code> 줄도 걸리는데, 키가 아니라 config.conf 파일 내용의 첫 줄이다.</li>
+<li>kubelet 로그의 <code>Error syncing pod, skipping</code>은 kube-proxy 컨테이너가 계속 죽는다는 결과일 뿐이다. 원인은 파드 로그와 설정에 있다.</li>
+</ul>
+</section>
+<section class="concept" id="kubelet-문제와-같은-패턴">
+<h3>kubelet 문제와 같은 패턴</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>문제</th><th>프로세스</th><th>틀린 설정</th><th>증상</th></tr></thead>
+<tbody>
+<tr><td><a href="17-kubelet.html#kubelet-q2--node01이-notready다">kubelet Q2</a> (12-14)</td><td>kubelet (systemd)</td><td>config.yaml이 없는 CA 파일을 가리킴</td><td>재시작 반복</td></tr>
+<tr><td><a href="#kube-proxy-troubleshooting-test-2--2-tier-앱이-다시-실패">kube-proxy</a> (12-16)</td><td>kube-proxy (DaemonSet 파드)</td><td><code>--config</code>가 ConfigMap에 없는 파일을 가리킴</td><td>재시작 반복</td></tr>
+</tbody>
+</table></div>
+<p>둘 다 "설정이 가리키는 파일이 실제로 있나?"를 확인하면 풀린다. 로그에 <code>no such file or directory</code>가 보이면 경로부터 의심한다. 컨트롤 플레인 static pod의 인증서 경로 오타도 같은 모양이었다 → <a href="16-control-plane.html#실습에서-본-사례">16</a></p>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<article class="lab" id="kube-proxy-troubleshooting-test-2--2-tier-앱이-다시-실패">
+<h3><span class="tag">kube-proxy</span> Troubleshooting Test 2 · 2-tier 앱이 다시 실패</h3>
+<p class="lab-meta">KodeKloud 트러블슈팅 랩 · Question 2 of 2 · 2026-12-16</p>
+<ul>
+<li class="situation"><p><strong>문제</strong></p>
+<blockquote>
+<p>Troubleshooting Test 2: The same 2 tier application is having issues again. It must display a green web page on success. Click on the app tab at the top of your terminal to view your application. It is currently failed. Troubleshoot and fix the issue.</p>
+<p>Stick to the given architecture. Use the same names and port numbers as given in the below architecture diagram. Feel free to edit, delete or recreate objects as necessary.</p>
+</blockquote>
+<p>구성 (네임스페이스 triton): web-service(Service) → webapp-mysql(Deployment) → mysql(Service) → mysql(Pod)</p>
+<p>채점 항목: kube-proxy 파드가 재시작 없이 도는가 · DaemonSet의 <code>--config</code> 파일이 kube-proxy ConfigMap에 있는가</p></li>
+<li><p><strong>증상</strong>: kube-proxy 파드가 <code>Ready False</code>로 재시작을 반복했다. kubelet 로그의 <code>Error syncing pod, skipping</code>은 그 결과다.</p></li>
+<li class="why"><p><strong>원인</strong>: DaemonSet은 <code>--config=/var/lib/kube-proxy/configuration.conf</code>, ConfigMap 키는 <code>config.conf</code>와 <code>kubeconfig.conf</code>였다(화면으로 확인). 없는 파일을 가리켜 kube-proxy가 시작하지 못했다.</p></li>
+<li class="answer"><p><strong>해결</strong></p>
+<div class="code" data-lang="bash"><pre><code>kubectl -n kube-system edit ds kube-proxy
+<span class="c">#   - --config=/var/lib/kube-proxy/config.conf</span>
+kubectl -n kube-system get pods -l k8s-app=kube-proxy -w</code></pre></div>
+<p>그다음 앱 탭에서 초록 페이지를 확인한다.</p></li>
+<li class="next"><p><strong>메모</strong>: 노드에서 <code>ls /var/lib/kube-proxy</code>가 비어 있는 건 정상이다. 컨테이너 안 경로라서다. last-applied annotation 안의 값은 고칠 필요 없고, <code>systemctl status kubelet</code>은 이 문제에서 볼 필요가 없었다.</p></li>
+<li><p><strong>관련 개념</strong>: <a href="#configmap을-볼륨으로-붙이면-키-하나가-파일-하나">ConfigMap 마운트</a> · <a href="#컨테이너-안-경로는-노드에서-안-보인다">노드 vs 컨테이너</a> · <a href="18-pod-pending.html#cni-triton의-pod들이-pending">18. 같은 앱의 Pending 문제</a></p></li>
+</ul>
+</article>
+</section>
+
+<nav class="pager">
+<a class="prev" href="18-pod-pending.html"><span>← 이전</span>18. Pod Pending · CNI 트러블슈팅</a>
+<a class="next" href="20-exam.html"><span>다음 →</span>20. 시험장 팁 · 자주 한 실수</a>
+</nav>
+</main>
+</div>
+</body>
+</html>
