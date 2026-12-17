@@ -143,7 +143,11 @@ helm template my-blog ./mychart</code></pre></div>
 <ul>
 <li class="warn">⚠️ <code>--version</code>에 앱 버전(1.27.x)을 넣으면 그런 Chart가 없다고 실패한다. Chart 버전(18.3.6)을 넣으면 앱 버전이 따라온다.</li>
 <li class="warn">⚠️ 업그레이드하라는 문제에서 uninstall 후 install은 오답이다.</li>
-<li>upgrade는 기본적으로 Chart 기본값으로 다시 만든다. 예전에 <code>--set</code>으로 바꾼 값이 사라질 수 있다. 유지하려면 <code>--reuse-values</code>를 쓰거나 같은 값을 다시 준다. 먼저 <code>helm get values</code>로 확인한다.</li>
+<li>upgrade에 값을 하나도 주지 않으면(<code>--set</code>, <code>-f</code> 없이) 이전 Release에 준 값을 그대로 쓴다.</li>
+<li class="warn">⚠️ 값을 하나라도 주면 이전 값은 버리고, Chart 기본값에 이번에 준 값만 얹는다. 예전에 <code>--set</code>으로 바꾼 값이 사라지니 먼저 <code>helm get values</code>로 확인한다. 유지하려면 <code>--reuse-values</code>를 붙이거나 같은 값을 다시 준다.
+<ul>
+<li><code>--reuse-values</code>는 이전 Release 때의 Chart 기본값까지 그대로 가져온다. Chart 버전을 올리면서 값을 유지하려면 새 기본값 위에 이전 값을 얹는 <code>--reset-then-reuse-values</code>를 쓴다.</li>
+</ul></li>
 <li>rollback은 새 REVISION을 만든다. 1로 돌아가면 REVISION 1이 아니라, 내용이 1과 같은 3이 생긴다.</li>
 <li>rollback은 리소스 정의만 되돌린다. PV 안의 데이터는 그대로다.</li>
 <li>uninstall하면 이력도 지워져서 rollback할 수 없다.</li>
