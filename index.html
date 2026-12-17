@@ -37,7 +37,7 @@
 <a class="card" href="notes/06-csr.html"><span class="num">06</span><span class="title">CSR로 사용자 인증서 발급</span><span class="kw">CertificateSigningRequest YAML, base64 -w 0, signerName·usages, Pending·Approved·Issued·Failed, certificate approve·deny, 발급된 인증서 꺼내기, 수상한 CSR(system:masters) 판단</span></a>
 <a class="card" href="notes/07-kubeconfig.html"><span class="num">07</span><span class="title">kubeconfig · context</span><span class="kw">clusters·users·contexts·current-context, 경로 방식 vs data 방식, 읽는 파일 우선순위, use-context·set-context·--context, context를 바꾸면 바뀌는 것, KUBECONFIG를 .bashrc에, 에러로 막힌 단계 찾기</span></a>
 <a class="card" href="notes/08-rbac.html"><span class="num">08</span><span class="title">인가(Authorization) · RBAC</span><span class="kw">인증 vs 인가(Unauthorized vs Forbidden), authorization-mode(Node,RBAC), 모드를 묻는 순서, Role 읽는 법, verbs(get vs list), create role·rolebinding, auth can-i --as</span></a>
-<a class="card" href="notes/09-helm.html"><span class="num">09</span><span class="title">Helm</span><span class="kw">Chart·Repository·Release·Artifact Hub, 클러스터 밖에서 실행(Tiller 없음), 설치 스크립트, repo·search·install·upgrade·rollback 명령, helm list 읽기, 헷갈리는 쌍, --version은 Chart 버전, rollback은 새 REVISION</span></a>
+<a class="card" href="notes/09-helm.html"><span class="num">09</span><span class="title">Helm</span><span class="kw">Chart·Repository·Release·Artifact Hub, 클러스터 밖에서 실행(Tiller 없음), 설치 스크립트, repo·search·install·upgrade·rollback 명령, helm list 읽기, 헷갈리는 쌍, --version은 Chart 버전, upgrade 때 이전 값(--reuse-values), rollback은 새 REVISION</span></a>
 <a class="card" href="notes/10-kustomize.html"><span class="num">10</span><span class="title">Kustomize</span><span class="kw">base + overlay, Spring 프로필·Helm과 비교, overlay가 할 수 있는 것, kubectl kustomize vs apply -k, kustomization.yaml 주요 항목, strategic merge vs JSON 6902, $patch: delete, op: remove, 키의 / 는 ~1</span></a>
 <a class="card" href="notes/11-rollout.html"><span class="num">11</span><span class="title">Deployment 롤링 업데이트 · 롤백</span><span class="kw">set image, rollout status·history·undo, --to-revision, 컨테이너 이름 확인, ReplicaSet 교체, maxSurge 올림·maxUnavailable 내림, 롤백 후 리비전 번호, --record deprecated, 새 리비전이 생기는 조건, 단독 Pod와 비교</span></a>
 <a class="card" href="notes/12-sidecar.html"><span class="num">12</span><span class="title">사이드카 컨테이너 · 로그</span><span class="kw">kubectl logs는 stdout만, emptyDir 공유 볼륨, tail -n+1 -f, 로그 파일이 노드에 저장되는 곳, -c sidecar, 컨테이너 추가는 replace --force, "Don't modify"의 뜻, 네이티브 사이드카, 실무 로그 수집 방식</span></a>
@@ -102,7 +102,7 @@
 <ol start="34">
 <li><code>--version</code>에는 Chart 버전을 넣는다. 앱 버전을 넣으면 그런 Chart가 없다고 실패한다 <a class="ref" href="notes/09-helm.html#upgrade와-rollback-주의">09</a></li>
 <li>Release는 네임스페이스별이다. <code>helm list</code>에 안 보이면 <code>-n</code>부터 <a class="ref" href="notes/09-helm.html#명령">09</a></li>
-<li>업그레이드하라는 문제에서 uninstall 후 install은 오답이다. 예전 값을 유지해야 하면 <code>helm get values</code>로 먼저 확인한다 <a class="ref" href="notes/09-helm.html#upgrade와-rollback-주의">09</a></li>
+<li>업그레이드하라는 문제에서 uninstall 후 install은 오답이다. upgrade에 <code>--set</code>이나 <code>-f</code>를 주면 이전 값은 사라지니 <code>helm get values</code>로 먼저 확인한다 <a class="ref" href="notes/09-helm.html#upgrade와-rollback-주의">09</a></li>
 <li>rollback은 새 REVISION을 만든다. 1로 되돌리면 내용이 1과 같은 3이 생긴다 <a class="ref" href="notes/09-helm.html#upgrade와-rollback-주의">09</a></li>
 <li><code>helm search</code> 뒤에는 <code>hub</code>(Artifact Hub)나 <code>repo</code>(추가한 저장소)가 꼭 필요하다. <code>helm find</code>는 없다 <a class="ref" href="notes/09-helm.html#헷갈리는-쌍">09</a></li>
 <li>Kustomize는 overlay 폴더에 <code>kubectl apply -k</code>. 적용 전에 <code>kubectl kustomize &lt;폴더&gt;</code>로 결과를 본다 <a class="ref" href="notes/10-kustomize.html#명령">10</a></li>
@@ -195,6 +195,7 @@
 <section id="업데이트-기록">
 <h2>업데이트 기록</h2>
 <ul class="history">
+<li><strong>2026-12-17</strong>: <a href="notes/09-helm.html#upgrade와-rollback-주의">09. Helm</a>의 upgrade 설명을 고침. 값을 하나도 주지 않으면 이전 값을 그대로 쓰고, 하나라도 주면 이전 값이 빠진다(Helm 소스로 확인). <code>--reuse-values</code>와 <code>--reset-then-reuse-values</code>의 차이도 넣음. 체크리스트 36번도 같이 고침.</li>
 <li><strong>2026-12-16</strong>: 따로 써 둔 두 노트, CKA 복습 정리본(0~13장)과 쿠버네티스 공부 노트(주제 8개, 실습 15문제)를 주제별로 합쳐 노트 20개로 첫 정리. 시험 직전 체크리스트 72개. 공부 노트의 퀴즈 67문제는 원본 파일에 1번 문제만 남아 있어 옮기지 못함.</li>
 </ul>
 </section>
