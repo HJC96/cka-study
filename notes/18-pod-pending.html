@@ -51,7 +51,7 @@
 <tr><td>Pending</td><td>스케줄링 (어느 노드에도 못 감)</td><td><code>describe po</code>의 Events, 그다음 <code>describe node</code> (taint, 자원)</td></tr>
 <tr><td>ContainerCreating</td><td>이미지, 볼륨, 네트워크</td><td><code>describe po</code>의 Events</td></tr>
 <tr><td>CrashLoopBackOff, Error</td><td>앱 자체</td><td><code>kubectl logs</code> (재시작 전 로그는 <code>--previous</code>)</td></tr>
-<tr><td>Running인데 접속 안 됨</td><td>Service 연결</td><td>selector, endpoints, port</td></tr>
+<tr><td>Running인데 접속 안 됨</td><td>Service 연결</td><td>selector, endpoints, port → <a href="22-service-ingress.html#라벨과-selector">22</a></td></tr>
 </tbody>
 </table></div>
 <p class="warn">⚠️ Pending Pod는 컨테이너가 시작도 안 해서 로그가 없다.</p>
@@ -78,7 +78,7 @@ grep cluster-cidr /etc/kubernetes/manifests/kube-controller-manager.yaml</code><
 kubectl describe svc mysql -n triton             <span class="c"># selector, port 3306</span>
 kubectl describe svc web-service -n triton       <span class="c"># selector, 8080, nodePort</span>
 kubectl describe deploy webapp-mysql -n triton   <span class="c"># 환경변수 DB_Host가 Service 이름(mysql)인지</span></code></pre></div>
-<p>같은 2 tier 앱이 다시 실패한 다음 문제는 kube-proxy가 원인이었다 → <a href="19-kube-proxy.html">19</a></p>
+<p>앱 화면의 에러 메시지로 원인을 가르는 법과 env를 고치는 법은 <a href="24-two-tier-app.html">24. 2 tier 앱 트러블슈팅</a>에 따로 정리했다. 같은 2 tier 앱이 다시 실패한 다음 문제는 kube-proxy가 원인이었다 → <a href="19-kube-proxy.html">19</a></p>
 </section>
 </section>
 

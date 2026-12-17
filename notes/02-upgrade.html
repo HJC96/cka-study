@@ -25,12 +25,14 @@
 <li><a href="#업그레이드-중-버전-변화-136--137">업그레이드 중 버전 변화 (1.36 → 1.37)</a></li>
 <li><a href="#업그레이드-다섯-단계">업그레이드 다섯 단계</a></li>
 <li><a href="#순서의-이유">순서의 이유</a></li>
+<li><a href="#컨트롤-플레인과-워커는-가진-게-다르다">컨트롤 플레인과 워커는 가진 게 다르다</a></li>
 <li><a href="#controlplane-명령">controlplane 명령</a></li>
 <li><a href="#워커-노드-node01">워커 노드 (node01)</a></li>
 <li><a href="#pkgsk8sio는-마이너-버전마다-저장소가-따로다">pkgs.k8s.io는 마이너 버전마다 저장소가 따로다</a></li>
 <li><a href="#kubeadm-upgrade-plan-출력-읽기">kubeadm upgrade plan 출력 읽기</a></li>
 <li><a href="#막힐-때">막힐 때</a></li>
 <li><a href="#kubelet이-안-뜨면-kubeadm-flagsenv를-본다">kubelet이 안 뜨면 kubeadm-flags.env를 본다</a></li>
+<li><a href="#흔한-실수">흔한 실수</a></li>
 <li><a href="#공식-문서를-보면서-풀-수-있는-문제">공식 문서를 보면서 풀 수 있는 문제</a></li>
 </ol>
 </li>
@@ -133,6 +135,18 @@
 <li><code>apt-mark hold</code>는 평소 apt upgrade로 쿠버네티스 패키지가 의도치 않게 올라가지 않게 묶어 둔다. 올릴 때만 unhold한다.</li>
 </ul>
 </section>
+<section class="concept" id="컨트롤-플레인과-워커는-가진-게-다르다">
+<h3>컨트롤 플레인과 워커는 가진 게 다르다</h3>
+<p>kubeadm, kubelet, kubectl은 <strong>노드마다 apt로 설치된 별도 프로그램</strong>이라 노드마다 따로 올린다. 세 개 모두 문제가 요구한 같은 버전으로 맞춘다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>구분</th><th>컨트롤 플레인</th><th>워커</th></tr></thead>
+<tbody>
+<tr><td>kubeadm, kubelet, kubectl</td><td>있음</td><td>있음 (kubectl은 잘 안 씀)</td></tr>
+<tr><td>apiserver, etcd, scheduler, controller-manager</td><td>static pod로 있음</td><td>없음</td></tr>
+<tr><td>2단계 명령</td><td><code>kubeadm upgrade apply v1.37.x</code> (두뇌 교체)</td><td><code>kubeadm upgrade node</code> (그 노드 kubelet 설정만 갱신)</td></tr>
+</tbody>
+</table></div>
+</section>
 <section class="concept" id="controlplane-명령">
 <h3>controlplane 명령</h3>
 <div class="code" data-lang="bash"><pre><code><span class="c"># 1. 저장소를 다음 마이너로 (pkgs.k8s.io는 마이너별 저장소)</span>
@@ -178,7 +192,27 @@ kubectl get nodes</code></pre></div>
 <li>워커에는 관리자 kubeconfig(<code>/etc/kubernetes/admin.conf</code>)가 없어서 kubectl은 controlplane에서만 된다. node01에서는 패키지 설치, <code>kubeadm upgrade node</code>, kubelet 재시작만 한다.</li>
 <li>node01에서 <code>ssh controlplane</code>을 하면 비밀번호를 묻는다. 돌아갈 때는 <code>exit</code>다.</li>
 <li>패키지는 노드마다 따로 설치하므로 저장소 버전도 node01에서 따로 확인한다.</li>
+<li>root가 아닌 계정으로 노드에 들어가면 <code>apt-mark</code>, <code>apt-get</code>, <code>kubeadm upgrade node</code>, <code>systemctl</code> 앞에 <code>sudo</code>를 붙인다. 정리본 2의 워커 예시는 모두 <code>sudo</code>로 적혀 있었다.</li>
 </ul>
+<p>자리를 오가는 순서만 뽑으면 이렇다. 패키지 버전은 예시이고, 앞의 madison 출력에서 고른 값을 쓴다.</p>
+<div class="code" data-lang="bash"><pre><code><span class="c"># 워커에서</span>
+sudo apt-mark unhold kubeadm
+sudo apt-get update &amp;&amp; sudo apt-get install -y kubeadm='1.37.2-1.1'
+sudo apt-mark hold kubeadm
+sudo kubeadm upgrade node
+
+<span class="c"># 컨트롤 플레인에서</span>
+kubectl drain node01 --ignore-daemonsets
+
+<span class="c"># 워커에서</span>
+sudo apt-mark unhold kubelet kubectl
+sudo apt-get install -y kubelet='1.37.2-1.1' kubectl='1.37.2-1.1'
+sudo apt-mark hold kubelet kubectl
+sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart kubelet
+
+<span class="c"># 컨트롤 플레인에서</span>
+kubectl uncordon node01
+kubectl get nodes          <span class="c"># VERSION = 각 노드의 kubelet 버전</span></code></pre></div>
 </section>
 <section class="concept" id="pkgsk8sio는-마이너-버전마다-저장소가-따로다">
 <h3>pkgs.k8s.io는 마이너 버전마다 저장소가 따로다</h3>
@@ -189,7 +223,9 @@ cat /etc/apt/sources.list.d/kubernetes.list
 <span class="c"># deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.36/deb/ /</span>
 sed -i 's#/v1.36/#/v1.37/#' /etc/apt/sources.list.d/kubernetes.list   <span class="c"># 1.37이 안 보일 때만</span>
 apt-get update &amp;&amp; apt-cache madison kubeadm | head</code></pre></div>
-<p>madison 결과의 두 번째 칸(예: <code>1.37.2-1.1</code>)이 패키지 버전이다. 숫자는 예시이고, 랩에서 보이는 가장 높은 1.37 패치를 쓴다.</p>
+<p><code>apt-cache madison kubeadm</code>의 출력은 이런 모양이다(숫자는 예시).</p>
+<div class="code"><pre><code>   kubeadm | 1.37.2-1.1 | https://pkgs.k8s.io/core:/stable:/v1.37/deb  Packages</code></pre></div>
+<p>가운데 열(<code>1.37.2-1.1</code>)이 패키지 버전이다. 그대로 <code>apt-get install -y kubeadm='1.37.2-1.1'</code>에 써도 되고, 이 노트의 명령처럼 <code>'1.37.x-*'</code>로 줄여 써도 된다. 랩에서는 보이는 가장 높은 1.37 패치를 쓴다.</p>
 </section>
 <section class="concept" id="kubeadm-upgrade-plan-출력-읽기">
 <h3>kubeadm upgrade plan 출력 읽기</h3>
@@ -226,6 +262,19 @@ sed -i -E 's/--pod-infra-container-image=[^" ]+ ?//' /var/lib/kubelet/kubeadm-fl
 cat /var/lib/kubelet/kubeadm-flags.env      <span class="c"># 그 플래그만 빠졌는지 확인</span>
 systemctl daemon-reload &amp;&amp; systemctl restart kubelet</code></pre></div>
 <p>에러가 난 노드에서 고친다. node01이라면 <code>ssh node01</code> 후 같은 작업을 한다.</p>
+</section>
+<section class="concept" id="흔한-실수">
+<h3>흔한 실수</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>실수</th><th>결과</th></tr></thead>
+<tbody>
+<tr><td>kubeadm만 올리고 kubelet을 안 올림</td><td><code>kubectl get nodes</code>의 VERSION이 그대로라 채점 실패</td></tr>
+<tr><td>kubelet 설치 후 restart 안 함</td><td>새 버전이 안 돌아서 VERSION 그대로</td></tr>
+<tr><td>워커 노드를 빠뜨림</td><td>"모든 노드"가 조건이면 실패</td></tr>
+<tr><td>마이너 두 단계 점프 (1.35 → 1.37)</td><td>불가능하다. 한 단계씩</td></tr>
+<tr><td>워커에 ssh한 채로 <code>kubectl drain</code></td><td>kubeconfig가 없어 실패. 프롬프트의 호스트 이름을 확인</td></tr>
+</tbody>
+</table></div>
 </section>
 <section class="concept" id="공식-문서를-보면서-풀-수-있는-문제">
 <h3>공식 문서를 보면서 풀 수 있는 문제</h3>

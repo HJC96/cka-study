@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>23. Gateway API · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">23. Gateway API</span>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#세-오브젝트의-역할">세 오브젝트의 역할</a></li>
+<li><a href="#allowedroutes-이-입구에-누가-붙을-수-있나">allowedRoutes: 이 입구에 누가 붙을 수 있나</a></li>
+<li><a href="#예시-다른-네임스페이스-gateway에-route-붙이기">예시: 다른 네임스페이스 Gateway에 Route 붙이기</a></li>
+<li><a href="#확인-명령">확인 명령</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+<ol>
+<li><a href="#gateway-api-q--allowedroutes의-목적"><span class="tag">Gateway API</span> Q · allowedRoutes의 목적</a></li>
+<li><a href="#gateway-api-q--gatewayclass와-gateway의-차이"><span class="tag">Gateway API</span> Q · GatewayClass와 Gateway의 차이</a></li>
+</ol>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 23</p>
+<h1>Gateway API</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>GatewayClass = StorageClass, Gateway = PVC처럼 "클래스를 골라 요청"한다. HTTPRoute는 <code>parentRefs</code>로 Gateway에 붙고 <code>rules</code>로 Service를 고른다.</p>
+<p>Gateway API는 Ingress 하나가 하던 일을 <strong>역할별 세 오브젝트</strong>로 나눈 것이다. GatewayClass는 어떤 컨트롤러가 구현할지, Gateway는 입구(포트·프로토콜), HTTPRoute는 경로 규칙을 맡는다. 기본 리소스가 아니라 CRD라서 클러스터에 설치돼 있어야 쓸 수 있다. Ingress와 Service는 → <a href="22-service-ingress.html">22</a></p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="세-오브젝트의-역할">
+<h3>세 오브젝트의 역할</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Gateway API</th><th>맡는 일</th><th>범위</th><th>Ingress에서는</th><th>StorageClass에 비유하면</th></tr></thead>
+<tbody>
+<tr><td>GatewayClass</td><td>어떤 컨트롤러가 구현하나 (<code>controllerName</code>)</td><td>클러스터</td><td>IngressClass</td><td>StorageClass (<code>provisioner</code>)</td></tr>
+<tr><td>Gateway</td><td>실제 입구: listener(포트, 프로토콜, allowedRoutes)</td><td>네임스페이스</td><td>컨트롤러가 여는 입구</td><td>PVC (클래스를 골라 요청)</td></tr>
+<tr><td>HTTPRoute</td><td>host·path → Service 규칙</td><td>네임스페이스</td><td>Ingress의 <code>rules</code></td><td>(해당 없음)</td></tr>
+</tbody>
+</table></div>
+<p>StorageClass와 다른 점도 있다. PVC는 새 PV를 만들어 1:1로 묶지만, Gateway는 GatewayClass 하나를 여러 개가 같이 쓴다. 컨트롤러가 실제로 무엇을 띄우는지는 구현체마다 다르다. StorageClass와 PVC → <a href="21-storage.html#storageclass는-pvc가-오면-누가-만들어-줄지-정한다">21</a></p>
+<div class="code"><pre><code>GatewayClass(nginx)        <span class="n">← 컨트롤러 종류</span>
+      ▲ gatewayClassName
+Gateway(nginx-gateway)     <span class="n">← 80번 입구</span>
+      ▲ parentRefs
+HTTPRoute(frontend-route)  <span class="n">← / → frontend-svc:80 → Pod</span></code></pre></div>
+</section>
+<section class="concept" id="allowedroutes-이-입구에-누가-붙을-수-있나">
+<h3>allowedRoutes: 이 입구에 누가 붙을 수 있나</h3>
+<p>Gateway의 listener마다 <strong>어느 네임스페이스의 Route가 붙을 수 있는지</strong> 정한다. 인프라팀은 Gateway를, 앱팀은 자기 네임스페이스에 HTTPRoute를 두는 역할 분리를 위한 장치다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th><code>from</code></th><th>허용 범위</th></tr></thead>
+<tbody>
+<tr><td><code>Same</code> (기본값)</td><td>Gateway와 같은 네임스페이스의 Route만</td></tr>
+<tr><td><code>All</code></td><td>모든 네임스페이스</td></tr>
+<tr><td><code>Selector</code></td><td>라벨이 맞는 네임스페이스만 (<code>selector.matchLabels</code>)</td></tr>
+</tbody>
+</table></div>
+<p>기본값이 <code>Same</code>인 건 Gateway API 소스(<code>gateway_types.go</code>)의 <code>AllowedRoutes</code>에서 확인했다(<code>+kubebuilder:default={from: Same}</code>).</p>
+</section>
+<section class="concept" id="예시-다른-네임스페이스-gateway에-route-붙이기">
+<h3>예시: 다른 네임스페이스 Gateway에 Route 붙이기</h3>
+<p>실습 문제: Gateway <code>nginx-gateway</code>는 <code>nginx-gateway</code> 네임스페이스에, 앱은 <code>default</code>에 있었다.</p>
+<div class="code" data-lang="yaml"><pre><code><span class="c"># Gateway (보통 이미 있음)</span>
+<span class="k">apiVersion</span>: gateway.networking.k8s.io/v1
+<span class="k">kind</span>: Gateway
+<span class="k">metadata</span>:
+  <span class="k">name</span>: nginx-gateway
+  <span class="k">namespace</span>: nginx-gateway
+<span class="k">spec</span>:
+  <span class="k">gatewayClassName</span>: nginx
+  <span class="k">listeners</span>:
+  - <span class="k">name</span>: http
+    <span class="k">protocol</span>: HTTP
+    <span class="k">port</span>: 80
+    <span class="k">allowedRoutes</span>:
+      <span class="k">namespaces</span>:
+        <span class="k">from</span>: All            <span class="c"># Same이면 default의 Route는 거부됨</span>
+---
+<span class="c"># HTTPRoute (우리가 만듦)</span>
+<span class="k">apiVersion</span>: gateway.networking.k8s.io/v1
+<span class="k">kind</span>: HTTPRoute
+<span class="k">metadata</span>:
+  <span class="k">name</span>: frontend-route
+  <span class="k">namespace</span>: default
+<span class="k">spec</span>:
+  <span class="k">parentRefs</span>:
+  - <span class="k">name</span>: nginx-gateway
+    <span class="k">namespace</span>: nginx-gateway   <span class="c"># 다른 네임스페이스라 필수</span>
+  <span class="k">rules</span>:
+  - <span class="k">matches</span>:
+    - <span class="k">path</span>:
+        <span class="k">type</span>: PathPrefix
+        <span class="k">value</span>: /
+    <span class="k">backendRefs</span>:
+    - <span class="k">name</span>: frontend-svc
+      <span class="k">port</span>: 80</code></pre></div>
+<ul>
+<li class="warn">⚠️ <code>parentRefs</code>에 namespace를 빼면 Route와 같은 네임스페이스(<code>default</code>)에서 Gateway를 찾다가 실패한다. <code>ParentReference</code>의 소스 주석도 "When unspecified, this refers to the local namespace of the Route"다.</li>
+<li>HTTPRoute와 백엔드 Service가 서로 다른 네임스페이스면 ReferenceGrant가 추가로 필요하다. 소스에서도 다른 네임스페이스를 가리키면 "a ReferenceGrant object is required in the referent namespace"라고 적혀 있다.</li>
+<li><code>kubectl create gateway</code> 같은 명령은 없어서 YAML로 작성한다. 문서 예시를 복사해 이름만 바꾼다.</li>
+</ul>
+</section>
+<section class="concept" id="확인-명령">
+<h3>확인 명령</h3>
+<div class="code" data-lang="bash"><pre><code>kubectl get gatewayclass                      <span class="c"># CONTROLLER, ACCEPTED (NAMESPACE 열 없음)</span>
+kubectl get gateway -A                        <span class="c"># PROGRAMMED True, ADDRESS 채워짐</span>
+kubectl describe gateway nginx-gateway -n nginx-gateway   <span class="c"># listener의 allowedRoutes</span>
+kubectl describe httproute frontend-route     <span class="c"># Parents 상태 Accepted / NotAllowedByListeners</span>
+curl http://localhost:30080/                  <span class="c"># Gateway 컨트롤러 Service의 NodePort</span></code></pre></div>
+<p><code>NotAllowedByListeners</code>는 Gateway의 <code>allowedRoutes</code>가 그 네임스페이스의 Route를 허용하지 않는다는 뜻이다. <code>kubectl get gateway</code>의 열(CLASS, ADDRESS, PROGRAMMED)도 소스의 printcolumn과 같다.</p>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<article class="lab" id="gateway-api-q--allowedroutes의-목적">
+<h3><span class="tag">Gateway API</span> Q · allowedRoutes의 목적</h3>
+<p class="lab-meta">실습 퀴즈 · CKA 복습 정리본 2</p>
+<ul>
+<li class="situation"><p><strong>문제</strong>: Gateway listener의 <code>allowedRoutes</code>는 무엇을 정하는가?</p></li>
+<li class="answer"><p><strong>답</strong>: 어느 네임스페이스가 Gateway에 Route를 붙일 수 있는지 지정한다.</p></li>
+<li><p><strong>관련 개념</strong>: <a href="#allowedroutes-이-입구에-누가-붙을-수-있나">allowedRoutes: 이 입구에 누가 붙을 수 있나</a></p></li>
+</ul>
+</article>
+<article class="lab" id="gateway-api-q--gatewayclass와-gateway의-차이">
+<h3><span class="tag">Gateway API</span> Q · GatewayClass와 Gateway의 차이</h3>
+<p class="lab-meta">실습 퀴즈 · CKA 복습 정리본 2</p>
+<ul>
+<li class="situation"><p><strong>문제</strong>: GatewayClass와 Gateway는 무엇이 다른가?</p></li>
+<li class="answer"><p><strong>답</strong>: GatewayClass는 컨트롤러가 Gateway를 어떻게 구현할지 정의한다(클러스터 범위, 먼저 있어야 함). Gateway는 그 클래스를 골라 만드는 실제 입구다(네임스페이스 범위).</p></li>
+<li><p><strong>관련 개념</strong>: <a href="#세-오브젝트의-역할">세 오브젝트의 역할</a></p></li>
+</ul>
+</article>
+</section>
+
+<nav class="pager">
+<a class="prev" href="22-service-ingress.html"><span>← 이전</span>22. Service · Ingress</a>
+<a class="next" href="24-two-tier-app.html"><span>다음 →</span>24. 2 tier 앱 트러블슈팅 (웹 + MySQL)</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

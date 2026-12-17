@@ -24,6 +24,7 @@
 <li><a href="#구성요소와-식당-비유">구성요소와 식당 비유</a></li>
 <li><a href="#static-pod">static pod</a></li>
 <li><a href="#요청이-처리되는-순서">요청이 처리되는 순서</a></li>
+<li><a href="#실제로-도는-것과-기록">실제로 도는 것과 기록</a></li>
 <li><a href="#실습-주제가-그림의-어디에-있나">실습 주제가 그림의 어디에 있나</a></li>
 </ol>
 </li>
@@ -66,7 +67,7 @@ kubelet ─────────────────┘</code></pre></div
 </tbody>
 </table></div>
 <p>controlplane 노드에도 kubelet, containerd, CNI가 있다. 그 kubelet이 control plane 구성요소 네 개를 static pod로 띄운다.</p>
-<p>노드 쪽 구성요소는 따로 자세히 정리했다: kubelet → <a href="17-kubelet.html">17</a>, containerd와 CNI → <a href="13-cri-cni.html">13</a>, kube-proxy → <a href="19-kube-proxy.html">19</a>.</p>
+<p>노드 쪽 구성요소는 따로 자세히 정리했다: kubelet → <a href="17-kubelet.html">17</a>, containerd와 CNI → <a href="13-cri-cni.html">13</a>, kube-proxy → <a href="19-kube-proxy.html">19</a>, Service와 Ingress → <a href="22-service-ingress.html">22</a>.</p>
 </section>
 <section class="concept" id="static-pod">
 <h3>static pod</h3>
@@ -92,6 +93,21 @@ kubelet ─────────────────┘</code></pre></div
 </ol>
 <p>Pod 하나가 죽으면 3번의 controller-manager가 다시 만들게 한다. 이게 자동 복구다.</p>
 </section>
+<section class="concept" id="실제로-도는-것과-기록">
+<h3>실제로 도는 것과 기록</h3>
+<p>오브젝트 대부분은 etcd에 저장된 <strong>기록(설계도)</strong>이다. 실제로 프로세스가 도는 건 <strong>Pod 안의 컨테이너</strong>뿐이고, 컨트롤러가 기록을 읽어서 Pod를 만들거나 규칙을 설정한다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>오브젝트</th><th>정체</th><th>누가 읽고 무엇을 하나</th></tr></thead>
+<tbody>
+<tr><td>Pod</td><td>컨테이너가 실제로 돎</td><td>kubelet이 컨테이너를 띄움</td></tr>
+<tr><td>Deployment → ReplicaSet</td><td>Pod 설계도와 개수</td><td>controller-manager가 개수를 맞춤</td></tr>
+<tr><td>Service</td><td>고정 주소 + Pod 목록</td><td>kube-proxy가 노드에 전달 규칙을 만듦 (서버가 아님) → <a href="22-service-ingress.html">22</a></td></tr>
+<tr><td>Ingress / HTTPRoute</td><td>경로 규칙</td><td>Ingress·Gateway 컨트롤러(Traefik, nginx 같은 Pod)가 읽음 → <a href="22-service-ingress.html">22</a> · <a href="23-gateway-api.html">23</a></td></tr>
+<tr><td>PV / PVC / StorageClass</td><td>저장소 기록과 요청</td><td>controller-manager, provisioner가 연결하고 만듦 → <a href="21-storage.html">21</a></td></tr>
+</tbody>
+</table></div>
+<p>환경변수 같은 값은 kubelet이 컨테이너를 시작할 때 한 번 넣는다. 그래서 Deployment를 고쳐 Pod를 새로 띄워야 바뀐다 → <a href="24-two-tier-app.html#환경변수는-누가-넣나">24. 환경변수는 누가 넣나</a></p>
+</section>
 <section class="concept" id="실습-주제가-그림의-어디에-있나">
 <h3>실습 주제가 그림의 어디에 있나</h3>
 <div class="table-wrap"><table>
@@ -105,6 +121,9 @@ kubelet ─────────────────┘</code></pre></div
 <tr><td>drain</td><td>수리 전에 그 주방의 요리를 다른 주방으로 옮기기</td><td><a href="03-drain-taint.html">03</a></td></tr>
 <tr><td>CNI</td><td>서빙 동선. 없으면 노드가 NotReady</td><td><a href="13-cri-cni.html">13</a> · <a href="18-pod-pending.html">18</a></td></tr>
 <tr><td>Helm, Kustomize</td><td>1번 단계에 보내는 YAML을 편하게 만드는 도구</td><td><a href="09-helm.html">09</a> · <a href="10-kustomize.html">10</a></td></tr>
+<tr><td>스토리지 (volumes, PV, PVC, StorageClass)</td><td>Pod가 쓰는 저장소. 기록을 PV 컨트롤러와 provisioner가 연결하고 만든다</td><td><a href="21-storage.html">21</a></td></tr>
+<tr><td>Service, Ingress, Gateway API</td><td>Pod 앞의 고정 주소와 밖에서 들어오는 길. 기록을 kube-proxy와 컨트롤러가 읽는다</td><td><a href="22-service-ingress.html">22</a> · <a href="23-gateway-api.html">23</a></td></tr>
+<tr><td>2 tier 앱 문제</td><td>Service, Deployment, env를 그림과 대조</td><td><a href="24-two-tier-app.html">24</a></td></tr>
 </tbody>
 </table></div>
 </section>

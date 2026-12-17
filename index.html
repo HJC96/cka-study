@@ -16,7 +16,7 @@
 
 <header class="hero">
 <h1>CKA 오답노트</h1>
-<p>KodeKloud CKA 실습을 하면서 <strong>몰랐던 개념</strong>과 <strong>직접 푼 실습 문제</strong>를 모아 둔 노트. 따로 써 둔 두 노트, CKA 복습 정리본(0~13장)과 쿠버네티스 공부 노트(주제 8개, 실습 15문제)를 주제별로 합쳐 정리했다.</p>
+<p>KodeKloud CKA 실습을 하면서 <strong>몰랐던 개념</strong>과 <strong>직접 푼 실습 문제</strong>를 모아 둔 노트. 따로 써 둔 노트 셋, CKA 복습 정리본(0~13장), 쿠버네티스 공부 노트(주제 8개, 실습 15문제), CKA 복습 정리본 2(스토리지·네트워킹·트러블슈팅)를 주제별로 합쳐 정리했다.</p>
 <ul class="legend">
 <li>노트마다 맨 위에 <strong>외울 한 줄</strong>(또는 <strong>한 줄 요약</strong>)이 있다. 가리고 손으로 써 본다.</li>
 <li>⚠️ 함정</li>
@@ -29,8 +29,8 @@
 <section id="노트">
 <h2>노트</h2>
 <div class="cards">
-<a class="card" href="notes/01-architecture.html"><span class="num">01</span><span class="title">아키텍처 큰 그림 · static pod</span><span class="kw">control plane과 노드, 구성요소 식당 비유, static pod(/etc/kubernetes/manifests), 요청이 처리되는 순서, 자동 복구, 실습 주제가 그림의 어디에 있나</span></a>
-<a class="card" href="notes/02-upgrade.html"><span class="num">02</span><span class="title">버전 · kubeadm 업그레이드</span><span class="kw">클러스터 버전 vs 노드 버전, 버전 스큐, 도구 → 두뇌 → 비우기 → 손발 → 열기, upgrade apply vs upgrade node, kubelet은 따로 올림, apt-mark hold, pkgs.k8s.io 마이너별 저장소, upgrade plan 읽기, kubeadm-flags.env 플래그 에러</span></a>
+<a class="card" href="notes/01-architecture.html"><span class="num">01</span><span class="title">아키텍처 큰 그림 · static pod</span><span class="kw">control plane과 노드, 구성요소 식당 비유, static pod(/etc/kubernetes/manifests), 요청이 처리되는 순서, 자동 복구, 실제로 도는 건 Pod뿐이고 나머지는 기록, 실습 주제가 그림의 어디에 있나</span></a>
+<a class="card" href="notes/02-upgrade.html"><span class="num">02</span><span class="title">버전 · kubeadm 업그레이드</span><span class="kw">클러스터 버전 vs 노드 버전, 버전 스큐, 도구 → 두뇌 → 비우기 → 손발 → 열기, upgrade apply vs upgrade node, kubelet은 따로 올림, apt-mark hold, pkgs.k8s.io 마이너별 저장소, upgrade plan 읽기, kubeadm-flags.env 플래그 에러, 컨트롤 플레인과 워커가 가진 것, 흔한 실수</span></a>
 <a class="card" href="notes/03-drain-taint.html"><span class="num">03</span><span class="title">drain · cordon · uncordon · taint</span><span class="kw">drain = cordon + 퇴거, --ignore-daemonsets, --force(단독 Pod), --delete-emptydir-data, uncordon해도 안 돌아옴, drain 순서와 Pod 위치, control-plane NoSchedule taint, not-ready taint, workload를 받을 수 있는 노드</span></a>
 <a class="card" href="notes/04-pki.html"><span class="num">04</span><span class="title">인증서 · PKI 기초</span><span class="kw">crt·key·ca.crt·pem, BEGIN 뒤 단어, openssl x509로 열기, Subject(CN) vs Issuer, CA 두 개(쿠버네티스·etcd), apiserver SAN, crt와 key 짝 확인</span></a>
 <a class="card" href="notes/05-etcd.html"><span class="num">05</span><span class="title">etcd 백업 · 복구</span><span class="kw">etcd.yaml에서 찾을 값, 2379 vs 2380 vs 2381, etcdctl snapshot save와 출입증 세 개, peer- 플래그 함정, 스냅샷에 들어가는 것, etcdutl snapshot restore, hostPath만 바꾸기</span></a>
@@ -44,11 +44,15 @@
 <a class="card" href="notes/13-cri-cni.html"><span class="num">13</span><span class="title">CRI 소켓 · CNI 플러그인</span><span class="kw">kubelet →(CRI)→ containerd →(CNI)→ 플러그인, 런타임별 CRI 소켓 경로, crictl.yaml, /opt/cni/bin(공구함) vs /etc/cni/net.d(작업 지시서), 이름순 첫 설정 하나, Main·IPAM·Meta 플러그인, 고장 났을 때 보이는 것</span></a>
 <a class="card" href="notes/14-pod-network.html"><span class="num">14</span><span class="title">파드 네트워크 · CIDR</span><span class="kw">CNI는 규격(JDBC 비유), Flannel·Calico·Cilium 비교, CNI 에이전트는 DaemonSet, IP는 파드마다 하나, 플러그인 체인·Canal·Multus, CIDR 표기(/16, /24), 노드·파드·서비스 세 범위, podCIDR vs Calico IPPool</span></a>
 <a class="card" href="notes/15-cni-networkpolicy.html"><span class="num">15</span><span class="title">CNI 설치 · 교체와 NetworkPolicy</span><span class="kw">NetworkPolicy는 CNI가 집행, curl 타임아웃 vs connection refused, Flannel vs Calico 고르기, Flannel 설치와 대역 맞추기, Flannel 제거(DaemonSet·ConfigMap·net.d), Calico Tigera Operator 세 단계, 큰 CRD는 create, CNI 교체 후 파드 재생성, 정책이 안 먹을 때 점검</span></a>
-<a class="card" href="notes/16-control-plane.html"><span class="num">16</span><span class="title">컨트롤 플레인 트러블슈팅</span><span class="kw">kubectl → apiserver → etcd 의존, crictl ps -a·logs, /var/log/pods 로그 파일, 진단 순서, 실습 로그 사례(cert 경로 오타, 2379 connection refused, tls bad certificate), apiserver의 etcd 플래그, manifest를 /tmp로 옮겼다 되돌리기, 셸 실수 모음</span></a>
+<a class="card" href="notes/16-control-plane.html"><span class="num">16</span><span class="title">컨트롤 플레인 트러블슈팅</span><span class="kw">kubectl → apiserver → etcd 의존, crictl ps -a·logs, /var/log/pods 로그 파일, 진단 순서, 실습 로그 사례(cert 경로 오타, 2379 connection refused, tls bad certificate), apiserver의 etcd 플래그, manifest를 /tmp로 옮겼다 되돌리기, kubectl은 되는데 Pod가 이상할 때(Pending은 scheduler, Pod가 안 생기면 controller-manager), 로그 → 원인(executable file not found, no such file or directory), 외울 경로 다섯 개, 셸 실수 모음</span></a>
 <a class="card" href="notes/17-kubelet.html"><span class="num">17</span><span class="title">kubelet 트러블슈팅</span><span class="kw">재시작 반복 vs 떠 있지만 NotReady, 10-kubeadm.conf의 네 변수, config.yaml(동작) vs kubelet.conf(접속), CA 검증 방향, /etc/kubernetes 파일들, status는 결과·journalctl은 원인, 에러 문구별 고칠 파일, 과거 로그 함정, grep -Ei</span></a>
 <a class="card" href="notes/18-pod-pending.html"><span class="num">18</span><span class="title">Pod Pending · CNI 트러블슈팅</span><span class="kw">Pod 상태별로 볼 곳, Pending은 logs 대신 describe, not-ready:NoSchedule taint, cni plugin not initialized, CNI가 없으면 생기는 연결고리, 기본 toleration, podCIDR 확인 후 Flannel 재설치, 2 tier 앱 연결 확인</span></a>
 <a class="card" href="notes/19-kube-proxy.html"><span class="num">19</span><span class="title">kube-proxy 트러블슈팅</span><span class="kw">kube-proxy는 Service IP → 파드(iptables·IPVS), DaemonSet, ConfigMap 볼륨은 키 하나가 파일 하나, 컨테이너 안 경로는 노드에서 안 보임, --config와 ConfigMap 키 비교, last-applied annotation, kubelet 문제와 같은 패턴</span></a>
-<a class="card" href="notes/20-exam.html"><span class="num">20</span><span class="title">시험장 팁 · 자주 한 실수</span><span class="kw">허용 문서(kubernetes.io·helm.sh·Gateway API), Quick Reference 링크, 주제별 문서와 검색어, 자주 한 실수 표, 습관(미리보기·확인·grep·alias), 출처</span></a>
+<a class="card" href="notes/20-exam.html"><span class="num">20</span><span class="title">시험장 팁 · 자주 한 실수</span><span class="kw">허용 문서(kubernetes.io·helm.sh·Gateway API), Quick Reference 링크, 주제별 문서와 검색어(Service·Ingress·Gateway API·PV·StorageClass 포함), 자주 한 실수 표, 습관(미리보기·확인·grep·alias), 문제를 읽자마자 확인할 것, 출처와 확인 수준</span></a>
+<a class="card" href="notes/21-storage.html"><span class="num">21</span><span class="title">스토리지 · PV와 PVC · StorageClass</span><span class="kw">volumes와 volumeMounts(hostPath, subPathExpr), PV vs PVC, 바인딩 조건(accessModes·용량·storageClassName), Reclaim Policy(Retain·Delete·Released), accessModes 4종(RWO 기준은 노드), 쓰는 중인 PVC는 Terminating, 정적 vs 동적 프로비저닝, volumeBindingMode, no-provisioner, PVC Pending 원인</span></a>
+<a class="card" href="notes/22-service-ingress.html"><span class="num">22</span><span class="title">Service · Ingress</span><span class="kw">Service는 Pod 앞의 고정 이름·주소, 라벨과 selector(한 글자만 달라도 조용히 실패), 타입 4종(ClusterIP·NodePort·LoadBalancer·ExternalName), port·targetPort·nodePort, endpoints가 &lt;none&gt;이면 selector 불일치, Ingress는 규칙이고 컨트롤러가 실행, rewrite-target, default backend, kubectl create ingress(끝의 *는 Prefix), get all에는 Ingress가 안 나온다, Traefik NodePort 30080 요청 흐름</span></a>
+<a class="card" href="notes/23-gateway-api.html"><span class="num">23</span><span class="title">Gateway API</span><span class="kw">Ingress를 역할별 세 오브젝트로 나눈 것(GatewayClass·Gateway·HTTPRoute), StorageClass·PVC에 비유, CRD라 설치돼 있어야 함, allowedRoutes(Same·All·Selector), 다른 네임스페이스 Gateway에 붙일 때 parentRefs.namespace, ReferenceGrant, NotAllowedByListeners, kubectl create gateway는 없다, 퀴즈 정답</span></a>
+<a class="card" href="notes/24-two-tier-app.html"><span class="num">24</span><span class="title">2 tier 앱 트러블슈팅 (웹 + MySQL)</span><span class="kw">2 tier 앱의 그림은 정답 설계, 환경변수는 kubelet이 컨테이너 시작 때 한 번 주입, App 화면 에러 읽기(Unknown MySQL server host·111 Connection refused·Access denied), DB_Host와 Service 이름 대조, MYSQL_ROOT_PASSWORD, Pod가 Deployment 소속인지(ownerReferences·Controlled By), replace --force가 안 먹는 이유, kubectl set env, Service 이름은 못 바꾸니 다시 만들기</span></a>
 </div>
 </section>
 
@@ -60,6 +64,7 @@
 <ol>
 <li>모든 요청은 kube-apiserver를 거친다. etcd에 직접 접근하는 것도 apiserver뿐이다 <a class="ref" href="notes/01-architecture.html#모든-요청은-kube-apiserver를-거친다">01</a></li>
 <li>컨트롤 플레인 네 구성요소는 static pod다. <code>/etc/kubernetes/manifests/</code>의 yaml을 고치고 저장만 하면 kubelet이 다시 띄운다. 백업은 이 폴더가 아니라 <code>/tmp</code>에 <a class="ref" href="notes/01-architecture.html#static-pod">01</a></li>
+<li>오브젝트 대부분은 etcd에 저장된 기록이다. 실제로 도는 건 Pod 안의 컨테이너뿐이고, 컨트롤러가 기록을 읽어 Pod를 만들거나 규칙을 설정한다 <a class="ref" href="notes/01-architecture.html#실제로-도는-것과-기록">01</a></li>
 <li>클러스터 버전은 apiserver(<code>kubectl version</code>의 Server Version), 노드 버전은 kubelet(<code>kubectl get nodes</code>의 VERSION). 채점은 보통 VERSION으로 본다 <a class="ref" href="notes/02-upgrade.html#클러스터-버전과-노드-버전">02</a></li>
 <li>kubelet은 apiserver보다 새로우면 안 되고 최대 3 마이너 버전까지 낮을 수 있다. 마이너 버전은 건너뛸 수 없다 <a class="ref" href="notes/02-upgrade.html#버전-스큐-규칙">02</a></li>
 <li>업그레이드는 controlplane부터 한 노드씩. 도구(kubeadm) → 두뇌(<code>kubeadm upgrade</code>) → 비우기(drain) → 손발(kubelet) → 열기(uncordon) <a class="ref" href="notes/02-upgrade.html#업그레이드-다섯-단계">02</a></li>
@@ -75,7 +80,7 @@
 <li>workload를 host할 수 있는 노드 = taint가 없는 노드. describe 출력은 <code>Taints:</code>라서 <code>grep -i taint</code> <a class="ref" href="notes/03-drain-taint.html#taint와-workload를-host할-수-있는-노드">03</a></li>
 </ol>
 <h3>인증서 · etcd</h3>
-<ol start="16">
+<ol start="17">
 <li>인증서의 주인은 Subject(CN), 발급자는 Issuer. CN을 물으면 Subject를 본다 <a class="ref" href="notes/04-pki.html#인증서-열어-보기">04</a></li>
 <li>CA는 두 개다. 쿠버네티스 CA는 <code>/etc/kubernetes/pki/ca.crt</code>, etcd CA는 <code>/etc/kubernetes/pki/etcd/ca.crt</code> <a class="ref" href="notes/04-pki.html#ca는-두-개">04</a></li>
 <li>설정되지 않은 이름을 고르는 문제는 apiserver 인증서의 SAN 목록과 대조한다 <a class="ref" href="notes/04-pki.html#apiserver-인증서의-san">04</a></li>
@@ -85,7 +90,7 @@
 <li>스냅샷에는 etcd의 키(리소스 정의, Secret 포함)만 들어 있다. PV 안의 데이터, 인증서, static pod 매니페스트는 없다 <a class="ref" href="notes/05-etcd.html#스냅샷에-들어가는-것">05</a></li>
 </ol>
 <h3>사용자 · 권한</h3>
-<ol start="23">
+<ol start="24">
 <li>CSR의 request는 <code>base64 -w 0</code>, signerName은 <code>kubernetes.io/kube-apiserver-client</code>, usages는 <code>client auth</code>. 문서 예시를 붙여 넣었으면 name과 request를 꼭 바꾼다 <a class="ref" href="notes/06-csr.html#생성">06</a></li>
 <li>Approved,Failed는 대개 usages가 signer와 안 맞는 것이다. CSR은 승인 후 고칠 수 없어서 지우고 다시 만든다 <a class="ref" href="notes/06-csr.html#상태">06</a></li>
 <li>승인 전에 <code>-o yaml</code>로 누가(<code>spec.username</code>, <code>spec.groups</code>) 무엇을(CSR 안의 Subject) 요청했는지 본다. <code>system:masters</code>와 연결된 요청은 deny <a class="ref" href="notes/06-csr.html#수상한-csr-판단">06</a></li>
@@ -99,7 +104,7 @@
 <li>권한 확인은 <code>kubectl auth can-i &lt;verb&gt; &lt;resource&gt; --as &lt;사용자&gt; -n &lt;네임스페이스&gt;</code> <a class="ref" href="notes/08-rbac.html#만들고-확인하기">08</a></li>
 </ol>
 <h3>Helm · Kustomize</h3>
-<ol start="34">
+<ol start="35">
 <li><code>--version</code>에는 Chart 버전을 넣는다. 앱 버전을 넣으면 그런 Chart가 없다고 실패한다 <a class="ref" href="notes/09-helm.html#upgrade와-rollback-주의">09</a></li>
 <li>Release는 네임스페이스별이다. <code>helm list</code>에 안 보이면 <code>-n</code>부터 <a class="ref" href="notes/09-helm.html#명령">09</a></li>
 <li>업그레이드하라는 문제에서 uninstall 후 install은 오답이다. upgrade에 <code>--set</code>이나 <code>-f</code>를 주면 이전 값은 사라지니 <code>helm get values</code>로 먼저 확인한다 <a class="ref" href="notes/09-helm.html#upgrade와-rollback-주의">09</a></li>
@@ -109,7 +114,7 @@
 <li>리소스 삭제는 strategic merge면 <code>$patch: delete</code>, JSON 6902면 <code>op: remove</code>. path의 키에 <code>/</code>가 있으면 <code>~1</code> <a class="ref" href="notes/10-kustomize.html#패치-두-가지">10</a></li>
 </ol>
 <h3>워크로드</h3>
-<ol start="41">
+<ol start="42">
 <li>Deployment의 새 리비전은 <code>spec.template</code>이 바뀔 때만 생긴다. <code>kubectl scale</code>로는 안 생긴다 <a class="ref" href="notes/11-rollout.html#헷갈리기-쉬운-부분">11</a></li>
 <li><code>kubectl set image</code>에 없는 컨테이너 이름을 쓰면 에러다. jsonpath로 이름부터 확인한다 <a class="ref" href="notes/11-rollout.html#헷갈리기-쉬운-부분">11</a></li>
 <li><code>rollout undo</code>는 파드 0개로 남아 있던 옛 ReplicaSet을 다시 늘리는 롤링 업데이트라서 빠르다 <a class="ref" href="notes/11-rollout.html#안에서는-replicaset이-교체된다">11</a></li>
@@ -119,7 +124,7 @@
 <li>컨테이너가 2개면 <code>kubectl logs &lt;파드&gt; -c &lt;컨테이너&gt;</code>. <code>-c</code>가 없으면 첫 번째 컨테이너의 로그가 나온다 <a class="ref" href="notes/12-sidecar.html#로그가-kubectl-logs까지-가는-길">12</a></li>
 </ol>
 <h3>네트워크 · CNI</h3>
-<ol start="48">
+<ol start="49">
 <li>kubelet →(CRI 소켓)→ containerd →(CNI)→ 플러그인. containerd 소켓은 <code>unix:///var/run/containerd/containerd.sock</code> <a class="ref" href="notes/13-cri-cni.html#cri-소켓은-kubelet과-런타임-사이의-통로">13</a></li>
 <li><code>/opt/cni/bin</code>은 플러그인 실행 파일 전부, <code>/etc/cni/net.d</code>는 실제로 쓸 설정(이름순 첫 파일 하나)이다. 런타임이 호출하는 바이너리는 설정의 <code>type</code> <a class="ref" href="notes/13-cri-cni.html#optcnibin은-실행-파일-etccninetd는-설정">13</a></li>
 <li>노드 네트워크, 파드 CIDR(<code>--cluster-cidr</code>), 서비스 CIDR(<code>--service-cluster-ip-range</code>)은 겹치면 안 된다. CNI 대역은 파드 CIDR에 맞춘다 <a class="ref" href="notes/14-pod-network.html#클러스터-안의-세-범위는-겹치면-안-된다">14</a></li>
@@ -131,8 +136,30 @@
 <li>apply는 YAML 전체를 annotation에 저장해서 큰 CRD 묶음은 <code>metadata.annotations: Too long</code>이 난다. <code>kubectl create</code>로 <a class="ref" href="notes/15-cni-networkpolicy.html#큰-crd-묶음은-apply-말고-create">15</a></li>
 <li>CNI를 바꿔도 떠 있던 Pod는 옛 네트워크 그대로다. <code>kubectl rollout restart</code>로 다시 만들어야 정책이 적용된다 <a class="ref" href="notes/15-cni-networkpolicy.html#cni를-바꾸면-기존-파드는-다시-만들어야-한다">15</a></li>
 </ol>
+<h3>스토리지</h3>
+<ol start="59">
+<li>volumes는 무엇을, volumeMounts는 어디에 꽂을지다. 둘은 <code>name</code>으로 연결한다. hostPath는 그 노드에만 있다 <a class="ref" href="notes/21-storage.html#volumes는-무엇을-volumemounts는-어디에">21</a></li>
+<li>PV는 클러스터 범위의 저장소 기록, PVC는 네임스페이스 범위의 요청이다. accessModes가 맞고, PV 용량 ≥ 요청, storageClassName이 같아야 묶인다. 하나라도 안 맞으면 PVC는 Pending <a class="ref" href="notes/21-storage.html#pv와-pvc">21</a></li>
+<li>Retain이면 PVC를 지워도 PV와 데이터가 남고 Released가 된다. 새 PVC는 자동으로 안 붙는다. Delete는 PV와 저장소를 같이 지운다. 동적 PV는 StorageClass 정책(기본 Delete)을 따른다 <a class="ref" href="notes/21-storage.html#reclaim-policy-pvc를-지운-뒤-pv를-어떻게-할지">21</a></li>
+<li>쓰는 Pod가 있는 PVC는 지워도 Terminating에 머문다. Pod를 지우면 그때 사라진다 <a class="ref" href="notes/21-storage.html#reclaim-policy-pvc를-지운-뒤-pv를-어떻게-할지">21</a></li>
+<li>accessModes의 기준은 Pod가 아니라 노드다(RWOP만 Pod). RWO여도 같은 노드의 Pod끼리는 함께 쓴다 <a class="ref" href="notes/21-storage.html#accessmodes">21</a></li>
+<li><code>kubernetes.io/no-provisioner</code>는 자동으로 만들어 줄 provisioner가 없다는 표시다. PV를 손으로 만든다. StorageClass가 있다고 다 동적인 건 아니다 <a class="ref" href="notes/21-storage.html#no-provisioner">21</a></li>
+<li>PVC가 Pending이면 <code>describe pvc</code>의 Events와 <code>kubectl get sc</code>의 VOLUMEBINDINGMODE를 본다. WaitForFirstConsumer면 Pod를 만들기 전엔 Pending이 정상 <a class="ref" href="notes/21-storage.html#pvc가-pending일-때">21</a></li>
+</ol>
+<h3>Service · Ingress · Gateway API</h3>
+<ol start="66">
+<li>Service는 selector 라벨로 Pod를 찾는다. 한 글자만 달라도 에러 없이 연결만 안 되고 <code>kubectl get endpoints</code>가 <code>&lt;none&gt;</code>이다 <a class="ref" href="notes/22-service-ingress.html#라벨과-selector">22</a></li>
+<li>port는 Service, targetPort는 Pod, nodePort는 노드(30000~32767)가 받는 포트다. <code>80:30080/TCP</code>는 port 80, nodePort 30080 <a class="ref" href="notes/22-service-ingress.html#타입-어디까지-공개할지">22</a></li>
+<li><code>LoadBalancer ⊃ NodePort ⊃ ClusterIP</code>. 입구(Ingress·Gateway 컨트롤러)만 NodePort나 LoadBalancer로 열고 앱 Service는 ClusterIP <a class="ref" href="notes/22-service-ingress.html#타입-어디까지-공개할지">22</a></li>
+<li>Ingress는 규칙일 뿐이라 컨트롤러가 없으면 아무 일도 안 일어난다. <code>kubectl get all</code>에는 안 나오니 <code>kubectl get ingress -A</code> <a class="ref" href="notes/22-service-ingress.html#ingress는-규칙이고-컨트롤러가-실행한다">22</a></li>
+<li>annotation 이름은 컨트롤러마다 달라서 <code>kubectl explain</code>에 없다. <code>nginx.ingress.kubernetes.io/rewrite-target: /</code>은 v1.34 이후 Ingress 문서에 예시가 없으니 외운다 <a class="ref" href="notes/22-service-ingress.html#ingress에서-자주-막혔던-것">22</a></li>
+<li><code>kubectl create ingress --rule="host/path*=svc:port"</code>에서 경로 끝의 <code>*</code>가 Prefix, 없으면 Exact <a class="ref" href="notes/22-service-ingress.html#명령으로-빠르게-만들기">22</a></li>
+<li>Gateway API는 GatewayClass(컨트롤러 종류) ← Gateway(입구) ← HTTPRoute(규칙) 세 오브젝트다. CRD라 설치돼 있어야 하고 <code>kubectl create gateway</code>는 없다 <a class="ref" href="notes/23-gateway-api.html#세-오브젝트의-역할">23</a></li>
+<li>다른 네임스페이스의 Gateway에 붙이려면 HTTPRoute의 <code>parentRefs.namespace</code>와 Gateway의 <code>allowedRoutes</code>(기본 Same, All이나 Selector로)를 둘 다 맞춘다. 다른 네임스페이스의 Service로 보내면 ReferenceGrant도 필요 <a class="ref" href="notes/23-gateway-api.html#예시-다른-네임스페이스-gateway에-route-붙이기">23</a></li>
+<li>확인은 <code>kubectl get gatewayclass,gateway,httproute -A</code>. <code>describe httproute</code>가 Accepted가 아니고 NotAllowedByListeners면 allowedRoutes 문제 <a class="ref" href="notes/23-gateway-api.html#확인-명령">23</a></li>
+</ol>
 <h3>트러블슈팅</h3>
-<ol start="58">
+<ol start="75">
 <li>kubectl이 응답하지 않으면 <code>crictl ps -a</code>, <code>crictl logs &lt;컨테이너ID&gt;</code>, <code>/var/log/pods/</code>로 본다. etcd → apiserver 순서로 살아나는지 확인 <a class="ref" href="notes/16-control-plane.html#진단-순서">16</a></li>
 <li>로그의 <code>no such file or directory</code>는 manifest의 경로 오타부터 의심한다. apiserver의 <code>127.0.0.1:2379: connect: connection refused</code>는 etcd가 죽은 것 <a class="ref" href="notes/16-control-plane.html#실습에서-본-사례">16</a></li>
 <li>apiserver가 늦게 뜨면 manifest를 <code>/tmp</code>로 옮겼다가 20초 뒤 되돌린다. Check는 kubectl이 응답한 뒤에 누른다 <a class="ref" href="notes/16-control-plane.html#그래도-안-될-때">16</a></li>
@@ -145,12 +172,19 @@
 <li>CNI가 없으면 노드 NotReady → <code>node.kubernetes.io/not-ready:NoSchedule</code> taint → 새 Pod Pending. 떠 있던 Pod는 Running으로 남을 수 있다 <a class="ref" href="notes/18-pod-pending.html#cni가-없으면-새-pod가-pending이-되는-이유">18</a></li>
 <li>Pod에 IP를 붙이는 건 CNI, Service를 Pod로 연결하는 건 kube-proxy다. Service를 통한 통신이 끊기면 kube-proxy 파드도 본다 <a class="ref" href="notes/19-kube-proxy.html#kube-proxy는-service-ip를-실제-파드로-연결한다">19</a></li>
 <li>ConfigMap을 볼륨으로 붙이면 키 하나가 파일 하나다. <code>--config</code> 경로의 파일 이름이 ConfigMap 키와 같은지 비교한다 <a class="ref" href="notes/19-kube-proxy.html#configmap을-볼륨으로-붙이면-키-하나가-파일-하나">19</a></li>
+<li>2 tier 앱은 App 화면의 에러부터 읽는다. <code>Unknown MySQL server host</code>는 Service 이름, <code>111 Connection refused</code>는 selector·port, <code>Access denied</code>는 계정·비밀번호 <a class="ref" href="notes/24-two-tier-app.html#먼저-app-화면의-에러부터">24</a></li>
+<li>Pod를 고치기 전에 Deployment 소속인지 본다(<code>Controlled By</code>, <code>ownerReferences</code>). 소속이면 Deployment를 고친다(<code>kubectl set env deploy/…</code>). Pod만 고치면 ReplicaSet이 템플릿대로 다시 만든다 <a class="ref" href="notes/24-two-tier-app.html#env를-고칠-때-deployment-소속인지부터">24</a></li>
+<li>kubectl은 되는데 Pending이면 scheduler, Pod 자체가 안 생기면 controller-manager. describe의 Events에 FailedScheduling이 있으면 scheduler는 살아 있다 <a class="ref" href="notes/16-control-plane.html#kubectl은-되는데-pod가-이상할-때">16</a></li>
+<li>static pod 로그의 <code>executable file not found</code>는 command 오타, <code>no such file or directory</code>는 경로 오타, 이미지 오류는 태그 <a class="ref" href="notes/16-control-plane.html#kubectl은-되는데-pod가-이상할-때">16</a></li>
+<li>외울 경로는 다섯 개: <code>/etc/kubernetes/manifests/</code>, <code>/etc/kubernetes/pki/</code>, <code>/etc/kubernetes/*.conf</code>, <code>/var/lib/kubelet/config.yaml</code>, <code>~/.kube/config</code>. 나머지는 manifest 안에서 grep <a class="ref" href="notes/16-control-plane.html#경로는-다섯-개만-외우기">16</a></li>
 </ol>
 <h3>시험장</h3>
-<ol start="70">
+<ol start="92">
 <li>문제마다 context 전환이나 ssh 명령부터 실행하고 <code>kubectl config current-context</code>로 확인 <a class="ref" href="notes/20-exam.html#습관">20</a></li>
 <li>이름은 문제 화면에서 복사한다. 적용 전에 미리 보고(<code>--dry-run</code>, <code>kubectl kustomize</code>, <code>helm template</code>, <code>kubeadm upgrade plan</code>), 적용 후에 확인한다 <a class="ref" href="notes/20-exam.html#습관">20</a></li>
 <li>Calico 문서는 허용 목록에 없다. Calico 설치 순서는 외워 둔다 <a class="ref" href="notes/20-exam.html#시험-중-볼-수-있는-자료">20</a></li>
+<li>문제의 네임스페이스를 확인하고 모든 명령에 <code>-n</code>을 붙인다. 네임스페이스 오타는 에러 없이 "No resources found"만 나온다 <a class="ref" href="notes/20-exam.html#문제를-읽자마자-확인할-것">20</a></li>
+<li>필드 이름은 <code>kubectl explain</code>으로, annotation 이름은 문서 예시에서 찾는다(컨트롤러마다 달라 explain에 없다) <a class="ref" href="notes/20-exam.html#습관">20</a></li>
 </ol>
 </section>
 
@@ -165,6 +199,7 @@
 <li><label><input type="checkbox" data-key="netpol-labs"> <a href="notes/15-cni-networkpolicy.html#labs">15의 8문제 랩</a>에서 기록하지 못한 나머지 문제 다시 풀기</label></li>
 <li><label><input type="checkbox" data-key="quiz-67"> 쿠버네티스 공부 노트의 퀴즈 67문제 옮기기 (원본 파일에는 1번 문제만 남아 있음)</label></li>
 <li><label><input type="checkbox" data-key="allowed-docs"> 시험 직전에 <a href="https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed" target="_blank" rel="noopener">LF 허용 자료 페이지</a>를 다시 확인하기 (<a href="notes/20-exam.html#시험-중-볼-수-있는-자료">20</a>)</label></li>
+<li><label><input type="checkbox" data-key="rewrite-target-doc"> 시험 직전에 kubernetes.io의 Ingress 문서에서 <code>rewrite-target</code> 예시를 찾을 수 있는지 다시 확인하기. 2026-12-17에는 v1.34 이후 문서에 없었고 v1.33 문서 서버는 열리지 않았다 (<a href="notes/22-service-ingress.html#ingress에서-자주-막혔던-것">22</a>)</label></li>
 </ul>
 <p class="muted">체크 상태는 이 브라우저에만 저장된다.</p>
 </section>
@@ -175,7 +210,7 @@
 <li>주제에 맞는 노트 파일(<code>notes/*.html</code>)을 열어 <code>&lt;section class="part labs" id="labs"&gt;</code> 안에 아래 템플릿을 붙여 넣고 채운다. 비어 있는 노트라면 "아직 없음" 문단을 지운다.</li>
 <li>목차(왼쪽 "이 페이지")에도 보이게 하려면 <code>&lt;nav class="toc"&gt;</code>의 실습 문제 항목 아래 <code>&lt;ol&gt;</code>에 <code>&lt;li&gt;&lt;a href="#고유-id"&gt;…&lt;/a&gt;&lt;/li&gt;</code>를 추가한다. <code>&lt;ol&gt;</code>이 없으면 같이 만든다.</li>
 <li>틀린 문제면 <code>mine</code> 줄에 내 답을 적고, 아니면 그 줄을 지운다. 트러블슈팅 문제는 <strong>증상</strong>(클래스 없음) → <strong>원인</strong>(<code>why</code>) → <strong>해결</strong>(<code>answer</code>) 순서로 쓴다.</li>
-<li>맞는 노트가 없으면 비슷한 노트를 복사해 <code>notes/21-주제.html</code>을 만들고, 이 페이지의 카드와 앞 노트의 "다음" 링크를 고친다.</li>
+<li>맞는 노트가 없으면 비슷한 노트를 복사해 <code>notes/25-주제.html</code>을 만들고, 이 페이지의 카드와 앞 노트의 "다음" 링크를 고친다.</li>
 <li>코드 안의 <code>&lt;</code>, <code>&gt;</code>, <code>&amp;</code>는 <code>&amp;lt;</code>, <code>&amp;gt;</code>, <code>&amp;amp;</code>로 바꿔 쓴다.</li>
 </ol>
 <div class="code" data-lang="html"><pre><code>&lt;article class="lab" id="고유-id"&gt;
@@ -195,7 +230,8 @@
 <section id="업데이트-기록">
 <h2>업데이트 기록</h2>
 <ul class="history">
-<li><strong>2026-12-17</strong>: <a href="notes/09-helm.html#upgrade와-rollback-주의">09. Helm</a>의 upgrade 설명을 고침. 값을 하나도 주지 않으면 이전 값을 그대로 쓰고, 하나라도 주면 이전 값이 빠진다(Helm 소스로 확인). <code>--reuse-values</code>와 <code>--reset-then-reuse-values</code>의 차이도 넣음. 체크리스트 36번도 같이 고침.</li>
+<li><strong>2026-12-17</strong>: 세 번째 노트, CKA 복습 정리본 2(스토리지·네트워킹·트러블슈팅)를 반영함. 새 노트 4개(<a href="notes/21-storage.html">21. 스토리지</a>, <a href="notes/22-service-ingress.html">22. Service · Ingress</a>, <a href="notes/23-gateway-api.html">23. Gateway API</a>, <a href="notes/24-two-tier-app.html">24. 2 tier 앱 트러블슈팅</a>)를 만들고 01·02·16·18·19·20에 보강함. 체크리스트는 96개로 늘림. 원본의 링크 두 개(v1.33 문서 서버, Gateway API Security 페이지)가 열리지 않아 바로잡았고, <code>rewrite-target</code> 예시가 v1.34 이후 Ingress 문서에 없다는 것을 <a href="notes/22-service-ingress.html#ingress에서-자주-막혔던-것">22</a>에 적음. Gateway API 기본값, <code>kubectl create ingress</code>의 <code>*</code> 규칙, mysql 이미지 env는 소스로 확인함(<a href="notes/20-exam.html#확인-수준">20. 확인 수준</a>).</li>
+<li><strong>2026-12-17</strong>: <a href="notes/09-helm.html#upgrade와-rollback-주의">09. Helm</a>의 upgrade 설명을 고침. 값을 하나도 주지 않으면 이전 값을 그대로 쓰고, 하나라도 주면 이전 값이 빠진다(Helm 소스로 확인). <code>--reuse-values</code>와 <code>--reset-then-reuse-values</code>의 차이도 넣음. 체크리스트의 Helm upgrade 항목도 같이 고침.</li>
 <li><strong>2026-12-16</strong>: 따로 써 둔 두 노트, CKA 복습 정리본(0~13장)과 쿠버네티스 공부 노트(주제 8개, 실습 15문제)를 주제별로 합쳐 노트 20개로 첫 정리. 시험 직전 체크리스트 72개. 공부 노트의 퀴즈 67문제는 원본 파일에 1번 문제만 남아 있어 옮기지 못함.</li>
 </ul>
 </section>
