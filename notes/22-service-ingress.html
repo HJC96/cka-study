@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>22. Service · Ingress · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">22. Service · Ingress</span>
+
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#service는-pod-앞의-고정-주소다">Service는 Pod 앞의 고정 주소다</a></li>
+<li><a href="#라벨과-selector">라벨과 selector</a></li>
+<li><a href="#타입-어디까지-공개할지">타입: 어디까지 공개할지</a></li>
+<li><a href="#확인-명령">확인 명령</a></li>
+<li><a href="#ingress는-규칙이고-컨트롤러가-실행한다">Ingress는 규칙이고 컨트롤러가 실행한다</a></li>
+<li><a href="#ingress에서-자주-막혔던-것">Ingress에서 자주 막혔던 것</a></li>
+<li><a href="#명령으로-빠르게-만들기">명령으로 빠르게 만들기</a></li>
+<li><a href="#실습에서-본-요청-흐름-traefik과-nodeport-30080">실습에서 본 요청 흐름: Traefik과 NodePort 30080</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 22</p>
+<h1>Service · Ingress</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>Service는 "라벨로 Pod를 찾아 주는 고정 주소"다. endpoints가 비면 selector, 포트가 틀리면 targetPort를 의심한다.<br>Ingress는 규칙이고 컨트롤러가 실행자다. host·path로 Service를 고르고, 패킷은 그 Service의 Pod로 간다.</p>
+<p>Service는 Pod 묶음에 고정 주소를 주고, Ingress는 밖에서 온 HTTP 요청을 host와 path로 나눠 Service에 보낸다. 둘 다 etcd에 저장된 기록이고, 실제로 패킷을 옮기는 건 Service는 kube-proxy, Ingress는 Ingress 컨트롤러다 → <a href="01-architecture.html#실제로-도는-것과-기록">01. 실제로 도는 것과 기록</a></p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="service는-pod-앞의-고정-주소다">
+<h3>Service는 Pod 앞의 고정 주소다</h3>
+<p>Service는 <strong>Pod 묶음에 붙이는 고정된 이름과 주소(대표번호)</strong>다. Pod IP는 죽고 뜨는 동안 바뀌지만, Service는 selector로 지금 살아 있는 Pod 목록(endpoints)을 계속 갱신한다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>구분</th><th>Service</th><th>Ingress / Gateway</th></tr></thead>
+<tbody>
+<tr><td>핵심 일</td><td>Pod 묶음에 고정 이름·주소 부여</td><td>밖에서 온 HTTP 요청을 host·path로 분배</td></tr>
+<tr><td>누구를 위해</td><td>클러스터 <strong>안</strong>의 모든 통신</td><td>클러스터 <strong>밖</strong>에서 들어오는 요청</td></tr>
+<tr><td>Pod 찾는 법</td><td><code>selector</code> 라벨로 직접 추적</td><td>Service 이름을 참조해서 목록을 얻음</td></tr>
+</tbody>
+</table></div>
+<p>비유하면 Pod는 직원(자주 바뀜), Service는 부서 대표번호, Gateway·Ingress는 건물 안내데스크다. 안내데스크는 대표번호만 알고, 직원 명단은 부서(Service)가 관리한다. Pod끼리의 내부 호출(<code>http://backend-svc:8080</code>)은 Gateway를 거치지 않는다.</p>
+<p>Service를 만들어도 그 자체는 서버가 아니다. 노드마다 전달 규칙을 만들어 Service IP로 온 패킷을 Pod로 보내는 건 kube-proxy라서, kube-proxy가 죽으면 Service를 통한 통신이 끊긴다 → <a href="19-kube-proxy.html#kube-proxy는-service-ip를-실제-파드로-연결한다">19. kube-proxy는 Service IP를 실제 파드로 연결한다</a></p>
+</section>
+<section class="concept" id="라벨과-selector">
+<h3>라벨과 selector</h3>
+<div class="code" data-lang="yaml"><pre><code><span class="c"># Pod: 이름표 붙이기</span>
+<span class="k">metadata</span>:
+  <span class="k">labels</span>:
+    <span class="k">app</span>: frontend
+---
+<span class="c"># Service: 이름표로 찾기</span>
+<span class="k">spec</span>:
+  <span class="k">selector</span>:
+    <span class="k">app</span>: frontend     <span class="c"># 이 라벨을 가진 Pod 전부</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>리소스</th><th>selector로 하는 일</th></tr></thead>
+<tbody>
+<tr><td>Service</td><td>트래픽을 보낼 Pod 찾기</td></tr>
+<tr><td>Deployment / ReplicaSet</td><td>관리할 Pod 찾기 (개수 맞추기)</td></tr>
+<tr><td>NetworkPolicy</td><td>규칙을 적용할 Pod 찾기 → <a href="15-cni-networkpolicy.html">15</a></td></tr>
+<tr><td>Gateway <code>allowedRoutes</code></td><td>Route를 허용할 <strong>네임스페이스</strong> 찾기 → <a href="23-gateway-api.html#allowedroutes-이-입구에-누가-붙을-수-있나">23</a></td></tr>
+</tbody>
+</table></div>
+<p class="warn">⚠️ selector와 라벨이 한 글자라도 다르면 에러 없이 조용히 연결만 안 된다. 그때 <code>kubectl get endpoints</code>가 <code>&lt;none&gt;</code>이다.</p>
+</section>
+<section class="concept" id="타입-어디까지-공개할지">
+<h3>타입: 어디까지 공개할지</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>type</th><th>접근 범위</th><th>주소 예시</th><th>용도</th></tr></thead>
+<tbody>
+<tr><td><code>ClusterIP</code> (기본값)</td><td>클러스터 안</td><td><code>frontend-svc:80</code></td><td>Pod끼리 내부 통신</td></tr>
+<tr><td><code>NodePort</code></td><td>밖에서 <code>노드IP:30000~32767</code></td><td><code>노드IP:30080</code></td><td>실습, 간단한 외부 노출</td></tr>
+<tr><td><code>LoadBalancer</code></td><td>클라우드 LB 주소</td><td>AWS ELB 주소</td><td>운영 환경 외부 노출</td></tr>
+<tr><td><code>ExternalName</code></td><td>Pod 없이 외부 도메인 별칭</td><td><code>db.example.com</code></td><td>외부 서비스를 이름으로 부름</td></tr>
+</tbody>
+</table></div>
+<p><code>LoadBalancer ⊃ NodePort ⊃ ClusterIP</code>다. NodePort를 만들면 ClusterIP도 같이 생긴다. 보통 <strong>입구(Ingress·Gateway 컨트롤러)만 NodePort나 LoadBalancer</strong>로 열고, 앱 Service는 전부 ClusterIP로 둔다.</p>
+<div class="code" data-lang="yaml"><pre><code><span class="k">spec</span>:
+  <span class="k">type</span>: NodePort
+  <span class="k">ports</span>:
+  - <span class="k">port</span>: 80          <span class="c"># Service(ClusterIP)가 받는 포트</span>
+    <span class="k">targetPort</span>: 8080  <span class="c"># Pod 컨테이너 포트</span>
+    <span class="k">nodePort</span>: 30080   <span class="c"># 노드가 받는 포트 (생략하면 자동 배정)</span></code></pre></div>
+<div class="code"><pre><code>밖 → 노드IP:30080 → ClusterIP:80 → Pod:8080</code></pre></div>
+</section>
+<section class="concept" id="확인-명령">
+<h3>확인 명령</h3>
+<div class="code" data-lang="bash"><pre><code>kubectl get svc -A                    <span class="c"># TYPE, PORT(S) 열: 80:30080/TCP = port 80, nodePort 30080</span>
+kubectl get pods --show-labels        <span class="c"># Pod 라벨</span>
+kubectl describe svc &lt;이름&gt;           <span class="c"># Selector, Port, TargetPort, Endpoints</span>
+kubectl get endpoints &lt;이름&gt;          <span class="c"># &lt;none&gt;이면 selector 불일치 의심</span></code></pre></div>
+<p>최근 버전에서는 <code>kubectl get endpoints</code>에 EndpointSlice를 쓰라는 경고가 나올 수 있다. 조회는 그대로 된다. 앱 화면의 에러와 이 출력을 맞춰 보는 법 → <a href="24-two-tier-app.html#먼저-app-화면의-에러부터">24. 먼저 App 화면의 에러부터</a></p>
+</section>
+<section class="concept" id="ingress는-규칙이고-컨트롤러가-실행한다">
+<h3>Ingress는 규칙이고 컨트롤러가 실행한다</h3>
+<p>Ingress 리소스는 <strong>"이 host·path는 이 Service로"라는 규칙(기록)</strong>이고, 실제로 요청을 받아 보내는 건 <strong>Ingress 컨트롤러</strong>(Traefik, ingress-nginx 같은 Pod)다. 컨트롤러가 없으면 Ingress를 만들어도 아무 일도 안 일어난다.</p>
+<div class="code" data-lang="yaml"><pre><code><span class="k">apiVersion</span>: networking.k8s.io/v1
+<span class="k">kind</span>: Ingress
+<span class="k">metadata</span>:
+  <span class="k">name</span>: pay-ingress
+  <span class="k">namespace</span>: critical-space
+  <span class="k">annotations</span>:
+    <span class="k">nginx.ingress.kubernetes.io/rewrite-target</span>: /   <span class="c"># /pay → / 로 바꿔서 전달</span>
+<span class="k">spec</span>:
+  <span class="k">rules</span>:
+  - <span class="k">host</span>: app.kodekloud.local      <span class="c"># 생략하면 모든 도메인</span>
+    <span class="k">http</span>:
+      <span class="k">paths</span>:
+      - <span class="k">path</span>: /pay
+        <span class="k">pathType</span>: Prefix           <span class="c"># Exact | Prefix | ImplementationSpecific</span>
+        <span class="k">backend</span>:
+          <span class="k">service</span>:
+            <span class="k">name</span>: pay-service
+            <span class="k">port</span>:
+              <span class="k">number</span>: 8282         <span class="c"># Service의 port</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>항목</th><th>의미</th></tr></thead>
+<tbody>
+<tr><td><code>host</code></td><td>요청의 도메인(Host 헤더)으로 구분. 같은 IP로 여러 사이트를 나눌 때 쓴다</td></tr>
+<tr><td><code>path</code> + <code>pathType</code></td><td>URL 경로로 구분. Prefix는 <code>/pay/...</code>까지 포함한다</td></tr>
+<tr><td><code>rewrite-target</code></td><td>백엔드에 보낼 때 경로를 바꾼다. 앱이 <code>/pay</code>를 모르면 이게 없을 때 404가 난다</td></tr>
+<tr><td>default backend</td><td>어떤 규칙에도 안 맞는 요청이 가는 곳</td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="concept" id="ingress에서-자주-막혔던-것">
+<h3>Ingress에서 자주 막혔던 것</h3>
+<ul>
+<li class="warn">⚠️ <code>kubectl get all</code>에는 Ingress가 안 나온다. <code>kubectl get ingress -A</code>로 본다.</li>
+<li>annotation 이름은 <strong>컨트롤러마다</strong> 달라서 <code>kubectl explain</code>으로는 못 찾는다(<code>metadata.annotations</code>는 자유 형식). 실습의 Traefik은 nginx 호환 provider로 떠 있어서 <code>nginx.ingress.kubernetes.io/rewrite-target</code>이 동작했다.</li>
+<li class="warn">⚠️ <code>rewrite-target</code> 예시는 kubernetes.io의 Ingress 문서 중 v1.33 판(minimal-ingress 예시)에 있었다. 2026-12-17에 확인하니 <code>kubernetes/website</code> 저장소에서는 release-1.33 브랜치에만 있고 1.34~1.37과 main의 Ingress 문서에는 없다. v1.33 문서 서버(<code>v1-33.docs.kubernetes.io</code>)는 인증서 오류로 열리지 않았다. 시험 중 문서에서 못 찾을 수 있으니 <code>nginx.ingress.kubernetes.io/rewrite-target: /</code>은 외워 둔다.</li>
+<li>default backend는 Ingress의 <code>spec.defaultBackend</code>에 있으면 <code>kubectl describe ingress</code>에 나오고, 없으면 컨트롤러 설정에서 찾는다. 실습에서는 Traefik Pod의 args에 <code>app-space/default-backend-service</code>가 적혀 있었다.</li>
+<li>네임스페이스 오타(<code>app-sapce</code>)는 에러 없이 "No resources found"만 나온다.</li>
+</ul>
+</section>
+<section class="concept" id="명령으로-빠르게-만들기">
+<h3>명령으로 빠르게 만들기</h3>
+<div class="code" data-lang="bash"><pre><code>kubectl create ingress pay-ingress -n critical-space \
+  --rule="app.kodekloud.local/pay*=pay-service:8282" \
+  --annotation=nginx.ingress.kubernetes.io/rewrite-target=/
+<span class="c"># path 끝의 * = pathType Prefix, 없으면 Exact</span></code></pre></div>
+<p><code>--help</code>의 설명에는 "leading character '*'"라고 적혀 있지만, kubectl 소스(<code>create_ingress.go</code>)는 경로의 <strong>끝</strong>이 <code>*</code>인지 보고 Prefix로 바꾼다. 문서 예시도 <code>foo.com/path*=svc:8080</code>이다.</p>
+</section>
+<section class="concept" id="실습에서-본-요청-흐름-traefik과-nodeport-30080">
+<h3>실습에서 본 요청 흐름: Traefik과 NodePort 30080</h3>
+<div class="code"><pre><code>사용자 → 노드:30080 (Traefik Service, NodePort)
+      → Traefik Pod:8000
+      → Ingress 규칙 확인: /pay → pay-service:8282
+      → pay-service의 endpoints에서 Pod IP 확인
+      → Pod IP:8080 으로 직접 전달 (rewrite로 경로는 /)</code></pre></div>
+<ul>
+<li><strong>8282</strong>는 Service의 port다. Traefik은 이걸로 "어느 Service의 어느 포트 규칙인지" 찾고, 실제 패킷은 Pod의 targetPort <strong>8080</strong>으로 보낸다.</li>
+<li>30080을 쓰는 이유: 실습 환경엔 클라우드 LB가 없고, NodePort는 30000~32767만 쓸 수 있어서다.</li>
+<li>테스트: <code>curl http://localhost:30080/pay</code></li>
+<li>같은 일을 Gateway API로 하면 → <a href="23-gateway-api.html">23</a></li>
+</ul>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+</section>
+
+<nav class="pager">
+<a class="prev" href="21-storage.html"><span>← 이전</span>21. 스토리지 · PV와 PVC · StorageClass</a>
+<a class="next" href="23-gateway-api.html"><span>다음 →</span>23. Gateway API</a>
+</nav>
+</main>
+</div>
+</body>
+</html>
