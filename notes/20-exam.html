@@ -24,6 +24,7 @@
 <li><a href="#문서-위치">문서 위치</a></li>
 <li><a href="#자주-한-실수">자주 한 실수</a></li>
 <li><a href="#습관">습관</a></li>
+<li><a href="#yaml--출력--리눅스-문법">YAML · 출력 · 리눅스 문법</a></li>
 <li><a href="#문제를-읽자마자-확인할-것">문제를 읽자마자 확인할 것</a></li>
 <li><a href="#출처">출처</a></li>
 <li><a href="#확인-수준">확인 수준</a></li>
@@ -81,6 +82,11 @@
 <tr><td>allowedRoutes Selector</td><td><a href="https://gateway-api.sigs.k8s.io/docs/concepts/security/" target="_blank" rel="noopener">Gateway API: Security</a></td><td>security</td></tr>
 <tr><td>PV, PVC, accessModes, Reclaim</td><td><a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/" target="_blank" rel="noopener">Persistent Volumes</a></td><td>persistent volumes</td></tr>
 <tr><td>StorageClass, no-provisioner, 바인딩 모드</td><td><a href="https://kubernetes.io/docs/concepts/storage/storage-classes/" target="_blank" rel="noopener">Storage Classes</a></td><td>storage classes</td></tr>
+<tr><td>Probe (liveness, readiness)</td><td><a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/" target="_blank" rel="noopener">Configure Liveness, Readiness and Startup Probes</a></td><td>liveness probe</td></tr>
+<tr><td>Job 옵션 (backoffLimit, activeDeadlineSeconds)</td><td><a href="https://kubernetes.io/docs/concepts/workloads/controllers/job/" target="_blank" rel="noopener">Jobs</a></td><td>jobs</td></tr>
+<tr><td>CronJob</td><td><a href="https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/" target="_blank" rel="noopener">CronJob</a></td><td>cronjob</td></tr>
+<tr><td>Downward API (fieldRef)</td><td><a href="https://kubernetes.io/docs/tasks/inject-data-application/environment-variable-expose-pod-information/" target="_blank" rel="noopener">Expose Pod Information to Containers Through Environment Variables</a></td><td>downward api</td></tr>
+<tr><td>NetworkPolicy</td><td><a href="https://kubernetes.io/docs/concepts/services-networking/network-policies/" target="_blank" rel="noopener">Network Policies</a></td><td>network policies</td></tr>
 </tbody>
 </table></div>
 <p>문서 페이지 상단의 버전이 시험 환경과 같은지 확인한다. 업그레이드 페이지는 버전별로 내용이 다르다.</p>
@@ -120,6 +126,10 @@
 <tr><td>Service의 selector와 Pod 라벨이 한 글자 다름</td><td><code>kubectl get ep</code>가 <code>&lt;none&gt;</code>인지 확인</td><td><a href="22-service-ingress.html#라벨과-selector">22</a></td></tr>
 <tr><td>다른 네임스페이스 Gateway에 붙이면서 <code>parentRefs.namespace</code>를 뺌</td><td><code>parentRefs</code>에 namespace, Gateway에 <code>allowedRoutes</code></td><td><a href="23-gateway-api.html#예시-다른-네임스페이스-gateway에-route-붙이기">23</a></td></tr>
 <tr><td>PVC Pending을 에러로 착각</td><td><code>describe pvc</code>의 Events. WaitForFirstConsumer면 Pod를 만들기 전엔 정상</td><td><a href="21-storage.html#pvc가-pending일-때">21</a></td></tr>
+<tr><td>필드 이름 오타 <code>volumesMount</code>, <code>mountPath</code> 끝 오타</td><td><code>volumeMounts</code>. 컨테이너 이름도 지문과 대조</td><td><a href="#yaml--출력--리눅스-문법">아래</a></td></tr>
+<tr><td>probe 포트를 <code>containerPort</code>나 짐작한 값으로</td><td><code>describe</code> Events와 <code>exec</code>로 실제 listen 포트 확인</td><td><a href="26-pod-config.html#포트는-앱이-정하고-yaml은-맞춰-준다">26</a></td></tr>
+<tr><td>Job 옵션(backoffLimit 등)을 Pod 레벨에</td><td><code>jobTemplate.spec</code> 바로 아래</td><td><a href="26-pod-config.html#job과-cronjob-필드는-jobtemplatespec-바로-아래">26</a></td></tr>
+<tr><td>Ingress host에 NodePort(<code>:30093</code>)를 붙임</td><td>host에는 도메인만</td><td><a href="22-service-ingress.html#ingress-host에는-도메인만-쓴다">22</a></td></tr>
 </tbody>
 </table></div>
 </section>
@@ -132,6 +142,18 @@
 <li>출력이 길면 grep으로 줄인다: <code>-i</code>(대소문자 무시), <code>-A n</code>(아래 n줄 더), <code>-E "a|b"</code>(여러 단어). 옵션 정리 → <a href="17-kubelet.html#grep--ei는-확장-정규식과-대소문자-무시를-합친-것">17</a></li>
 <li>입력 줄이기: <code>alias k=kubectl</code>, <code>kubectl get deploy</code>처럼 줄임말(po, svc, deploy, ds, cm, ns, csr) 사용.</li>
 <li>필드 이름은 <code>kubectl explain</code>으로, annotation 이름은 문서 예시에서 찾는다. annotation은 컨트롤러마다 달라서 explain에 없다.</li>
+</ul>
+</section>
+<section class="concept" id="yaml--출력--리눅스-문법">
+<h3>YAML · 출력 · 리눅스 문법</h3>
+<ul>
+<li>리스트의 <code>-</code>는 부모 키와 같은 열에 써도 되고 2칸 들여써도 된다. 의미는 같다. 한 파일 안에서는 한 가지로 맞춘다.</li>
+<li>jsonpath로 한 줄에 하나씩: <code>kubectl get pv -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'</code></li>
+<li><code>--sort-by</code>는 항목 하나 기준 경로라 <code>.items[*]</code> 없이 쓴다: <code>kubectl get pv --sort-by=.spec.capacity.storage</code>. <code>-o jsonpath</code>는 전체 목록 기준이라 <code>.items[*]</code>가 필요하다.</li>
+<li><code>--sort-by</code>는 용량(<code>1Gi</code>, <code>500Mi</code>)을 숫자로 비교한다. kubectl 소스(<code>sorter.go</code>)가 값이 Quantity로 읽히면 크기로 비교하고, 아니면 문자열로 비교한다(2026-12-20 master 기준 확인).</li>
+<li>파일 내용으로 찾으면 <code>grep -rl '찾을말' /경로</code>(<code>-l</code>은 파일 이름만), 이름으로 찾으면 <code>find /경로 -name '*.yaml'</code>.</li>
+<li>apt는 Advanced Package Tool의 약자다. 쿠버네티스 저장소 주소(<code>/etc/apt/sources.list.d/kubernetes.list</code>)에 마이너 버전이 들어 있어서 업그레이드 때 먼저 바꾼다 → <a href="02-upgrade.html#막힐-때">02</a></li>
+<li><code>/opt</code> 아래 <code>cni</code>(<code>/opt/cni/bin</code>)와 <code>containerd</code>는 표준 위치다 → <a href="13-cri-cni.html">13</a>. <code>/opt/kubeadm-config.yaml</code>은 실행 파일이 아니라 설정 파일이다. 문제에서 어떤 용도였는지는 확인하지 못했다(추정: <code>kubeadm init --config</code>나 업그레이드에 쓰는 설정).</li>
 </ul>
 </section>
 <section class="concept" id="문제를-읽자마자-확인할-것">

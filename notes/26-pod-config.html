@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>26. 파드 스펙 · Probe · Job · env · toleration · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">26. 파드 스펙 · Probe · Job · env · toleration</span>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#포트는-앱이-정하고-yaml은-맞춰-준다">포트는 앱이 정하고 YAML은 맞춰 준다</a></li>
+<li><a href="#probe가-실패하면-describe--exec--수정">Probe가 실패하면 describe → exec → 수정</a></li>
+<li><a href="#job과-cronjob-필드는-jobtemplatespec-바로-아래">Job과 CronJob 필드는 jobTemplate.spec 바로 아래</a></li>
+<li><a href="#downward-api-파드-자기-정보를-환경변수로">Downward API: 파드 자기 정보를 환경변수로</a></li>
+<li><a href="#toleration은-허용-nodeselector는-지정">toleration은 허용, nodeSelector는 지정</a></li>
+<li><a href="#configmap을-파드에-넣는-세-가지-방법">ConfigMap을 파드에 넣는 세 가지 방법</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a>
+<ol>
+<li><a href="#probe-lightning-lab--pod가-ready가-안-된다"><span class="tag">Probe</span> Lightning Lab · Pod가 Ready가 안 된다</a></li>
+<li><a href="#cronjob-lightning-lab--cronjob-dice"><span class="tag">CronJob</span> Lightning Lab · CronJob dice</a></li>
+</ol>
+</li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 26</p>
+<h1>파드 스펙 · Probe · Job · env · toleration</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>YAML의 포트는 "정하는 값"이 아니라 앱이 실제로 쓰는 포트에 "맞춰 주는 값"이다. 막히면 <code>describe</code>와 <code>exec</code>로 실제 값부터 본다.<br>Job 옵션(completions·parallelism·backoffLimit·activeDeadlineSeconds)은 Pod가 아니라 <code>jobTemplate.spec</code> 바로 아래.</p>
+<p>2026-12-20 CKAD Lightning Lab Part 2와 그 전후에 물어본 내용을 모은 노트다. 파드 스펙에서 헷갈렸던 것(probe 포트, Job 필드 위치, 환경변수로 값을 넣는 방법)을 다룬다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="포트는-앱이-정하고-yaml은-맞춰-준다">
+<h3>포트는 앱이 정하고 YAML은 맞춰 준다</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>항목</th><th>정하는 주체</th></tr></thead>
+<tbody>
+<tr><td>실제 listen 포트</td><td>이미지 안 앱의 설정 (예: nginx 설정 파일)</td></tr>
+<tr><td><code>containerPort</code></td><td>문서용 표시. 적어도 포트를 열지 않고, 안 적어도 앱은 그 포트로 듣는다</td></tr>
+<tr><td>probe의 <code>port</code>, Service의 <code>targetPort</code></td><td>앱 포트에 <strong>맞춰 줘야 하는 값</strong></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>readinessProbe가 아무도 듣지 않는 포트를 찌르면 connection refused로 실패하고, <code>failureThreshold</code>(기본 3)번 연속 실패하면 <code>Ready: False</code>가 된다.</li>
+<li>Service의 targetPort가 틀려도 같은 모양이다. endpoints는 잡히는데 접속만 안 된다 → <a href="22-service-ingress.html#타입-어디까지-공개할지">22</a></li>
+<li>Ingress 리소스에도 노드 포트(NodePort)는 넣지 않는다 → <a href="22-service-ingress.html#ingress-host에는-도메인만-쓴다">22. Ingress host에는 도메인만</a></li>
+</ul>
+</section>
+<section class="concept" id="probe가-실패하면-describe--exec--수정">
+<h3>Probe가 실패하면 describe → exec → 수정</h3>
+<div class="code" data-lang="bash"><pre><code>kubectl describe pod &lt;파드&gt;            <span class="c"># Events: Readiness probe failed ... connection refused</span>
+kubectl exec &lt;파드&gt; -- netstat -tlnp    <span class="c"># 실제 listen 포트. 없으면 ss -tlnp, 둘 다 없으면 앱 설정 파일을 cat</span>
+kubectl get pod &lt;파드&gt; -o yaml &gt; pod.yaml
+vi pod.yaml                            <span class="c"># probe 포트 수정</span>
+kubectl replace --force -f pod.yaml</code></pre></div>
+<ul>
+<li>떠 있는 Pod의 probe는 <code>kubectl edit</code>로 바꿀 수 없다. 컨테이너 추가와 같이 YAML을 고쳐 <code>replace --force</code>로 다시 만든다 → <a href="12-sidecar.html#파드의-컨테이너-목록은-바꿀-수-없어-다시-만든다">12</a></li>
+<li>이미지에 <code>netstat</code>·<code>ss</code>가 없는 경우가 많다. 그때는 앱 설정 파일(nginx면 <code>/etc/nginx/conf.d/</code> 아래)의 <code>listen</code> 줄을 본다.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead><tr><th>probe</th><th>실패하면</th></tr></thead>
+<tbody>
+<tr><td><code>readinessProbe</code></td><td>Ready가 False가 되고 Service의 endpoints에서 빠진다. 컨테이너는 그대로 둔다</td></tr>
+<tr><td><code>livenessProbe</code></td><td>kubelet이 컨테이너를 재시작한다</td></tr>
+</tbody>
+</table></div>
+<div class="code" data-lang="yaml"><pre><code><span class="k">livenessProbe</span>:
+  <span class="k">exec</span>:
+    <span class="k">command</span>: ["ls", "/var/www/html/file_check"]   <span class="c"># 종료 코드 0이면 성공</span>
+  <span class="k">initialDelaySeconds</span>: 10
+  <span class="k">periodSeconds</span>: 60</code></pre></div>
+<p>probe 방식은 <code>exec</code>(명령 종료 코드), <code>httpGet</code>(200~399면 성공), <code>tcpSocket</code>(연결되면 성공), <code>grpc</code>가 있다. 문서 검색어는 <code>liveness readiness probe</code>(Configure Liveness, Readiness and Startup Probes).</p>
+</section>
+<section class="concept" id="job과-cronjob-필드는-jobtemplatespec-바로-아래">
+<h3>Job과 CronJob 필드는 jobTemplate.spec 바로 아래</h3>
+<div class="code" data-lang="yaml"><pre><code><span class="k">apiVersion</span>: batch/v1
+<span class="k">kind</span>: CronJob
+<span class="k">metadata</span>:
+  <span class="k">name</span>: dice
+<span class="k">spec</span>:
+  <span class="k">schedule</span>: "*/1 * * * *"          <span class="c"># CronJob 레벨</span>
+  <span class="k">jobTemplate</span>:
+    <span class="k">spec</span>:                          <span class="c"># ← Job 레벨: 여기 바로 아래</span>
+      <span class="k">completions</span>: 1
+      <span class="k">parallelism</span>: 1
+      <span class="k">backoffLimit</span>: 25
+      <span class="k">activeDeadlineSeconds</span>: 20
+      <span class="k">template</span>:
+        <span class="k">spec</span>:                      <span class="c"># ← Pod 레벨</span>
+          <span class="k">restartPolicy</span>: Never     <span class="c"># Never 또는 OnFailure만</span>
+          <span class="k">containers</span>:
+          - <span class="k">name</span>: dice
+            <span class="k">image</span>: &lt;템플릿 파일의 값&gt;</code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>문제 문장</th><th>필드</th></tr></thead>
+<tbody>
+<tr><td>every one minute</td><td><code>schedule: "*/1 * * * *"</code></td></tr>
+<tr><td>non-parallel</td><td><code>parallelism: 1</code></td></tr>
+<tr><td>complete once</td><td><code>completions: 1</code></td></tr>
+<tr><td>backoffLimit 25</td><td><code>backoffLimit: 25</code></td></tr>
+<tr><td>20초 안에 못 끝나면 Job 실패</td><td><code>activeDeadlineSeconds: 20</code></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li class="warn">⚠️ <code>activeDeadlineSeconds</code>는 Pod 스펙에도 같은 이름의 필드가 있어서 Pod 레벨에 넣어도 에러가 안 날 수 있다. 문제는 Job 실패 조건이니 <code>jobTemplate.spec</code>에 넣는다.</li>
+<li>Job의 <code>activeDeadlineSeconds</code>가 <code>backoffLimit</code>보다 우선한다. 시간이 지나면 재시도 횟수가 남아 있어도 Job이 실패한다.</li>
+<li>Job의 Pod는 <code>restartPolicy</code>가 <code>Never</code> 또는 <code>OnFailure</code>여야 한다. 기본값 <code>Always</code>는 안 된다.</li>
+<li>뼈대는 명령으로 만들고 필드를 더한다: <code>kubectl create cronjob dice --image=&lt;이미지&gt; --schedule="*/1 * * * *" --dry-run=client -o yaml &gt; dice.yaml</code></li>
+</ul>
+</section>
+<section class="concept" id="downward-api-파드-자기-정보를-환경변수로">
+<h3>Downward API: 파드 자기 정보를 환경변수로</h3>
+<div class="code" data-lang="yaml"><pre><code><span class="k">env</span>:
+- <span class="k">name</span>: NODE_NAME              <span class="c"># 컨테이너 안에서 $NODE_NAME</span>
+  <span class="k">valueFrom</span>:                    <span class="c"># 값을 직접 안 쓰고 가져온다</span>
+    <span class="k">fieldRef</span>:                   <span class="c"># 출처: 파드 자신의 필드</span>
+      <span class="k">fieldPath</span>: spec.nodeName   <span class="c"># 파드가 배치된 노드 이름</span></code></pre></div>
+<ul>
+<li><code>fieldPath</code>가 빠진 <code>fieldRef</code>는 필수 필드가 없어 apply할 때 에러가 난다.</li>
+<li>같은 방식으로 <code>metadata.name</code>(파드 이름), <code>metadata.namespace</code>, <code>status.podIP</code>도 가져온다.</li>
+<li>CPU·메모리 requests/limits는 <code>fieldRef</code>가 아니라 <code>resourceFieldRef</code>로 가져온다.</li>
+</ul>
+<p><strong><code>spec.nodeName</code>은 누가 채우나</strong>: 사용자가 쓰는 YAML에는 보통 없다. 스케줄러가 노드를 고르면 그때 채워지고, <code>kubectl get pod &lt;이름&gt; -o yaml</code>이나 <code>-o wide</code>의 NODE 열에서 보인다. <code>fieldRef</code>의 <code>spec.nodeName</code>은 값을 입력하는 곳이 아니라 이미 채워진 값을 읽어 오는 주소다.</p>
+<p>사용자가 <code>nodeName</code>을 직접 적으면 스케줄러를 건너뛰고 그 노드에 바로 배치된다. 보통은 권장하지 않지만, hostPath처럼 특정 노드의 파일이 필요할 때 쓰는 경우가 있다 → <a href="21-storage.html#volumes는-무엇을-volumemounts는-어디에">21. hostPath는 그 노드에만 있다</a></p>
+</section>
+<section class="concept" id="toleration은-허용-nodeselector는-지정">
+<h3>toleration은 허용, nodeSelector는 지정</h3>
+<p>taint(<code>key=value:effect</code>)는 노드에 붙이는 표지와 처분이고, toleration은 파드 쪽의 "그 표지가 있어도 괜찮다"는 용인이다. effect별 차이는 → <a href="03-drain-taint.html">03</a></p>
+<div class="code" data-lang="yaml"><pre><code><span class="k">spec</span>:
+  <span class="k">tolerations</span>:
+  - <span class="k">key</span>: env
+    <span class="k">operator</span>: Equal          <span class="c"># Equal이면 value까지, Exists면 key만 맞으면 된다</span>
+    <span class="k">value</span>: prod
+    <span class="k">effect</span>: NoSchedule
+  <span class="k">nodeSelector</span>:               <span class="c"># 꼭 이 노드에 두려면 같이 쓴다</span>
+    <span class="k">kubernetes.io/hostname</span>: node01</code></pre></div>
+<ul>
+<li>toleration은 허용일 뿐 강제가 아니다. taint가 없는 다른 노드에도 갈 수 있으니, 특정 노드에 확실히 두려면 <code>nodeSelector</code>(또는 nodeAffinity)를 더한다.</li>
+<li>노드에 taint가 여러 개면 파드는 그 전부를 용인해야 그 노드에 갈 수 있다.</li>
+<li>taint는 파드 생성 자체를 막지 않는다. 배치만 영향을 받아 갈 곳이 없으면 Pending이 된다.</li>
+<li>실제로 어느 노드에 떴는지는 <code>kubectl get pod -o wide</code>의 NODE 열로 확인한다. hostPath는 kubectl을 치는 머신이 아니라 파드가 뜬 노드의 경로라서, 이것도 <code>-o wide</code>로 확인한다.</li>
+</ul>
+</section>
+<section class="concept" id="configmap을-파드에-넣는-세-가지-방법">
+<h3>ConfigMap을 파드에 넣는 세 가지 방법</h3>
+<p>ConfigMap은 설정값을 이미지와 분리해 key-value로 저장한 것이다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>방법</th><th>넣는 단위</th><th>어디에 쓰나</th></tr></thead>
+<tbody>
+<tr><td><code>envFrom.configMapRef</code></td><td>키 전체를 환경변수로</td><td>컨테이너 아래</td></tr>
+<tr><td><code>env[].valueFrom.configMapKeyRef</code></td><td>키 하나씩, 환경변수 이름을 바꿀 수 있음</td><td>컨테이너 아래</td></tr>
+<tr><td>볼륨 (<code>volumes[].configMap</code> + <code>volumeMounts</code>)</td><td>키 하나가 파일 하나</td><td><code>volumes</code>는 spec 레벨, <code>volumeMounts</code>는 컨테이너 안. 둘을 <code>name</code>으로 연결</td></tr>
+</tbody>
+</table></div>
+<div class="code" data-lang="yaml"><pre><code><span class="k">envFrom</span>:
+- <span class="k">configMapRef</span>:
+    <span class="k">name</span>: app-config
+<span class="c"># 또는 키 하나씩</span>
+<span class="k">env</span>:
+- <span class="k">name</span>: APP_COLOR
+  <span class="k">valueFrom</span>:
+    <span class="k">configMapKeyRef</span>:
+      <span class="k">name</span>: app-config
+      <span class="k">key</span>: color</code></pre></div>
+<ul>
+<li>ConfigMap에 키가 2개뿐이고 환경변수 이름이 키 이름과 같으면 <code>envFrom</code>과 <code>configMapKeyRef</code>의 결과는 같다. 채점이 어느 쪽을 보는지는 확인하지 못했다(추정: 결과가 같으면 둘 다 통과할 것).</li>
+<li>환경변수는 컨테이너가 시작할 때 한 번 주입된다. ConfigMap을 바꿔도 떠 있는 컨테이너의 값은 안 바뀐다 → <a href="24-two-tier-app.html">24</a></li>
+<li>볼륨으로 붙이면 키 이름이 파일 이름이 된다. kube-proxy가 이렇게 설정을 받는다 → <a href="19-kube-proxy.html#configmap을-볼륨으로-붙이면-키-하나가-파일-하나">19</a></li>
+</ul>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<article class="lab" id="probe-lightning-lab--pod가-ready가-안-된다">
+<h3><span class="tag">Probe</span> Lightning Lab · Pod가 Ready가 안 된다</h3>
+<p class="lab-meta">CKAD Lightning Lab Part 2 · 2026-12-20</p>
+<ul>
+<li class="situation"><p><strong>문제</strong> (원문을 기록하지 못해 요약): Pod가 Ready가 되지 않으니 고치고, <code>/var/www/html/file_check</code>를 확인하는 livenessProbe를 추가한다(initialDelaySeconds 10, periodSeconds 60).</p></li>
+<li class="mine"><p><strong>내 답</strong>: ❌ readinessProbe 포트를 8080으로 두었다.</p></li>
+<li class="answer"><p><strong>답</strong>: ✅ probe 포트를 9080으로 바꾸고 livenessProbe를 추가해 다시 만든다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl describe pod &lt;파드&gt;        <span class="c"># Readiness probe failed: connection refused</span>
+kubectl get pod &lt;파드&gt; -o yaml &gt; pod.yaml
+vi pod.yaml                        <span class="c"># readinessProbe port 9080, livenessProbe 추가</span>
+kubectl replace --force -f pod.yaml
+kubectl get pod &lt;파드&gt;             <span class="c"># READY 1/1</span></code></pre></div></li>
+<li class="why"><p><strong>해설</strong>: containerPort는 포트를 열지 않는다. 실제 포트는 이미지 안 nginx 설정이 정하고, probe는 그 포트에 맞춰야 한다. 8080에는 듣는 프로세스가 없어 connection refused가 3번 나고 Ready가 False가 됐다.</p></li>
+<li class="next"><p><strong>메모</strong>: 이 이미지가 9080으로 듣는다는 건 이미지 안을 직접 본 게 아니라, 9080으로 바꾸니 Ready가 됐다는 데서 추정한 것이다. 다음엔 <code>kubectl exec</code>로 설정 파일의 listen 줄을 확인한다. Pod 이름은 기록하지 못했다.</p></li>
+<li><p><strong>관련 개념</strong>: <a href="#포트는-앱이-정하고-yaml은-맞춰-준다">포트는 맞춰 주는 값</a> · <a href="#probe가-실패하면-describe--exec--수정">진단 순서</a></p></li>
+</ul>
+</article>
+<article class="lab" id="cronjob-lightning-lab--cronjob-dice">
+<h3><span class="tag">CronJob</span> Lightning Lab · CronJob dice</h3>
+<p class="lab-meta">CKAD Lightning Lab Part 2 · 2026-12-20</p>
+<ul>
+<li class="situation"><p><strong>문제</strong> (원문을 기록하지 못해 요약): CronJob <code>dice</code>를 만든다. 1분마다, 병렬 없이, 한 번 완료되면 끝, backoffLimit 25, 20초 안에 못 끝나면 Job 실패. Pod 템플릿은 <code>/root/throw-a-dice</code>의 내용을 쓴다.</p></li>
+<li class="answer"><p><strong>답</strong>: ✅</p>
+<div class="code" data-lang="bash"><pre><code>cat /root/throw-a-dice              <span class="c"># 이미지·명령 확인</span>
+kubectl create cronjob dice --image=&lt;이미지&gt; --schedule="*/1 * * * *" \
+  --dry-run=client -o yaml &gt; dice.yaml
+vi dice.yaml     <span class="c"># jobTemplate.spec 아래에 completions 1, parallelism 1,</span>
+                 <span class="c"># backoffLimit 25, activeDeadlineSeconds 20</span>
+kubectl apply -f dice.yaml
+kubectl get cronjob dice</code></pre></div></li>
+<li class="why"><p><strong>해설</strong>: 네 필드는 모두 Job 옵션이라 <code>jobTemplate.spec</code> 바로 아래에 둔다. Pod 레벨(<code>template.spec</code>)이 아니다.</p></li>
+<li class="next"><p><strong>메모</strong>: <code>/root/throw-a-dice</code>의 실제 내용은 기록하지 못했다. 위 YAML의 Pod 부분은 일반적인 형태다.</p></li>
+<li><p><strong>관련 개념</strong>: <a href="#job과-cronjob-필드는-jobtemplatespec-바로-아래">필드 위치</a></p></li>
+</ul>
+</article>
+</section>
+
+<nav class="pager">
+<a class="prev" href="24-two-tier-app.html"><span>← 이전</span>24. 2 tier 앱 트러블슈팅</a>
+<a class="next" href="../index.html"><span>다음 →</span>목차로</a>
+</nav>
+</main>
+</div>
+</body>
+</html>
