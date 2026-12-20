@@ -32,6 +32,7 @@
 </li>
 <li><a href="#labs">🧪 실습 문제</a>
 <ol>
+<li><a href="#kubelet-q1--node01-notready-kubelet이-멈춰-있음"><span class="tag">kubelet</span> Q1 · node01 NotReady, kubelet이 멈춰 있음</a></li>
 <li><a href="#kubelet-q2--node01이-notready다"><span class="tag">kubelet</span> Q2 · node01이 NotReady다</a></li>
 <li><a href="#kubelet-q3--node01이-다시-notready다"><span class="tag">kubelet</span> Q3 · node01이 다시 NotReady다</a></li>
 </ol>
@@ -253,6 +254,29 @@ kubectl get nodes            <span class="c"># controlplane에서</span></code><
 
 <section class="part labs" id="labs">
 <h2>🧪 실습 문제</h2>
+<article class="lab" id="kubelet-q1--node01-notready-kubelet이-멈춰-있음">
+<h3><span class="tag">kubelet</span> Q1 · node01 NotReady, kubelet이 멈춰 있음</h3>
+<p class="lab-meta">kubelet 트러블슈팅 랩 · 풀이 화면에서 정리 · 2026-12-17</p>
+<ul>
+<li class="situation"><p><strong>문제</strong>: 문제 원문은 기록하지 못했다. 풀이 화면 기준: controlplane에서 node01이 NotReady → node01에서 원인을 찾아 Ready로 되돌린다.</p></li>
+<li><p><strong>증상</strong>: controlplane에서 <code>kubectl get nodes</code> → node01 <code>NotReady</code>. node01에서 containerd는 <code>active (running)</code>, kubelet은 <code>Active: inactive (dead)</code>였다.</p></li>
+<li class="why"><p><strong>원인</strong>: kubelet이 멈춰 있었다. 크래시 루프(<code>activating (auto-restart)</code>)가 아니라 그냥 꺼진 상태다. 왜 멈췄는지는 풀이 화면에 나오지 않는다.</p></li>
+<li class="answer"><p><strong>해결</strong>: kubelet을 시작하고, controlplane에서 노드가 몇 초 안에 Ready가 되는지 본다.</p>
+<div class="code" data-lang="bash"><pre><code><span class="c"># controlplane</span>
+kubectl get nodes                        <span class="c"># node01 NotReady</span>
+
+ssh node01
+systemctl status containerd --no-pager   <span class="c"># active (running)</span>
+systemctl status kubelet --no-pager      <span class="c"># inactive (dead)</span>
+systemctl start kubelet
+systemctl status kubelet --no-pager      <span class="c"># active (running)</span>
+exit
+
+kubectl get nodes                        <span class="c"># node01 Ready</span></code></pre></div></li>
+<li class="next"><p><strong>메모</strong>: status 표시부터 구분한다. <code>inactive (dead)</code>는 멈춤, <code>activating (auto-restart)</code>는 크래시 루프(Q2), <code>active (running)</code>인데 NotReady는 접속 문제(Q3)다. 멈춤이면 설정 파일을 뒤지기 전에 start부터 한다. kubelet만 보지 말고 containerd가 running인지도 본다. start 후 1~2분 뒤 다시 보고, 곧바로 다시 죽으면 Q2 유형이니 journalctl의 "command failed" 줄로 넘어간다. 풀이 화면에 없는 확인: 재부팅 뒤에도 뜨게 하려면 <code>systemctl is-enabled kubelet</code>을 보고 disabled면 <code>systemctl enable --now kubelet</code>. 이 랩의 채점에 필요한지는 확인하지 못했다.</p></li>
+<li><p><strong>관련 개념</strong>: <a href="#systemctl-status는-결과-journalctl은-원인">status 읽기</a> · <a href="#한눈에-보는-판단-흐름">판단 흐름</a></p></li>
+</ul>
+</article>
 <article class="lab" id="kubelet-q2--node01이-notready다">
 <h3><span class="tag">kubelet</span> Q2 · node01이 NotReady다</h3>
 <p class="lab-meta">CKA 연습 랩 · Question 2 of 3 · 2026-12-14</p>
