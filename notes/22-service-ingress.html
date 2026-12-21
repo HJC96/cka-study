@@ -79,7 +79,7 @@
 <tr><td>Gateway <code>allowedRoutes</code></td><td>Route를 허용할 <strong>네임스페이스</strong> 찾기 → <a href="23-gateway-api.html#allowedroutes-이-입구에-누가-붙을-수-있나">23</a></td></tr>
 </tbody>
 </table></div>
-<p class="warn">⚠️ selector와 라벨이 한 글자라도 다르면 에러 없이 조용히 연결만 안 된다. 그때 <code>kubectl get endpoints</code>가 <code>&lt;none&gt;</code>이다.</p>
+<p class="warn">⚠️ selector와 라벨이 한 글자라도 다르면 에러 없이 조용히 연결만 안 된다. 그때 <code>kubectl get endpoints</code>가 <code>&lt;none&gt;</code>이다. 지금 권장하는 <code>kubectl get endpointslices -l kubernetes.io/service-name=&lt;svc&gt;</code>에서는 <code>&lt;unset&gt;</code>으로 보인다 → <a href="25-network-debug.html#service는-selector로-파드를-찾고-찾은-결과가-endpointslice다">25</a></p>
 </section>
 <section class="concept" id="타입-어디까지-공개할지">
 <h3>타입: 어디까지 공개할지</h3>
