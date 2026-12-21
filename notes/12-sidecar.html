@@ -24,6 +24,7 @@
 <li><a href="#로그가-kubectl-logs까지-가는-길">로그가 kubectl logs까지 가는 길</a></li>
 <li><a href="#파드의-컨테이너-목록은-바꿀-수-없어-다시-만든다">파드의 컨테이너 목록은 바꿀 수 없어 다시 만든다</a></li>
 <li><a href="#사이드카-패턴은-흔하지만-tail-중계는-레거시용">사이드카 패턴은 흔하지만, tail 중계는 레거시용</a></li>
+<li><a href="#쓰는-쪽과-읽는-쪽-셸-명령">쓰는 쪽과 읽는 쪽 셸 명령</a></li>
 </ol>
 </li>
 <li><a href="#labs">🧪 실습 문제</a>
@@ -105,6 +106,24 @@ sidecar  컨테이너: /var/log ─┘</code></pre></div>
 </table></div>
 <p>스트리밍 사이드카는 코드나 설정을 못 바꾸는 레거시 앱, 또는 로그 파일이 여러 개라 구분해야 할 때 쓴다. 같은 로그를 파일과 stdout 두 곳에 저장해 디스크를 두 배로 쓰고(공식 문서 주의사항), 파일 로테이션도 따로 챙겨야 한다.</p>
 <p>로그 외 사이드카 예로는 Istio의 Envoy 프록시, Vault Agent, Cloud SQL Proxy, 설정 리로더가 있다. Spring Boot는 기본이 콘솔 출력이라 쿠버네티스에서는 그대로 두는 게 정석이다.</p>
+</section>
+<section class="concept" id="쓰는-쪽과-읽는-쪽-셸-명령">
+<h3>쓰는 쪽과 읽는 쪽 셸 명령</h3>
+<p>사이드카 예제에 자주 나오는 명령은 "쓰는 쪽(<code>while</code>) → 파일 → 읽는 쪽(<code>tail -f</code>)" 구조다.</p>
+<div class="code" data-lang="bash"><pre><code>mkdir -p /var/log/shared                    <span class="c"># 디렉터리가 없으면 touch가 실패한다</span>
+touch /var/log/shared/date.log              <span class="c"># 없으면 빈 파일 생성, 있으면 수정 시간만 갱신</span>
+while true; do date &gt;&gt; /var/log/shared/date.log; sleep 1; done   <span class="c"># 쓰는 쪽</span>
+tail -n +1 -f /var/log/shared/date.log      <span class="c"># 읽는 쪽</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>명령</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><td><code>&gt;&gt;</code> / <code>&gt;</code></td><td>파일 끝에 덧붙임 / 덮어씀</td></tr>
+<tr><td><code>sleep 1</code></td><td>없으면 루프가 쉬지 않아 CPU를 계속 쓰고 파일이 빠르게 커진다</td></tr>
+<tr><td><code>tail -n +1</code></td><td>1번째 줄부터 끝까지(파일 전체). <code>-n 10</code>은 마지막 10줄</td></tr>
+<tr><td><code>tail -f</code> / <code>-F</code></td><td>끝나지 않고 새 줄을 계속 출력(<code>Ctrl+C</code>로 종료) / 로그 로테이션으로 파일이 바뀌어도 따라감</td></tr>
+</tbody>
+</table></div>
+<p>노드에서 직접 칠 때 <code>/var/log</code> 아래는 <code>sudo</code>가 필요할 수 있다. 컨테이너 안에서는 보통 root라 필요 없다. 이 명령들이 한 매니페스트에 함께 있었는지는 기록이 없다. 경로 이름(<code>shared</code>)으로 볼 때 두 컨테이너가 볼륨을 공유하는 예제로 추정한다.</p>
 </section>
 </section>
 
