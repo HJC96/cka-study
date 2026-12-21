@@ -81,7 +81,7 @@
 </section>
 <section class="concept" id="flannel-설치">
 <h3>Flannel 설치</h3>
-<p><a href="https://github.com/flannel-io/flannel" target="_blank" rel="noopener">Flannel 공식 저장소</a>의 안내대로, 클러스터의 파드 대역이 기본값(10.244.0.0/16)이 아니면 매니페스트를 받아서 고친다. 대역은 노드의 <code>spec.podCIDR</code>이나 <code>--cluster-cidr</code>로 확인한다 → <a href="14-pod-network.html#클러스터-안의-세-범위는-겹치면-안-된다">14</a></p>
+<p><a href="https://github.com/flannel-io/flannel" target="_blank" rel="noopener">Flannel 공식 저장소</a>의 안내대로, 클러스터의 파드 대역이 기본값(10.244.0.0/16)이 아니면 매니페스트를 받아서 고친다. 대역은 <code>--cluster-cidr</code>로 확인한다. 노드의 <code>spec.podCIDR</code>은 그 안에서 노드에 나눠 준 /24 조각이라 Network 값이 아니다(<a href="18-pod-pending.html#flannel-network는-클러스터-파드-cidr과-같아야-한다">18</a>) → <a href="14-pod-network.html#클러스터-안의-세-범위는-겹치면-안-된다">14</a></p>
 <div class="code" data-lang="bash"><pre><code><span class="c"># 클러스터가 기본 대역(10.244.0.0/16)이면</span>
 kubectl apply -f https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml
 

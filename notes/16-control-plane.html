@@ -127,6 +127,19 @@ watch crictl ps</code></pre></div>
 <tr><td>이미지를 못 받음</td><td>없는 이미지 태그</td></tr>
 </tbody>
 </table></div>
+<p>구성요소별로 자주 틀리는 곳:</p>
+<ul>
+<li><strong>kube-scheduler</strong>: <code>kube-scheduler.yaml</code>의 command 오타, <code>--kubeconfig</code> 경로(<code>/etc/kubernetes/scheduler.conf</code>)</li>
+<li><strong>kube-controller-manager</strong>: <code>--kubeconfig</code> 경로(<code>/etc/kubernetes/controller-manager.conf</code>), 인증서 경로(<code>--cluster-signing-cert-file</code>, <code>--root-ca-file</code> 등), <code>volumes.hostPath</code></li>
+</ul>
+<p>재시작 직후라 지금 로그가 비어 있으면 직전에 죽은 이유를 본다. <code>kubectl describe pod</code>의 <code>Last State: Terminated</code>에 Reason과 Exit Code가 남고, <code>kubectl logs --previous</code>나 <code>crictl ps -a</code>의 Exited 컨테이너 로그로 직전 실행 로그를 본다.</p>
+<h4 id="로그-한-줄에서-고칠-yaml-찾기">로그 한 줄에서 고칠 YAML 찾기</h4>
+<ol>
+<li>어느 Pod의 로그인지가 곧 어느 manifest인지다. <code>kube-controller-manager-controlplane</code>의 로그면 <code>kube-controller-manager.yaml</code>을 고친다.</li>
+<li>로그에 경로가 보이면 그 경로를 manifest에서 grep한다. <code>grep -n "&lt;로그에 나온 경로&gt;" /etc/kubernetes/manifests/*.yaml</code></li>
+<li>플래그에서 안 나오면 <code>volumeMounts.mountPath</code>와 <code>volumes.hostPath</code>를 본다. 로그의 경로는 컨테이너 안 경로라서, 노드에서는 hostPath 쪽 경로로 바꿔 찾아야 한다 → <a href="19-kube-proxy.html#컨테이너-안-경로는-노드에서-안-보인다">19</a></li>
+</ol>
+<p>controller-manager 랩에서 본 <code>WRONG-PKI-DIRECTORY</code> 경로도 이 패턴이었다. 노드에서 그 경로를 찾으면 없고, manifest의 플래그·volume과 맞춰 봐야 어디가 틀렸는지 보인다. 그 랩에서 정확히 어느 줄이 틀렸는지는 정리본에 남아 있지 않다.</p>
 <p class="warn">⚠️ manifest 백업을 같은 폴더에 두지 않는다. kubelet이 그것도 Pod로 띄우려 한다. 백업은 <code>/root/</code>나 <code>/tmp</code> 같은 다른 곳에 두고, 하나 고친 뒤에도 다른 구성요소를 다시 확인한다.</p>
 </section>
 <section class="concept" id="경로는-다섯-개만-외우기">

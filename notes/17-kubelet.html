@@ -21,6 +21,7 @@
 <li><a href="#concepts">개념</a>
 <ol>
 <li><a href="#한눈에-보는-판단-흐름">한눈에 보는 판단 흐름</a></li>
+<li><a href="#notready는-describe-node부터-노드-재부팅은-금지">NotReady는 describe node부터, 노드 재부팅은 금지</a></li>
 <li><a href="#kubelet-옵션은-10-kubeadmconf가-네-변수로-조립한다">kubelet 옵션은 10-kubeadm.conf가 네 변수로 조립한다</a></li>
 <li><a href="#configyaml은-동작-kubeletconf는-접속">config.yaml은 동작, kubelet.conf는 접속</a></li>
 <li><a href="#systemctl-status는-결과-journalctl은-원인">systemctl status는 결과, journalctl은 원인</a></li>
@@ -32,6 +33,7 @@
 </li>
 <li><a href="#labs">🧪 실습 문제</a>
 <ol>
+<li><a href="#kubelet-q1--node01-notready-kubelet이-멈춰-있음"><span class="tag">kubelet</span> Q1 · node01 NotReady, kubelet이 멈춰 있음</a></li>
 <li><a href="#kubelet-q2--node01이-notready다"><span class="tag">kubelet</span> Q2 · node01이 NotReady다</a></li>
 <li><a href="#kubelet-q3--node01이-다시-notready다"><span class="tag">kubelet</span> Q3 · node01이 다시 NotReady다</a></li>
 </ol>
@@ -65,6 +67,28 @@
 <li>다시 망가지면 cron · systemd timer를 확인한다.</li>
 </ol>
 <p>어느 쪽이든 원인은 journalctl의 에러 줄로 확정한다.</p>
+</section>
+<section class="concept" id="notready는-describe-node부터-노드-재부팅은-금지">
+<h3>NotReady는 describe node부터, 노드 재부팅은 금지</h3>
+<p>노드에 들어가기 전에 controlplane에서 <code>kubectl describe node node01</code>의 Conditions를 본다. Ready 줄의 값으로 어느 쪽을 볼지 먼저 가른다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Ready 값</th><th>뜻</th><th>자동으로 붙는 taint</th><th>할 일</th></tr></thead>
+<tbody>
+<tr><td><code>False</code> (Reason <code>KubeletNotReady</code>)</td><td>kubelet은 보고를 하는데, 스스로 준비가 안 됐다고 말한다</td><td><code>node.kubernetes.io/not-ready</code></td><td>Message에 적힌 대로 조치한다 (예: CNI 설정이 없다 → <a href="18-pod-pending.html">18</a>)</td></tr>
+<tr><td><code>Unknown</code></td><td>kubelet의 보고가 끊겼다</td><td><code>node.kubernetes.io/unreachable</code></td><td>kubelet 쪽 문제. 노드에 들어가 kubelet을 본다</td></tr>
+</tbody>
+</table></div>
+<p>푸는 순서:</p>
+<ol>
+<li><code>kubectl describe node node01</code>로 Conditions 확인</li>
+<li><code>ssh node01</code></li>
+<li><code>systemctl status kubelet</code>, <code>systemctl status containerd</code></li>
+<li><code>journalctl -u kubelet -n 50 --no-pager</code>로 원인 확인</li>
+<li>설정 수정</li>
+<li><code>systemctl restart kubelet</code> 후 controlplane에서 <code>kubectl get nodes</code></li>
+</ol>
+<p class="warn">⚠️ 노드는 재부팅하지 않는다. 랩에서는 재부팅하면 노드에 다시 접속할 수 없다고 문제에 적혀 있었다. 끝까지 안 되면 <code>systemctl restart</code>까지만 한다.</p>
+<p>not-ready·unreachable taint는 자동으로 붙고 Ready가 되면 자동으로 빠지니 손으로 지우지 않는다 → <a href="03-drain-taint.html#taint-effect는-세-가지">03</a></p>
 </section>
 <section class="concept" id="kubelet-옵션은-10-kubeadmconf가-네-변수로-조립한다">
 <h3>kubelet 옵션은 10-kubeadm.conf가 네 변수로 조립한다</h3>
@@ -156,8 +180,11 @@
 <div class="table-wrap"><table>
 <thead><tr><th>표시</th><th>의미</th></tr></thead>
 <tbody>
+<tr><td><code>Loaded: ... enabled</code> / <code>disabled</code></td><td>부팅할 때 자동으로 켜도록 등록됐는지. disabled면 <code>systemctl enable kubelet</code>도 해 둔다</td></tr>
+<tr><td><code>inactive (dead)</code></td><td>그냥 꺼져 있다. <code>systemctl start kubelet</code>부터 한다</td></tr>
+<tr><td><code>failed</code></td><td>죽은 채로 멈췄다. journalctl로 원인을 본다</td></tr>
 <tr><td><code>active (running)</code></td><td>프로세스가 지금 살아 있다. 노드가 Ready라는 뜻은 아니다</td></tr>
-<tr><td><code>activating (auto-restart) (Result: exit-code)</code></td><td>죽은 뒤 systemd가 재시작을 기다리는 중이다. 크래시 루프 상태</td></tr>
+<tr><td><code>activating (auto-restart) (Result: exit-code)</code></td><td>죽은 뒤 systemd가 재시작을 기다리는 중이다. 크래시 루프 상태. start를 다시 쳐도 소용없고 journalctl로 원인을 본다</td></tr>
 <tr><td><code>status=1/FAILURE</code></td><td>exit code 1로 종료됐다</td></tr>
 <tr><td><code>Main PID</code>가 볼 때마다 바뀜</td><td>계속 죽고 새로 뜨는 중이다 (Q2: 10821 → 11671)</td></tr>
 <tr><td><code>CPU: 52ms</code>처럼 아주 작은 값</td><td>뜨자마자 죽는다. 플래그나 설정 파일 같은 시작 단계 실패를 의심한다</td></tr>
@@ -253,6 +280,29 @@ kubectl get nodes            <span class="c"># controlplane에서</span></code><
 
 <section class="part labs" id="labs">
 <h2>🧪 실습 문제</h2>
+<article class="lab" id="kubelet-q1--node01-notready-kubelet이-멈춰-있음">
+<h3><span class="tag">kubelet</span> Q1 · node01 NotReady, kubelet이 멈춰 있음</h3>
+<p class="lab-meta">kubelet 트러블슈팅 랩 · 풀이 화면에서 정리 · 2026-12-17</p>
+<ul>
+<li class="situation"><p><strong>문제</strong>: 문제 원문은 기록하지 못했다. 풀이 화면 기준: controlplane에서 node01이 NotReady → node01에서 원인을 찾아 Ready로 되돌린다.</p></li>
+<li><p><strong>증상</strong>: controlplane에서 <code>kubectl get nodes</code> → node01 <code>NotReady</code>. node01에서 containerd는 <code>active (running)</code>, kubelet은 <code>Active: inactive (dead)</code>였다.</p></li>
+<li class="why"><p><strong>원인</strong>: kubelet이 멈춰 있었다. 크래시 루프(<code>activating (auto-restart)</code>)가 아니라 그냥 꺼진 상태다. 왜 멈췄는지는 풀이 화면에 나오지 않는다.</p></li>
+<li class="answer"><p><strong>해결</strong>: kubelet을 시작하고, controlplane에서 노드가 몇 초 안에 Ready가 되는지 본다.</p>
+<div class="code" data-lang="bash"><pre><code><span class="c"># controlplane</span>
+kubectl get nodes                        <span class="c"># node01 NotReady</span>
+
+ssh node01
+systemctl status containerd --no-pager   <span class="c"># active (running)</span>
+systemctl status kubelet --no-pager      <span class="c"># inactive (dead)</span>
+systemctl start kubelet
+systemctl status kubelet --no-pager      <span class="c"># active (running)</span>
+exit
+
+kubectl get nodes                        <span class="c"># node01 Ready</span></code></pre></div></li>
+<li class="next"><p><strong>메모</strong>: status 표시부터 구분한다. <code>inactive (dead)</code>는 멈춤, <code>activating (auto-restart)</code>는 크래시 루프(Q2), <code>active (running)</code>인데 NotReady는 접속 문제(Q3)다. 멈춤이면 설정 파일을 뒤지기 전에 start부터 한다. kubelet만 보지 말고 containerd가 running인지도 본다. start 후 1~2분 뒤 다시 보고, 곧바로 다시 죽으면 Q2 유형이니 journalctl의 "command failed" 줄로 넘어간다. 풀이 화면에 없는 확인: 재부팅 뒤에도 뜨게 하려면 <code>systemctl is-enabled kubelet</code>을 보고 disabled면 <code>systemctl enable --now kubelet</code>. 이 랩의 채점에 필요한지는 확인하지 못했다.</p></li>
+<li><p><strong>관련 개념</strong>: <a href="#systemctl-status는-결과-journalctl은-원인">status 읽기</a> · <a href="#한눈에-보는-판단-흐름">판단 흐름</a></p></li>
+</ul>
+</article>
 <article class="lab" id="kubelet-q2--node01이-notready다">
 <h3><span class="tag">kubelet</span> Q2 · node01이 NotReady다</h3>
 <p class="lab-meta">CKA 연습 랩 · Question 2 of 3 · 2026-12-14</p>

@@ -23,6 +23,7 @@
 <li><a href="#파드가-네트워크를-얻기까지">파드가 네트워크를 얻기까지</a></li>
 <li><a href="#cri-소켓은-kubelet과-런타임-사이의-통로">CRI 소켓은 kubelet과 런타임 사이의 통로</a></li>
 <li><a href="#optcnibin은-실행-파일-etccninetd는-설정">/opt/cni/bin은 실행 파일, /etc/cni/net.d는 설정</a></li>
+<li><a href="#노드-경로는-쓰임새로-외운다">노드 경로는 쓰임새로 외운다</a></li>
 <li><a href="#기본-cni-플러그인은-역할별로-세-종류">기본 CNI 플러그인은 역할별로 세 종류</a></li>
 <li><a href="#고장-났을-때-보이는-것">고장 났을 때 보이는 것</a></li>
 <li><a href="#명령어-모음">명령어 모음</a></li>
@@ -106,9 +107,25 @@ vlan  vrf</code></pre></div>
 <ul>
 <li>공구함에 calico 바이너리가 있어도 지시서에 <code>"type": "flannel"</code>이라고 적혀 있으면 flannel만 쓰인다. conflist에 플러그인이 여러 개면 적힌 순서대로 차례로 실행된다(위 예시는 flannel 다음 portmap).</li>
 <li>외우는 법은 리눅스 관례와 같다. <code>/etc</code>는 설정, <code>/opt</code>는 추가로 설치한 프로그램 자리다.</li>
+<li class="warn">⚠️ <code>/etc/cni/bin</code>은 기본 경로가 아니다. 객관식 보기에 섞여 나오는 함정이다.</li>
+<li><code>ls -la /etc/cni/net.d</code>에 <code>.kubernetes-cni-keep</code>이 보여도 CNI 설정이 아니다. 0바이트 빈 파일이라, 이것만 있으면 net.d는 비어 있는 것과 같다.</li>
 <li>두 경로는 기본값이고 런타임 설정에서 바꿀 수 있다. containerd는 <code>/etc/containerd/config.toml</code>의 CNI 항목(<code>bin_dir</code>, <code>conf_dir</code>)을 본다.</li>
 <li>이 파일들은 CNI 에이전트(예: Flannel DaemonSet)가 뜰 때 init 컨테이너(<code>install-cni-plugin</code>, <code>install-cni</code>)가 노드에 써 넣는다 → <a href="14-pod-network.html#cni-에이전트는-daemonset으로-노드마다-뜬다">14</a></li>
 </ul>
+</section>
+<section class="concept" id="노드-경로는-쓰임새로-외운다">
+<h3>노드 경로는 쓰임새로 외운다</h3>
+<p>경로를 하나씩 외우기보다 맨 앞 디렉터리의 쓰임새로 짐작한다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>앞부분</th><th>쓰임새</th><th>예</th></tr></thead>
+<tbody>
+<tr><td><code>/etc</code></td><td>설정</td><td><code>/etc/kubernetes/</code>, <code>/etc/cni/net.d</code>, <code>/etc/containerd/config.toml</code></td></tr>
+<tr><td><code>/var/lib</code></td><td>프로그램이 관리하는 상태</td><td><code>/var/lib/kubelet/</code>, <code>/var/lib/etcd</code></td></tr>
+<tr><td><code>/var/log</code></td><td>로그</td><td><code>/var/log/pods/</code></td></tr>
+<tr><td><code>/run</code> (<code>/var/run</code>)</td><td>실행 중에 생기는 소켓</td><td><code>/var/run/containerd/containerd.sock</code></td></tr>
+<tr><td><code>/opt</code></td><td>추가로 설치한 프로그램</td><td><code>/opt/cni/bin</code></td></tr>
+</tbody>
+</table></div>
 </section>
 <section class="concept" id="기본-cni-플러그인은-역할별로-세-종류">
 <h3>기본 CNI 플러그인은 역할별로 세 종류</h3>
