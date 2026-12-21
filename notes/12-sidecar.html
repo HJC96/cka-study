@@ -91,7 +91,7 @@ sidecar  컨테이너: /var/log ─┘</code></pre></div>
 <li>"Don't modify the cart-app"은 image, command 같은 기존 설정을 건드리지 말라는 뜻이다. cart-app에 <code>/var/log</code> 마운트가 없으면 공유가 안 되므로 volumeMount 추가는 필요하다.</li>
 <li>cart-app에 이미 <code>/var/log</code>로 마운트된 볼륨이 있으면 그 이름을 그대로 쓴다.</li>
 <li>kubernetes.io 문서의 <a href="https://kubernetes.io/docs/concepts/cluster-administration/logging/" target="_blank" rel="noopener">Logging Architecture</a> 페이지에 streaming sidecar 예제가 있다. 시험 중 검색해서 쓸 수 있다.</li>
-<li>최근 버전에는 initContainers에 <code>restartPolicy: Always</code>를 주는 네이티브 사이드카도 있지만, 문서 예제는 일반 containers에 추가하는 방식이다.</li>
+<li>initContainers에 <code>restartPolicy: Always</code>를 주는 네이티브 사이드카도 있다(v1.29부터 기본으로 켜짐, v1.33에 정식). 다만 로깅 문서의 예제는 2026-12-21에도 일반 containers에 추가하는 방식이었다.</li>
 </ul>
 </section>
 <section class="concept" id="사이드카-패턴은-흔하지만-tail-중계는-레거시용">

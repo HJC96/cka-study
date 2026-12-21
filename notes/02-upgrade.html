@@ -67,7 +67,7 @@
 </tbody>
 </table></div>
 <ul>
-<li>etcd는 별도 버전 체계(예: 3.6.x)를 써서 클러스터 버전으로 치지 않는다.</li>
+<li>etcd는 별도 버전 체계(예: kubeadm 1.37의 기본값은 3.7.0)를 써서 클러스터 버전으로 치지 않는다.</li>
 <li>모든 버전이 같으면 <code>kubectl get nodes</code>만 봐도 답이 같다. 업그레이드 도중에는 달라질 수 있다.</li>
 <li>채점은 보통 <code>kubectl get nodes</code>의 VERSION으로 업그레이드 완료를 확인한다. kubelet을 빼먹으면 실패다.</li>
 </ul>
@@ -190,7 +190,7 @@ kubectl get nodes</code></pre></div>
 </table></div>
 <ul>
 <li>워커에는 관리자 kubeconfig(<code>/etc/kubernetes/admin.conf</code>)가 없어서 kubectl은 controlplane에서만 된다. node01에서는 패키지 설치, <code>kubeadm upgrade node</code>, kubelet 재시작만 한다.</li>
-<li>node01에서 <code>ssh controlplane</code>을 하면 비밀번호를 묻는다. 돌아갈 때는 <code>exit</code>다.</li>
+<li>node01에서 <code>ssh controlplane</code>을 하면 비밀번호를 묻는다. 돌아갈 때는 <code>exit</code>다. 실제 시험도 노드에서 다른 노드로 이어서 ssh하는 것(nested ssh)을 지원하지 않는다 → <a href="20-exam.html#시험-환경">20. 시험 환경</a></li>
 <li>패키지는 노드마다 따로 설치하므로 저장소 버전도 node01에서 따로 확인한다.</li>
 <li>root가 아닌 계정으로 노드에 들어가면 <code>apt-mark</code>, <code>apt-get</code>, <code>kubeadm upgrade node</code>, <code>systemctl</code> 앞에 <code>sudo</code>를 붙인다. 정리본 2의 워커 예시는 모두 <code>sudo</code>로 적혀 있었다.</li>
 </ul>
@@ -281,7 +281,7 @@ systemctl daemon-reload &amp;&amp; systemctl restart kubelet</code></pre></div>
 <ul>
 <li>kubernetes.io의 <a href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/" target="_blank" rel="noopener">Upgrading kubeadm clusters</a>(컨트롤 플레인)와 <a href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/upgrading-linux-nodes/" target="_blank" rel="noopener">Upgrading Linux nodes</a>(워커) 페이지에 명령이 순서대로 있다. 시험 중 kubernetes.io 문서 검색에서 "kubeadm upgrade"로 찾는다.</li>
 <li>문서의 <code>1.37.x</code>, <code>&lt;node-to-drain&gt;</code>만 실제 값으로 바꿔 쓴다.</li>
-<li>문서 페이지 상단의 버전이 시험 환경과 같은지 확인한다. 업그레이드 페이지는 버전별로 내용이 다르다.</li>
+<li>문서 페이지 상단의 버전이 시험 환경과 같은지 확인한다. 업그레이드 페이지는 버전별로 내용이 다르다. 2026-12-21에 본 최신 문서는 1.37 → 1.38 기준이고 시험 환경은 v1.37이었다. 문서의 버전 숫자를 그대로 복사하지 않는다.</li>
 <li>마지막에 <code>kubectl get nodes</code>로 모든 노드가 v1.37.x Ready인지 확인한다.</li>
 </ul>
 </section>

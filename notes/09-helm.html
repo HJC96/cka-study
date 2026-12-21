@@ -121,7 +121,7 @@ helm pull bitnami/wordpress --untar
 helm create mychart
 helm lint ./mychart
 helm template my-blog ./mychart</code></pre></div>
-<p>저장소 URL과 버전 번호는 설명용이다. 시험에서는 문제가 주는 값을 쓴다.</p>
+<p>저장소 URL과 버전 번호는 설명용이다. 시험에서는 문제가 주는 값을 쓴다. Bitnami는 2025-08-28부터 공개 카탈로그를 줄였다(<a href="https://community.broadcom.com/tanzu/blogs/beltran-rueda-borrego/2025/08/18/how-to-prepare-for-the-bitnami-changes-coming-soon" target="_blank" rel="noopener">공지</a>). 그래서 위 예시를 그대로 설치하면 이미지를 못 받을 수 있다. 명령 모양만 익힌다.</p>
 <p class="warn">⚠️ Release는 네임스페이스별이라 <code>-n</code>을 빼먹으면 <code>helm list</code>에 안 보인다.</p>
 </section>
 <section class="concept" id="values-우선순위">
@@ -217,7 +217,7 @@ ls argo-cd/templates | grep -i crd</code></pre></div>
 <tr><td><code>search hub</code>, <code>search repo</code></td><td>인터넷 포털에서 찾기, 내가 추가한 저장소에서 찾기</td></tr>
 <tr><td><code>helm list</code>, <code>helm repo list</code></td><td>설치된 Release 목록, 추가된 저장소 목록</td></tr>
 <tr><td><code>show values</code>, <code>get values</code></td><td>Chart의 기본 설정값, Release에 적용한 값</td></tr>
-<tr><td><code>--dry-run</code>, <code>helm template</code></td><td>클러스터에 확인하며 미리보기, 클러스터 없이 YAML만 생성</td></tr>
+<tr><td><code>--dry-run</code>, <code>helm template</code></td><td>install·upgrade를 실행하지 않고 미리보기(<code>=server</code>면 클러스터에 물어봄), 클러스터 없이 YAML만 생성</td></tr>
 <tr><td>Chart 버전, App 버전</td><td><code>--version</code>에는 Chart 버전을 넣음</td></tr>
 </tbody>
 </table></div>
@@ -227,7 +227,7 @@ ls argo-cd/templates | grep -i crd</code></pre></div>
 <h3>확인과 삭제에서 헷갈리는 것</h3>
 <div class="code" data-lang="bash"><pre><code>helm list -n argocd                   <span class="c"># 이 네임스페이스 (ls도 됨)</span>
 helm list -A                          <span class="c"># 모든 네임스페이스</span>
-helm list -a -n argocd                <span class="c"># 상태 상관없이 전부 (failed, pending 등)</span>
+helm list -a -n argocd                <span class="c"># Helm 3: 상태 상관없이 전부. Helm 4는 -a 없이</span>
 helm get manifest argocd -n argocd    <span class="c"># 실제로 적용된 YAML</span>
 helm get notes argocd -n argocd       <span class="c"># 설치 후 안내문</span>
 helm get all argocd -n argocd
@@ -235,7 +235,7 @@ helm get all argocd -n argocd
 helm uninstall argocd -n argocd       <span class="c"># delete, del, un도 같은 명령</span>
 helm uninstall argocd -n argocd --keep-history   <span class="c"># 기록을 남김 → helm list --uninstalled</span></code></pre></div>
 <ul>
-<li class="warn">⚠️ <code>-a</code>와 <code>-A</code>: <code>helm list -a</code>는 모든 상태, <code>-A</code>는 모든 네임스페이스다.</li>
+<li class="warn">⚠️ <code>-a</code>와 <code>-A</code>: <code>helm list -a</code>는 모든 상태(Helm 3 전용), <code>-A</code>는 모든 네임스페이스다. Helm 4는 <code>-a</code> 없이도 모든 상태를 보여준다.</li>
 <li><code>-n</code>을 빠뜨리면 릴리스를 못 찾는다. 기록이 그 네임스페이스의 Secret에 있어서다. list, status, upgrade, rollback, uninstall 모두 같다.</li>
 <li>uninstall이 남기는 것: <code>--create-namespace</code>로 만든 네임스페이스와 <code>crds/</code>의 CRD는 지워지지 않는다.</li>
 <li>rollback 기록: 리비전 3에서 1로 롤백하면 1의 내용이 리비전 4로 쌓이고, history에 1은 그대로 남는다. 리비전 번호가 옮겨 가는 Deployment의 <code>rollout undo</code>와 다르다(<a href="11-rollout.html#헷갈리기-쉬운-부분">11</a>).</li>
@@ -260,15 +260,15 @@ helm uninstall argocd -n argocd --keep-history   <span class="c"># 기록을 남
 </section>
 <section class="concept" id="helm-3과-4의-플래그-차이">
 <h3>Helm 3과 4의 플래그 차이</h3>
-<p>시험 환경의 Helm 버전은 확인하지 못했다. 시작할 때 <code>helm version</code>으로 본다. 옛 플래그 이름은 Helm 4에서도 deprecated 경고만 내고 동작하므로, 어느 버전이든 Helm 3 이름을 써도 결과는 같다. 아래는 Helm 소스(main 브랜치와 release-3.19)의 플래그 정의로 확인했다.</p>
+<p>시험 환경의 Helm 버전은 확인하지 못했다. 시작할 때 <code>helm version</code>으로 본다. <code>--atomic</code>, <code>--force</code> 같은 옛 이름은 Helm 4에서도 deprecated 경고만 내고 동작한다. <strong>예외는 <code>helm list -a</code>다. Helm 4에서는 이 플래그가 없어져 에러가 난다.</strong> 아래는 Helm 소스(release-3.19와 v4.3.3)의 플래그 정의로 확인했다.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>항목</th><th>Helm 3</th><th>Helm 4</th></tr></thead>
 <tbody>
 <tr><td>실패하면 되돌리기</td><td><code>--atomic</code></td><td><code>--rollback-on-failure</code> (옛 이름은 deprecated 경고와 함께 동작)</td></tr>
 <tr><td>리소스 강제 교체</td><td><code>--force</code></td><td><code>--force-replace</code> (옛 이름은 deprecated 경고와 함께 동작)</td></tr>
 <tr><td><code>--wait</code></td><td>켜고 끄는 플래그</td><td>값을 받는다. <code>--wait</code>만 쓰면 watcher, 안 쓰면 hookOnly. 고를 수 있는 값은 watcher·hookOnly·legacy</td></tr>
-<tr><td><code>--dry-run</code></td><td>값 없이 쓰면 client</td><td>none·client·server. 값 없이 쓸 때의 동작은 확인하지 못했다. <code>--dry-run=client</code>로 적으면 두 버전에서 같은 뜻이다</td></tr>
-<tr><td><code>helm list</code> 기본</td><td>deployed·failed만 보여준다</td><td>모든 상태를 보여준다 (main 브랜치 도움말 문구). <code>-a</code>를 붙이면 어느 쪽이든 전부 보인다</td></tr>
+<tr><td><code>--dry-run</code></td><td>값 없이 쓰면 client</td><td>none·client·server. 값 없이 쓰면 경고를 내고 client로 동작한다. <code>--dry-run=client</code>로 적으면 두 버전에서 같은 뜻이다</td></tr>
+<tr><td><code>helm list</code> 기본</td><td>deployed·failed만 보여준다</td><td>모든 상태를 보여준다. 그래서 <code>-a</code>(<code>--all</code>)가 없어졌다. 상태로 거르려면 <code>--failed</code>, <code>--pending</code> 등을 쓴다</td></tr>
 </tbody>
 </table></div>
 </section>

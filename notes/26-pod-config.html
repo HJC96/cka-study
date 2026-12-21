@@ -58,7 +58,7 @@
 </tbody>
 </table></div>
 <ul>
-<li>readinessProbe가 아무도 듣지 않는 포트를 찌르면 connection refused로 실패하고, <code>failureThreshold</code>(기본 3)번 연속 실패하면 <code>Ready: False</code>가 된다.</li>
+<li>readinessProbe가 아무도 듣지 않는 포트를 찌르면 connection refused로 실패하고, <code>failureThreshold</code>(기본 3)번 연속 실패하면 <code>Ready: False</code>가 된다. 처음 뜬 컨테이너는 한 번 성공하기 전까지 원래 Ready가 아니라서, 포트가 틀리면 한 번도 Ready가 되지 못한다.</li>
 <li>Service의 targetPort가 틀려도 같은 모양이다. endpoints는 잡히는데 접속만 안 된다 → <a href="22-service-ingress.html#타입-어디까지-공개할지">22</a></li>
 <li>Ingress 리소스에도 노드 포트(NodePort)는 넣지 않는다 → <a href="22-service-ingress.html#ingress-host에는-도메인만-쓴다">22. Ingress host에는 도메인만</a></li>
 </ul>
@@ -180,9 +180,9 @@ kubectl replace --force -f pod.yaml</code></pre></div>
       <span class="k">name</span>: app-config
       <span class="k">key</span>: color</code></pre></div>
 <ul>
-<li>ConfigMap에 키가 2개뿐이고 환경변수 이름이 키 이름과 같으면 <code>envFrom</code>과 <code>configMapKeyRef</code>의 결과는 같다. 채점이 어느 쪽을 보는지는 확인하지 못했다(추정: 결과가 같으면 둘 다 통과할 것).</li>
+<li>키를 전부 넣고 환경변수 이름이 키 이름과 같으면 <code>envFrom</code>과 <code>configMapKeyRef</code>의 결과는 같다. 채점이 어느 쪽을 보는지는 확인하지 못했다(추정: 결과가 같으면 둘 다 통과할 것).</li>
 <li>환경변수는 컨테이너가 시작할 때 한 번 주입된다. ConfigMap을 바꿔도 떠 있는 컨테이너의 값은 안 바뀐다 → <a href="24-two-tier-app.html">24</a></li>
-<li>볼륨으로 붙이면 키 이름이 파일 이름이 된다. kube-proxy가 이렇게 설정을 받는다 → <a href="19-kube-proxy.html#configmap을-볼륨으로-붙이면-키-하나가-파일-하나">19</a></li>
+<li>볼륨으로 붙이면 키 이름이 파일 이름이 된다. ConfigMap을 바꾸면 파일은 잠시 뒤 따라 바뀐다(<code>subPath</code>로 붙인 것은 제외). 앱이 다시 읽는지는 앱에 달렸다. kube-proxy가 이렇게 설정을 받는다 → <a href="19-kube-proxy.html#configmap을-볼륨으로-붙이면-키-하나가-파일-하나">19</a></li>
 </ul>
 </section>
 </section>
@@ -201,7 +201,7 @@ kubectl get pod &lt;파드&gt; -o yaml &gt; pod.yaml
 vi pod.yaml                        <span class="c"># readinessProbe port 9080, livenessProbe 추가</span>
 kubectl replace --force -f pod.yaml
 kubectl get pod &lt;파드&gt;             <span class="c"># READY 1/1</span></code></pre></div></li>
-<li class="why"><p><strong>해설</strong>: containerPort는 포트를 열지 않는다. 실제 포트는 이미지 안 nginx 설정이 정하고, probe는 그 포트에 맞춰야 한다. 8080에는 듣는 프로세스가 없어 connection refused가 3번 나고 Ready가 False가 됐다.</p></li>
+<li class="why"><p><strong>해설</strong>: containerPort는 포트를 열지 않는다. 실제 포트는 이미지 안 nginx 설정이 정하고, probe는 그 포트에 맞춰야 한다. 8080에는 듣는 프로세스가 없어 connection refused만 나고 한 번도 Ready가 되지 못했다.</p></li>
 <li class="next"><p><strong>메모</strong>: 이 이미지가 9080으로 듣는다는 건 이미지 안을 직접 본 게 아니라, 9080으로 바꾸니 Ready가 됐다는 데서 추정한 것이다. 다음엔 <code>kubectl exec</code>로 설정 파일의 listen 줄을 확인한다. Pod 이름은 기록하지 못했다.</p></li>
 <li><p><strong>관련 개념</strong>: <a href="#포트는-앱이-정하고-yaml은-맞춰-준다">포트는 맞춰 주는 값</a> · <a href="#probe가-실패하면-describe--exec--수정">진단 순서</a></p></li>
 </ul>

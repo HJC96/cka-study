@@ -46,7 +46,7 @@
 <h2>개념</h2>
 <section class="concept" id="kube-proxy는-service-ip를-실제-파드로-연결한다">
 <h3>kube-proxy는 Service IP를 실제 파드로 연결한다</h3>
-<p>Service(<code>web-service</code>, <code>mysql</code>)는 가상 IP일 뿐이고, 실제로 파드까지 패킷을 보내 주는 건 kube-proxy다. 노드마다 iptables(또는 IPVS) 규칙을 만들어 "Service IP로 온 요청은 이 파드들로 보내라"를 구현한다. 그래서 모든 노드에 있어야 하고, DaemonSet으로 뜬다. 식당 비유로는 길 안내다 → <a href="01-architecture.html#구성요소와-식당-비유">01</a>. Service가 무엇인지는 → <a href="22-service-ingress.html#service는-pod-앞의-고정-주소다">22</a></p>
+<p>Service(<code>web-service</code>, <code>mysql</code>)는 가상 IP일 뿐이고, 그 IP로 온 패킷을 파드로 보내는 규칙을 쓰는 건 kube-proxy다. 노드마다 커널에 iptables(또는 nftables, IPVS) 규칙을 만들어 "Service IP로 온 요청은 이 파드들로 보내라"를 구현하고, 패킷은 커널이 그 규칙대로 옮긴다(→ <a href="25-network-debug.html#kube-proxy는-규칙을-쓰고-패킷은-커널이-바꾼다">25</a>). 그래서 모든 노드에 있어야 하고, DaemonSet으로 뜬다. 식당 비유로는 길 안내다 → <a href="01-architecture.html#구성요소와-식당-비유">01</a>. Service가 무엇인지는 → <a href="22-service-ingress.html#service는-pod-앞의-고정-주소다">22</a></p>
 <p>kube-proxy가 죽으면 webapp-mysql이 mysql Service로 접속하지 못해 웹 페이지가 실패한다. 파드에 IP를 붙이는 건 CNI, Service를 파드로 연결하는 건 kube-proxy다.</p>
 </section>
 <section class="concept" id="configmap을-볼륨으로-붙이면-키-하나가-파일-하나">

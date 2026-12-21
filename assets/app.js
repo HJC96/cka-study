@@ -42,6 +42,11 @@
       document.body.classList.toggle('quiz', on);
       quizButton.setAttribute('aria-pressed', String(on));
       quizButton.textContent = on ? '정답 보이기' : '정답 가리기';
+      // 키보드로도 하나씩 열 수 있게
+      document.querySelectorAll('.lab li.answer, .lab li.why').forEach((el) => {
+        if (on) el.tabIndex = 0;
+        else el.removeAttribute('tabindex');
+      });
     };
     let on = store.get('cka-quiz') === '1';
     apply(on);
@@ -58,6 +63,10 @@
         item.classList.add('revealed');
         event.preventDefault();
       }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || !document.body.classList.contains('quiz')) return;
+      if (event.target.matches('.lab li.answer, .lab li.why')) event.target.classList.add('revealed');
     });
   }
 

@@ -128,6 +128,7 @@
     <span class="k">persistentVolumeClaim</span>:
       <span class="k">claimName</span>: claim-log-1</code></pre></div>
 <p>묶이는 조건은 <strong>accessModes가 맞고, PV 용량 ≥ 요청 용량, storageClassName이 같음</strong>이다. 하나라도 안 맞으면 PVC는 <code>Pending</code>으로 남는다.</p>
+<p class="warn">⚠️ <strong>기본 StorageClass가 있는 클러스터</strong>(<code>kubectl get sc</code>에 <code>(default)</code>)에서 PVC의 <code>storageClassName</code>을 생략하면 기본 클래스 이름이 자동으로 들어간다. 그러면 클래스가 없는 위 PV와는 묶이지 않고, 새 PV가 동적으로 만들어지거나 Pending이 된다. 손으로 만든 PV에 붙이려면 PVC에 <code>storageClassName: ""</code>라고 적거나, 양쪽에 같은 클래스 이름을 적는다.</p>
 </section>
 <section class="concept" id="reclaim-policy-pvc를-지운-뒤-pv를-어떻게-할지">
 <h3>Reclaim Policy: PVC를 지운 뒤 PV를 어떻게 할지</h3>
@@ -217,7 +218,7 @@ kubectl describe pvc claim-log-1     <span class="c"># Status, Volume, Used By, 
 </section>
 <section class="concept" id="no-provisioner">
 <h3>no-provisioner</h3>
-<p><code>kubernetes.io/no-provisioner</code>는 그런 이름의 프로그램이 도는 게 아니라 <strong>"자동으로 만들어 줄 provisioner가 없다"는 표시</strong>다. 공식 문서 예시에도 이 클래스는 자동 프로비저닝을 지원하지 않는다는 주석이 달려 있다. 주로 local volume용이라 PV는 관리자가 미리 만들고, <code>WaitForFirstConsumer</code>로 Pod가 노드에 배치될 때까지 바인딩을 미룬다.</p>
+<p><code>kubernetes.io/no-provisioner</code>는 그런 이름의 프로그램이 도는 게 아니라 <strong>"자동으로 만들어 줄 provisioner가 없다"는 표시</strong>다. 공식 문서 예시에도 이 클래스는 자동 프로비저닝을 지원하지 않는다는 주석이 달려 있다. 주로 local volume용이라 PV는 관리자가 미리 만들고(<code>local</code> PV에는 노드를 가리키는 <code>nodeAffinity</code>가 필수다), <code>WaitForFirstConsumer</code>로 Pod가 노드에 배치될 때까지 바인딩을 미룬다.</p>
 <p class="warn">⚠️ <strong>StorageClass가 있다고 다 동적인 건 아니다.</strong> 실제로 동작하는 provisioner(예: <code>rancher.io/local-path</code>, EBS CSI)가 있어야 동적이다.</p>
 </section>
 <section class="concept" id="pvc가-pending일-때">
