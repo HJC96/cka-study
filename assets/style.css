@@ -205,6 +205,8 @@ ul.tasks { list-style: none; padding-left: .3em; }
   color: var(--accent);
 }
 
+li.warn { padding: 4px 10px; border-radius: 8px; background: var(--amber-soft); }
+
 p.warn, p.tip { padding: 10px 14px; border-radius: 10px; }
 p.warn { background: var(--amber-soft); }
 p.tip { background: var(--blue-soft); }
@@ -283,6 +285,12 @@ thead th { background: var(--code-bg); font-weight: 650; white-space: nowrap; }
 tbody tr:last-child td { border-bottom: 0; }
 td code, th code { font-size: .86em; }
 
+/* 그림: 좁은 화면에서는 글자가 뭉개지지 않게 옆으로 넘긴다 */
+.diagram { margin: 18px 0 26px; }
+.diagram-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+.diagram img { display: block; width: 100%; min-width: 720px; height: auto; }
+.diagram figcaption { margin-top: 8px; font-size: 14px; color: var(--muted); }
+
 /* 태그 · 배지 */
 .tag {
   display: inline-block;
@@ -353,6 +361,7 @@ body.quiz .lab li.why:not(.revealed) {
 }
 body.quiz .lab li.answer:not(.revealed):hover,
 body.quiz .lab li.why:not(.revealed):hover { filter: blur(4px); }
+body.quiz .lab li:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* 이전 · 다음 */
 .pager {
@@ -391,6 +400,9 @@ body.quiz .lab li.why:not(.revealed):hover { filter: blur(4px); }
   gap: 14px;
   margin-top: 18px;
 }
+.domain { font-size: 17px; margin: 30px 0 0; }
+.domain span { margin-left: 6px; font-size: 13.5px; font-weight: 500; color: var(--muted); }
+.domain + .cards { margin-top: 10px; }
 .card {
   display: flex;
   flex-direction: column;
@@ -408,6 +420,8 @@ body.quiz .lab li.why:not(.revealed):hover { filter: blur(4px); }
 .card .num { font: 600 12px/1.4 var(--mono); color: var(--accent); }
 .card .title { font-size: 17px; font-weight: 700; line-height: 1.45; }
 .card .kw { font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+/* 키워드가 길어 네 줄까지만 보여 준다. 전체 내용은 노트에 있다 */
+.card .kw { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .card .badge { align-self: flex-start; margin: 4px 0 0; }
 
 .checklist h3 { font-size: 16px; margin: 26px 0 6px; color: var(--muted); }

@@ -22,7 +22,7 @@
 <ol>
 <li><a href="#파일-종류">파일 종류</a></li>
 <li><a href="#인증서-열어-보기">인증서 열어 보기</a></li>
-<li><a href="#ca는-두-개">CA는 두 개</a></li>
+<li><a href="#ca는-두-개">CA는 두 개를 구분한다</a></li>
 <li><a href="#apiserver-인증서의-san">apiserver 인증서의 SAN</a></li>
 <li><a href="#crt와-key가-한-쌍인지-확인-rsa-키">crt와 key가 한 쌍인지 확인 (RSA 키)</a></li>
 </ol>
@@ -36,8 +36,8 @@
 <header class="page-head">
 <p class="eyebrow">NOTE 04</p>
 <h1>인증서 · PKI 기초</h1>
-<p class="tldr"><span class="label">외울 한 줄</span>crt = 신분증, key = 증거, ca.crt = 관청. CN은 Subject를 본다. CA는 쿠버네티스용과 etcd용 두 개.</p>
-<p>인증서(<code>.crt</code>)는 신분증, 비밀키(<code>.key</code>)는 그 신분증이 내 것이라는 증거, CA(<code>ca.crt</code>)는 신분증을 발급하는 관청이다. kubeadm 클러스터에는 관청이 두 곳(쿠버네티스 CA, etcd CA) 있다.</p>
+<p class="tldr"><span class="label">외울 한 줄</span>crt = 신분증, key = 증거, ca.crt = 관청. CN은 Subject를 본다. CA는 쿠버네티스용과 etcd용 두 개를 구분한다.</p>
+<p>인증서(<code>.crt</code>)는 신분증, 비밀키(<code>.key</code>)는 그 신분증이 내 것이라는 증거, CA(<code>ca.crt</code>)는 신분증을 발급하는 관청이다. kubeadm 클러스터에서 주로 다루는 관청은 두 곳(쿠버네티스 CA, etcd CA)이고, front-proxy용 CA가 하나 더 있다.</p>
 </header>
 
 <section class="part concepts" id="concepts">
@@ -81,12 +81,13 @@ openssl x509 -in &lt;파일.crt&gt; -text -noout | grep -A1 "Alternative"</code>
 </ul>
 </section>
 <section class="concept" id="ca는-두-개">
-<h3>CA는 두 개</h3>
+<h3>CA는 두 개를 구분한다</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>CA</th><th>파일</th><th>발급 대상</th></tr></thead>
 <tbody>
 <tr><td>쿠버네티스 CA</td><td><code>/etc/kubernetes/pki/ca.crt</code></td><td>apiserver, kubelet, 관리자 등</td></tr>
 <tr><td>etcd CA</td><td><code>/etc/kubernetes/pki/etcd/ca.crt</code></td><td>etcd의 server, peer 등</td></tr>
+<tr><td>front-proxy CA</td><td><code>/etc/kubernetes/pki/front-proxy-ca.crt</code></td><td>front-proxy-client. apiserver가 확장 API 서버(metrics-server 등)에 요청을 넘길 때 쓴다.</td></tr>
 </tbody>
 </table></div>
 <ul>

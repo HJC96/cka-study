@@ -71,7 +71,7 @@
 <tr><td>Docker Engine + cri-dockerd</td><td><code>unix:///var/run/cri-dockerd.sock</code></td><td>kubelet 내장 dockershim이 v1.24에서 제거돼 어댑터가 필요하다</td></tr>
 </tbody>
 </table></div>
-<p>설정 위치는 버전에 따라 둘 중 하나다. config.yaml의 <code>containerRuntimeEndpoint</code> 필드, 또는 <code>/var/lib/kubelet/kubeadm-flags.env</code>의 <code>--container-runtime-endpoint</code> 플래그다 → <a href="17-kubelet.html#이-값은-어느-파일에-있나">17. 이 값은 어느 파일에 있나</a>. <code>/var/run</code>은 대부분 <code>/run</code>의 링크라서 <code>/run/containerd/containerd.sock</code>으로 보이기도 한다.</p>
+<p>설정 위치는 버전에 따라 다르다. 지금은 config.yaml의 <code>containerRuntimeEndpoint</code> 필드이고, 예전 kubeadm은 <code>/var/lib/kubelet/kubeadm-flags.env</code>의 <code>--container-runtime-endpoint</code> 플래그로 적었다. kubeadm은 v1.34부터 노드별 값을 <code>/var/lib/kubelet/instance-config.yaml</code>에도 적어 두고, init·join·upgrade 때 그 값으로 config.yaml을 덮어쓴다(<a href="https://www.kubernetes.dev/resources/keps/4656/" target="_blank" rel="noopener">KEP-4656</a>). kubelet이 읽는 건 config.yaml이다 → <a href="17-kubelet.html#이-값은-어느-파일에-있나">17. 이 값은 어느 파일에 있나</a>. <code>/var/run</code>은 대부분 <code>/run</code>의 링크라서 <code>/run/containerd/containerd.sock</code>으로 보이기도 한다.</p>
 <p><code>crictl</code>도 같은 소켓으로 런타임에 붙는다. 경로는 <code>/etc/crictl.yaml</code>의 <code>runtime-endpoint</code>에 적는다. apiserver가 죽었을 때 crictl로 컨테이너를 보는 법 → <a href="16-control-plane.html">16</a></p>
 </section>
 <section class="concept" id="optcnibin은-실행-파일-etccninetd는-설정">

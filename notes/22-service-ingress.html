@@ -44,7 +44,7 @@
 <p class="eyebrow">NOTE 22</p>
 <h1>Service · Ingress</h1>
 <p class="tldr"><span class="label">외울 한 줄</span>Service는 "라벨로 Pod를 찾아 주는 고정 주소"다. endpoints가 비면 selector, 포트가 틀리면 targetPort를 의심한다.<br>Ingress는 규칙이고 컨트롤러가 실행자다. host·path로 Service를 고르고, 패킷은 그 Service의 Pod로 간다.</p>
-<p>Service는 Pod 묶음에 고정 주소를 주고, Ingress는 밖에서 온 HTTP 요청을 host와 path로 나눠 Service에 보낸다. 둘 다 etcd에 저장된 기록이고, 실제로 패킷을 옮기는 건 Service는 kube-proxy, Ingress는 Ingress 컨트롤러다 → <a href="01-architecture.html#실제로-도는-것과-기록">01. 실제로 도는 것과 기록</a></p>
+<p>Service는 Pod 묶음에 고정 주소를 주고, Ingress는 밖에서 온 HTTP 요청을 host와 path로 나눠 Service에 보낸다. 둘 다 etcd에 저장된 기록이고, 실제로 일하는 건 Service는 kube-proxy가 쓴 커널 규칙, Ingress는 Ingress 컨트롤러다 → <a href="01-architecture.html#실제로-도는-것과-기록">01. 실제로 도는 것과 기록</a></p>
 </header>
 
 <section class="part concepts" id="concepts">
@@ -117,6 +117,7 @@ kubectl get endpoints &lt;이름&gt;          <span class="c"># &lt;none&gt;이�
 <section class="concept" id="ingress는-규칙이고-컨트롤러가-실행한다">
 <h3>Ingress는 규칙이고 컨트롤러가 실행한다</h3>
 <p>Ingress 리소스는 <strong>"이 host·path는 이 Service로"라는 규칙(기록)</strong>이고, 실제로 요청을 받아 보내는 건 <strong>Ingress 컨트롤러</strong>(Traefik, ingress-nginx 같은 Pod)다. 컨트롤러가 없으면 Ingress를 만들어도 아무 일도 안 일어난다.</p>
+<p>⚠️ 실습에 나오는 ingress-nginx는 2026년 3월에 유지보수가 끝났다. 이미 설치된 것은 계속 돌지만 보안 패치가 나오지 않고, 쿠버네티스 프로젝트는 Gateway API로 옮기라고 권한다(<a href="https://www.kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/" target="_blank" rel="noopener">공지</a>). 끝난 건 이 컨트롤러이고 Ingress API가 아니다. 시험 범위에는 Ingress와 Gateway API가 모두 있다 → <a href="23-gateway-api.html">23</a></p>
 <div class="code" data-lang="yaml"><pre><code><span class="k">apiVersion</span>: networking.k8s.io/v1
 <span class="k">kind</span>: Ingress
 <span class="k">metadata</span>:
@@ -142,6 +143,7 @@ kubectl get endpoints &lt;이름&gt;          <span class="c"># &lt;none&gt;이�
 <tr><td><code>host</code></td><td>요청의 도메인(Host 헤더)으로 구분. 같은 IP로 여러 사이트를 나눌 때 쓴다</td></tr>
 <tr><td><code>path</code> + <code>pathType</code></td><td>URL 경로로 구분. Prefix는 <code>/pay/...</code>까지 포함한다</td></tr>
 <tr><td><code>rewrite-target</code></td><td>백엔드에 보낼 때 경로를 바꾼다. 앱이 <code>/pay</code>를 모르면 이게 없을 때 404가 난다</td></tr>
+<tr><td><code>ingressClassName</code></td><td>어느 컨트롤러가 처리할지. <code>kubectl get ingressclass</code>의 이름을 <code>spec.ingressClassName</code>에 적는다. 위 예시처럼 생략하면 기본(default) IngressClass가 있어야 한다. 명령형은 <code>--class=&lt;이름&gt;</code></td></tr>
 <tr><td>default backend</td><td>어떤 규칙에도 안 맞는 요청이 가는 곳</td></tr>
 </tbody>
 </table></div>

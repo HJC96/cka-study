@@ -61,10 +61,12 @@
 <tr><td>DaemonSet Pod (에러: <code>DaemonSet-managed Pods</code>)</td><td>kube-proxy, CNI 같은 DaemonSet Pod는 지워도 같은 노드에 다시 생김</td><td><code>--ignore-daemonsets</code>로 건너뛰기</td></tr>
 <tr><td>컨트롤러 없는 단독 Pod (에러: <code>cannot delete Pods that declare no controller</code>)</td><td>bare pod는 지우면 다시 안 생김</td><td><code>--force</code>. 그 Pod는 사라지니 신중히</td></tr>
 <tr><td>emptyDir를 쓰는 Pod</td><td>emptyDir 데이터는 Pod와 함께 지워짐</td><td><code>--delete-emptydir-data</code></td></tr>
+<tr><td>PodDisruptionBudget(PDB)에 걸린 Pod (에러: <code>Cannot evict pod as it would violate the pod's disruption budget</code>)</td><td>지금 빼면 PDB가 정한 최소 개수보다 적어짐</td><td>옵션이 아니라 원인을 푼다. <code>kubectl get pdb -A</code>로 ALLOWED DISRUPTIONS를 보고, 다른 노드에 Pod가 Ready가 되게 한다</td></tr>
 </tbody>
 </table></div>
 <ul>
 <li>drain이 실패해도 cordon은 이미 걸려 있다.</li>
+<li>PDB에 걸리면 drain은 에러를 내고 끝나지 않고 몇 초마다 다시 시도한다. 멈춘 것처럼 보이면 PDB부터 본다.</li>
 <li>Deployment가 관리하는 Pod는 퇴거되면 다른 노드에 다시 생긴다. 그래서 업그레이드 중에도 서비스가 이어진다.</li>
 <li>static pod(컨트롤 플레인 컴포넌트)는 drain 대상이 아니다.</li>
 </ul>

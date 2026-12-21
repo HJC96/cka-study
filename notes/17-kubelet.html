@@ -156,7 +156,7 @@
 <tr><td>kubelet 클라이언트 인증서</td><td>kubelet.conf</td><td>접속할 때 내미는 신분증이라서</td></tr>
 </tbody>
 </table></div>
-<p>런타임 소켓은 버전에 따라 config.yaml 대신 <code>kubeadm-flags.env</code>의 <code>--container-runtime-endpoint</code> 플래그로 들어 있기도 하다 → <a href="13-cri-cni.html#cri-소켓은-kubelet과-런타임-사이의-통로">13</a></p>
+<p>런타임 소켓은 예전 kubeadm이면 config.yaml 대신 <code>kubeadm-flags.env</code>의 <code>--container-runtime-endpoint</code> 플래그로 들어 있기도 하다 → <a href="13-cri-cni.html#cri-소켓은-kubelet과-런타임-사이의-통로">13</a></p>
 <h4 id="ca가-양쪽에-있지만-검증-방향이-반대다">CA가 양쪽에 있지만 검증 방향이 반대다</h4>
 <ul>
 <li><strong>config.yaml의 clientCAFile</strong>: kubelet API(10250 포트)로 들어오는 클라이언트를 검증한다. apiserver가 <code>kubectl logs</code>나 <code>exec</code> 요청을 kubelet에 보낼 때다.</li>

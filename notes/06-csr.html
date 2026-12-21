@@ -89,6 +89,7 @@ kubectl get csr akshay -o jsonpath='{.status.certificate}' | base64 -d &gt; aksh
 <li><code>spec.username</code>과 <code>spec.groups</code>는 CSR을 제출한 사람의 신원이다. apiserver가 채운다.</li>
 <li>발급될 인증서의 이름과 그룹은 CSR 안의 Subject다. CN이 사용자 이름, O가 그룹이다.</li>
 <li><code>system:masters</code>는 최고 권한 그룹이다. 인가 검사를 건너뛰어서 RBAC으로도 막을 수 없다 → <a href="08-rbac.html#authorization-mode">08</a></li>
+<li>발급될 인증서의 그룹(Subject의 O)이 <code>system:masters</code>인 CSR을 <code>kubernetes.io/kube-apiserver-client</code>로 내면 접수 단계에서 거부된다. 기본으로 켜진 어드미션 플러그인 <code>CertificateSubjectRestriction</code>이 막는다(v1.37 소스로 확인). 그래서 목록에 남아 있는 수상한 CSR은 제출한 사람(<code>spec.groups</code>)이 특권 그룹인 경우다.</li>
 <li><code>system:nodes</code>는 kubelet들이 속하는 그룹이다.</li>
 <li>모르는 요청이면 승인 전에 확인하고, 특권 그룹과 연결돼 있으면 deny다.</li>
 </ul>

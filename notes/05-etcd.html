@@ -104,6 +104,7 @@ vi /etc/kubernetes/manifests/etcd.yaml
 watch crictl ps
 kubectl get deploy,svc,po</code></pre></div>
 <ul>
+<li>위 순서는 단일 컨트롤 플레인 실습 기준이다. 운영에서는 apiserver가 떠 있는 채로 복구하지 않고, 컨트롤 플레인 static pod를 멈춘 뒤 복구하고 다시 띄우는 것이 안전하다(이 권고 문구는 2026-12-21에 공식 문서에서 다시 확인하지 못했다).</li>
 <li class="warn">⚠️ restore만 하면 반영되지 않는다. etcd가 새 폴더를 보도록 바꿔야 한다.</li>
 <li><code>--data-dir=/var/lib/etcd</code>와 <code>mountPath</code>는 컨테이너 안쪽 경로라 그대로 둔다. hostPath는 노드의 어느 폴더를 그 경로에 연결할지 정한다.</li>
 <li>apiserver가 꼬이면 manifest를 <code>/tmp</code>로 옮겼다가 20초 뒤 되돌려서 재시작한다 → <a href="16-control-plane.html#그래도-안-될-때">16</a></li>

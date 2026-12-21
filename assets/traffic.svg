@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-labelledby="ti">
+<title id="ti">요청이 Pod까지 가는 길</title>
+<style>
+  svg { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; }
+  .panel { fill: #f3f5f8; stroke: #cdd4dc; }
+  .box { fill: #ffffff; stroke: #8a96a3; stroke-width: 1.5; }
+  .hub { fill: #e9efff; stroke: #2459d6; stroke-width: 2.5; }
+  .pod { fill: #e8f5ec; stroke: #1a7f37; stroke-width: 1.5; }
+  .soft { fill: none; stroke: #8a96a3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .t { fill: #1d2125; font-size: 17px; font-weight: 650; text-anchor: middle; }
+  .s { fill: #55616c; font-size: 13.5px; text-anchor: middle; }
+  .h { fill: #1d2125; font-size: 16px; font-weight: 700; }
+  .hs { fill: #55616c; font-size: 13.5px; }
+  .l { fill: #2459d6; font-size: 14px; font-weight: 650; text-anchor: middle; }
+  .left { text-anchor: start; }
+  .line { fill: none; stroke: #55616c; stroke-width: 1.8; }
+  .dash { stroke-dasharray: 5 4; }
+  .head { fill: #55616c; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #171b20; } .panel { fill: #1e242b; stroke: #38414b; }
+    .box { fill: #171b20; stroke: #7b8794; } .hub { fill: #1b2840; stroke: #7aa7ff; }
+    .pod { fill: #142a1b; stroke: #56d364; } .soft { stroke: #7b8794; }
+    .t, .h { fill: #e4e7eb; } .s, .hs { fill: #a9b3bd; } .l { fill: #7aa7ff; }
+    .line { stroke: #a9b3bd; } .head { fill: #a9b3bd; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="bg" width="960" height="330" rx="12"/>
+<text class="h" x="24" y="34">밖에서 들어올 때</text>
+<rect class="box" x="24" y="48" width="130" height="68" rx="9"/>
+<text class="t" x="89.0" y="78.0">사용자</text>
+<text class="s" x="89.0" y="99.0">브라우저 · curl</text>
+<rect class="box" x="230" y="48" width="180" height="68" rx="9"/>
+<text class="t" x="320.0" y="78.0">노드IP:30080</text>
+<text class="s" x="320.0" y="99.0">NodePort 커널 규칙</text>
+<rect class="pod" x="486" y="48" width="200" height="68" rx="9"/>
+<text class="t" x="586.0" y="78.0">입구 컨트롤러 Pod</text>
+<text class="s" x="586.0" y="99.0">Ingress · Gateway 규칙</text>
+<rect class="pod" x="776" y="48" width="160" height="238" rx="9"/>
+<text class="t" x="856.0" y="163.0">앱 Pod</text>
+<text class="s" x="856.0" y="184.0">Pod IP:8080</text>
+<path class="line" d="M154 82H229" marker-end="url(#a)" />
+<path class="line" d="M410 82H485" marker-end="url(#a)" />
+<path class="line" d="M686 82H775" marker-end="url(#a)" />
+<text class="l" x="731" y="72">Pod IP로</text>
+<rect class="soft" x="486" y="144" width="200" height="46" rx="9"/>
+<text class="s" x="586" y="172">EndpointSlice: Pod IP 목록</text>
+<path class="line dash" d="M586 144V117" marker-end="url(#a)" />
+<path class="line dash" d="M586 190V217" marker-end="url(#a)" />
+<text class="h" x="24" y="204">안에서 부를 때</text>
+<rect class="box" x="24" y="218" width="130" height="68" rx="9"/>
+<text class="t" x="89.0" y="248.0">다른 Pod</text>
+<text class="s" x="89.0" y="269.0">http://web</text>
+<rect class="pod" x="230" y="218" width="180" height="68" rx="9"/>
+<text class="t" x="320.0" y="248.0">CoreDNS</text>
+<text class="s" x="320.0" y="269.0">web → ClusterIP</text>
+<rect class="box" x="486" y="218" width="200" height="68" rx="9"/>
+<text class="t" x="586.0" y="248.0">커널 규칙</text>
+<text class="s" x="586.0" y="269.0">ClusterIP:80 → Pod IP</text>
+<path class="line" d="M154 252H229" marker-end="url(#a)" marker-start="url(#a)"/>
+<text class="l" x="191" y="242">① 이름</text>
+<path class="line" d="M89 286V310H586V287" marker-end="url(#a)" />
+<text class="l" x="330" y="303">② ClusterIP로 요청</text>
+<path class="line" d="M686 252H775" marker-end="url(#a)" />
+<text class="l" x="731" y="242">③ 전달</text>
+</svg>

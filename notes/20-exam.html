@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#시험-환경">시험 환경</a></li>
 <li><a href="#시험-중-볼-수-있는-자료">시험 중 볼 수 있는 자료</a></li>
 <li><a href="#문서-위치">문서 위치</a></li>
 <li><a href="#자주-한-실수">자주 한 실수</a></li>
@@ -43,6 +44,19 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="시험-환경">
+<h3>시험 환경</h3>
+<p><a href="https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad" target="_blank" rel="noopener">Linux Foundation의 CKA·CKAD 안내</a>를 2026-12-21에 확인한 내용이다. 버전은 바뀌니 시험 직전에 다시 본다.</p>
+<ul>
+<li>쿠버네티스 버전은 <strong>v1.37</strong>이다.</li>
+<li>문제마다 안내 상자에 적힌 호스트로 <code>ssh</code>해서 풀고, 끝나면 <code>exit</code>로 기본 호스트(<code>base</code>)에 돌아온다.</li>
+<li class="warn">⚠️ ssh한 곳에서 또 ssh하는 것(nested ssh)은 지원하지 않는다. 다른 노드로 가려면 먼저 <code>base</code>로 나온다.</li>
+<li>권한이 필요하면 <code>sudo -i</code>를 쓴다.</li>
+<li>alias <code>k</code>와 bash 자동 완성은 이미 설정돼 있다.</li>
+<li class="warn">⚠️ <code>base</code> 노드는 재부팅하면 안 된다.</li>
+</ul>
+<p>배점은 트러블슈팅 30%, 클러스터 아키텍처·설치·구성 25%, 서비스·네트워킹 20%, 워크로드·스케줄링 15%, 스토리지 10%다(<a href="https://training.linuxfoundation.org/certified-kubernetes-administrator-cka-program-changes/" target="_blank" rel="noopener">2025-02-18부터 적용된 출제 범위</a>). 노트 목록도 이 구분을 따른다.</p>
+</section>
 <section class="concept" id="시험-중-볼-수-있는-자료">
 <h3>시험 중 볼 수 있는 자료</h3>
 <p><a href="https://docs.linuxfoundation.org/tc-docs/certification/certification-resources-allowed" target="_blank" rel="noopener">Linux Foundation의 허용 자료 페이지</a> 기준이다.</p>
@@ -136,11 +150,11 @@
 <section class="concept" id="습관">
 <h3>습관</h3>
 <ul>
-<li>작업 전에 문제의 context 전환이나 ssh 지시를 먼저 실행하고, <code>kubectl config current-context</code>로 확인한다.</li>
+<li>작업 전에 문제에 적힌 호스트로 <code>ssh</code>하고, 프롬프트의 호스트 이름을 확인한다. context 전환을 시키는 연습 문제라면 <code>kubectl config current-context</code>로 확인한다.</li>
 <li>적용 전에 미리 본다: <code>kubectl kustomize</code>, <code>helm template</code>, <code>--dry-run</code>, <code>kubeadm upgrade plan</code>.</li>
 <li>적용 후에 확인한다: <code>kubectl get nodes</code>, <code>kubectl get ep</code>, <code>kubectl auth can-i</code>.</li>
 <li>출력이 길면 grep으로 줄인다: <code>-i</code>(대소문자 무시), <code>-A n</code>(아래 n줄 더), <code>-E "a|b"</code>(여러 단어). 옵션 정리 → <a href="17-kubelet.html#grep--ei는-확장-정규식과-대소문자-무시를-합친-것">17</a></li>
-<li>입력 줄이기: <code>alias k=kubectl</code>, <code>kubectl get deploy</code>처럼 줄임말(po, svc, deploy, ds, cm, ns, csr) 사용.</li>
+<li>입력 줄이기: 미리 설정된 <code>k</code>(연습 환경에 없으면 <code>alias k=kubectl</code>), <code>kubectl get deploy</code>처럼 줄임말(po, svc, deploy, ds, cm, ns, csr) 사용.</li>
 <li>필드 이름은 <code>kubectl explain</code>으로, annotation 이름은 문서 예시에서 찾는다. annotation은 컨트롤러마다 달라서 explain에 없다.</li>
 </ul>
 </section>
