@@ -24,6 +24,7 @@
 <li><a href="#drain이-멈추는-경우와-옵션">drain이 멈추는 경우와 옵션</a></li>
 <li><a href="#uncordon해도-pod는-돌아오지-않는다">uncordon해도 Pod는 돌아오지 않는다</a></li>
 <li><a href="#taint와-workload를-host할-수-있는-노드">taint와 workload를 host할 수 있는 노드</a></li>
+<li><a href="#taint-effect는-세-가지">taint effect는 세 가지</a></li>
 </ol>
 </li>
 <li><a href="#labs">🧪 실습 문제</a>
@@ -98,6 +99,23 @@ kubectl taint node controlplane node-role.kubernetes.io/control-plane:NoSchedule
 kubectl get pods -o wide                     <span class="c"># Pod가 실제로 어느 노드에 있는지</span>
 kubectl taint nodes &lt;노드&gt; &lt;key&gt;:&lt;effect&gt;-   <span class="c"># 끝의 - 가 제거</span></code></pre></div>
 <p><code>grep -i</code>는 대소문자를 무시한다. describe 출력은 <code>Taints:</code>처럼 대문자라서 <code>grep taint</code>로는 안 잡힌다.</p>
+</section>
+<section class="concept" id="taint-effect는-세-가지">
+<h3>taint effect는 세 가지</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>effect</th><th>새 Pod</th><th>이미 떠 있는 Pod</th></tr></thead>
+<tbody>
+<tr><td><code>NoSchedule</code></td><td>toleration이 없으면 배치 안 됨</td><td>그대로 둔다</td></tr>
+<tr><td><code>PreferNoSchedule</code></td><td>되도록 피하지만, 다른 노드가 없으면 배치될 수 있음</td><td>그대로 둔다</td></tr>
+<tr><td><code>NoExecute</code></td><td>toleration이 없으면 배치 안 됨</td><td>toleration이 없으면 쫓아낸다</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>노드 상태에 따라 자동으로 붙는 taint: Ready가 <code>False</code>면 <code>node.kubernetes.io/not-ready</code>, <code>Unknown</code>이면 <code>node.kubernetes.io/unreachable</code> → <a href="17-kubelet.html#notready는-describe-node부터-노드-재부팅은-금지">17</a></li>
+<li>Pod에는 이 두 taint의 <code>NoExecute</code>를 <code>tolerationSeconds: 300</code> 동안 견디는 toleration이 기본으로 붙는다. 그래서 노드가 NotReady가 돼도 기존 Pod는 5분 동안 바로 쫓겨나지 않는다. <code>NoSchedule</code>은 견디지 못해서 새 Pod는 Pending이 된다 → <a href="18-pod-pending.html#cni가-없으면-새-pod가-pending이-되는-이유">18</a></li>
+<li class="warn">⚠️ not-ready·unreachable taint는 손으로 지우지 않는다. 지워도 노드가 여전히 NotReady면 다시 붙는다. 원인(kubelet, CNI)을 고치면 자동으로 빠진다.</li>
+</ul>
+<div class="code" data-lang="bash"><pre><code>kubectl get pod &lt;파드&gt; -o yaml | grep -A4 tolerations   <span class="c"># 기본 toleration 300초 확인</span></code></pre></div>
 </section>
 </section>
 
