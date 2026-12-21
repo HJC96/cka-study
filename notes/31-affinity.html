@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>31. node affinity · 파드 배치 조건 · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">31. node affinity · 파드 배치 조건</span>
+
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#무엇을-써야-하나">무엇을 써야 하나</a></li>
+<li><a href="#nodeaffinity-쓰는-법">nodeAffinity 쓰는 법</a></li>
+<li><a href="#푸는-순서">푸는 순서</a></li>
+<li><a href="#pod끼리-붙이기--떼어-놓기--고르게">Pod끼리 붙이기 · 떼어 놓기 · 고르게</a></li>
+<li><a href="#priorityclass는-자리가-없을-때의-순서">PriorityClass는 자리가 없을 때의 순서</a></li>
+<li><a href="#pending-메시지로-원인-찾기">Pending 메시지로 원인 찾기</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a></li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 31</p>
+<h1>node affinity · 파드 배치 조건</h1>
+<p class="tldr"><span class="label">외울 한 줄</span><code>required</code>는 안 맞으면 Pending, <code>preferred</code>는 안 맞아도 다른 노드로 간다.<br>node affinity는 <strong>노드 라벨</strong>, pod affinity는 <strong>이미 떠 있는 Pod의 라벨</strong>을 본다.</p>
+<p>Pod를 어느 노드에 둘지 정하는 방법들을 비교한다. taint와 toleration은 <a href="03-drain-taint.html#taint-effect는-세-가지">03</a>과 <a href="26-pod-config.html#toleration은-허용-nodeselector는-지정">26</a>에 있다. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령을 실제 클러스터에서 돌려 보지는 않았다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="무엇을-써야-하나">
+<h3>무엇을 써야 하나</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>하고 싶은 것</th><th>쓰는 것</th><th>적는 곳</th></tr></thead>
+<tbody>
+<tr><td>라벨이 있는 노드에만</td><td><code>nodeSelector</code></td><td>Pod</td></tr>
+<tr><td>"A 또는 B", "가능하면" 같은 조건</td><td><code>nodeAffinity</code></td><td>Pod</td></tr>
+<tr><td>아무나 못 오게 막기</td><td>taint + toleration</td><td>노드 + Pod</td></tr>
+<tr><td>특정 Pod 옆에 / 떨어져서</td><td><code>podAffinity</code> / <code>podAntiAffinity</code></td><td>Pod</td></tr>
+<tr><td>노드나 존에 고르게</td><td><code>topologySpreadConstraints</code></td><td>Pod</td></tr>
+<tr><td>모자랄 때 먼저 들어가기</td><td>PriorityClass</td><td>Pod</td></tr>
+<tr><td>스케줄러 없이 바로 지정</td><td><code>nodeName</code></td><td>Pod</td></tr>
+</tbody>
+</table></div>
+<p>전용 노드를 만들려면 두 가지가 다 필요하다. taint는 남이 못 오게 하고, affinity는 내 Pod가 다른 데로 못 가게 한다.</p>
+</section>
+<section class="concept" id="nodeaffinity-쓰는-법">
+<h3>nodeAffinity 쓰는 법</h3>
+<div class="code" data-lang="yaml"><pre><code><span class="k">spec</span>:                                  <span class="c"># Deployment면 template.spec 아래</span>
+  <span class="k">affinity</span>:
+    <span class="k">nodeAffinity</span>:
+      <span class="k">requiredDuringSchedulingIgnoredDuringExecution</span>:     <span class="c"># 반드시</span>
+        <span class="k">nodeSelectorTerms</span>:
+        - <span class="k">matchExpressions</span>:
+          - <span class="k">key</span>: disktype
+            <span class="k">operator</span>: In
+            <span class="k">values</span>:
+            - ssd
+            - nvme
+      <span class="k">preferredDuringSchedulingIgnoredDuringExecution</span>:    <span class="c"># 가능하면</span>
+      - <span class="k">weight</span>: 50                     <span class="c"># 1~100. 클수록 더 선호</span>
+        <span class="k">preference</span>:
+          <span class="k">matchExpressions</span>:
+          - <span class="k">key</span>: zone
+            <span class="k">operator</span>: In
+            <span class="k">values</span>:
+            - a</code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>operator</th><th>뜻</th><th>values</th></tr></thead>
+<tbody>
+<tr><td><code>In</code> / <code>NotIn</code></td><td>값이 목록에 있다 / 없다</td><td>필요</td></tr>
+<tr><td><code>Exists</code> / <code>DoesNotExist</code></td><td>키가 있다 / 없다</td><td>쓰지 않는다</td></tr>
+<tr><td><code>Gt</code> / <code>Lt</code></td><td>숫자로 크다 / 작다</td><td>하나만</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li class="warn">⚠️ 필드 이름의 짝이 다르다. required는 <code>nodeSelectorTerms</code>, preferred는 <code>weight</code>와 <code>preference</code>.</li>
+<li><code>nodeSelectorTerms</code>의 항목끼리는 <strong>OR</strong>, 한 항목 안 <code>matchExpressions</code>끼리는 <strong>AND</strong>다.</li>
+<li><code>nodeSelector</code>와 같이 쓰면 둘 다 만족해야 한다.</li>
+<li><code>IgnoredDuringExecution</code>: 뜬 뒤에 노드 라벨이 바뀌어도 Pod를 쫓아내지 않는다.</li>
+</ul>
+</section>
+<section class="concept" id="푸는-순서">
+<h3>푸는 순서</h3>
+<div class="code" data-lang="bash"><pre><code>kubectl get nodes --show-labels                 <span class="c"># 라벨 확인</span>
+kubectl label node node01 disktype=ssd          <span class="c"># 없으면 붙인다</span>
+kubectl label node node01 disktype-             <span class="c"># 떼기</span>
+
+kubectl create deployment web --image=nginx --replicas=3 --dry-run=client -o yaml &gt; web.yaml
+vi web.yaml                                     <span class="c"># template.spec 아래에 affinity</span>
+kubectl apply -f web.yaml
+kubectl get pod -o wide                         <span class="c"># NODE 열 확인</span></code></pre></div>
+<p>컨트롤 플레인 노드에만 두라는 문제라면 라벨 <code>node-role.kubernetes.io/control-plane</code>을 <code>Exists</code>로 고르고, 그 노드의 NoSchedule taint에 대한 toleration도 넣어야 한다 → <a href="03-drain-taint.html#taint와-workload를-host할-수-있는-노드">03</a></p>
+</section>
+<section class="concept" id="pod끼리-붙이기--떼어-놓기--고르게">
+<h3>Pod끼리 붙이기 · 떼어 놓기 · 고르게</h3>
+<p>노드마다 하나씩만 두기. <code>topologyKey</code>는 "무엇을 한 구역으로 볼지" 정하는 노드 라벨이다. <code>kubernetes.io/hostname</code>이면 노드 하나가 한 구역이다.</p>
+<div class="code" data-lang="yaml"><pre><code><span class="k">spec</span>:
+  <span class="k">affinity</span>:
+    <span class="k">podAntiAffinity</span>:                   <span class="c"># 옆에 두려면 podAffinity</span>
+      <span class="k">requiredDuringSchedulingIgnoredDuringExecution</span>:
+      - <span class="k">labelSelector</span>:
+          <span class="k">matchLabels</span>:
+            <span class="k">app</span>: web                   <span class="c"># 이 라벨의 Pod가 있는 구역은 피한다</span>
+        <span class="k">topologyKey</span>: kubernetes.io/hostname</code></pre></div>
+<p>고르게 나누기:</p>
+<div class="code" data-lang="yaml"><pre><code><span class="k">spec</span>:
+  <span class="k">topologySpreadConstraints</span>:
+  - <span class="k">maxSkew</span>: 1                         <span class="c"># 구역별 개수 차이를 1까지만 허용</span>
+    <span class="k">topologyKey</span>: kubernetes.io/hostname
+    <span class="k">whenUnsatisfiable</span>: DoNotSchedule   <span class="c"># ScheduleAnyway면 "가능하면"</span>
+    <span class="k">labelSelector</span>:
+      <span class="k">matchLabels</span>:
+        <span class="k">app</span>: web</code></pre></div>
+<ul>
+<li class="warn">⚠️ required 안티어피니티에서 replicas가 노드 수보다 많으면 남는 Pod는 Pending이다. 문제가 이 상태를 일부러 요구하기도 한다.</li>
+<li><code>labelSelector</code>는 Pod 자신의 라벨과 맞춰 쓴다. 다르면 자기들끼리 떨어지지 않는다.</li>
+</ul>
+</section>
+<section class="concept" id="priorityclass는-자리가-없을-때의-순서">
+<h3>PriorityClass는 자리가 없을 때의 순서</h3>
+<div class="code" data-lang="bash"><pre><code>kubectl create priorityclass high-priority --value=1000 --description="중요한 앱"
+kubectl get priorityclass</code></pre></div>
+<p>Pod의 <code>spec.priorityClassName: high-priority</code>로 쓴다(Deployment면 <code>template.spec</code>). 자리가 없으면 스케줄러가 우선순위가 낮은 Pod를 내보내고 넣는다(preemption). 사용자가 만들 수 있는 최댓값은 10억이고, 그 위는 <code>system-</code>으로 시작하는 시스템용이다. 아무것도 안 적으면 0이다(globalDefault 클래스가 없을 때).</p>
+</section>
+<section class="concept" id="pending-메시지로-원인-찾기">
+<h3>Pending 메시지로 원인 찾기</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>describe pod의 Events</th><th>원인</th></tr></thead>
+<tbody>
+<tr><td><code>didn't match Pod's node affinity/selector</code></td><td>노드 라벨이 없거나 nodeSelector·nodeAffinity 값이 틀림</td></tr>
+<tr><td><code>had untolerated taint(s)</code></td><td>노드의 taint에 맞는 toleration이 없음</td></tr>
+<tr><td><code>didn't match pod anti-affinity rules</code></td><td>같은 라벨의 Pod가 이미 그 노드에 있음</td></tr>
+<tr><td><code>didn't match pod topology spread constraints</code></td><td>maxSkew를 넘게 됨</td></tr>
+<tr><td><code>Insufficient cpu</code> / <code>memory</code></td><td>requests 합이 노드보다 큼 → <a href="27-hpa.html#requests는-예약-limits는-상한">27</a></td></tr>
+</tbody>
+</table></div>
+<p>메시지 앞의 숫자가 그 이유로 탈락한 노드 수다. 더 넓은 진단은 → <a href="18-pod-pending.html">18</a>, 문서는 <a href="https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/" target="_blank" rel="noopener">Assigning Pods to Nodes</a></p>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+</section>
+
+<nav class="pager">
+<a class="prev" href="30-crd-operator.html"><span>← 이전</span>30. CRD · 오퍼레이터</a>
+<a class="next" href="32-secret.html"><span>다음 →</span>32. Secret</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

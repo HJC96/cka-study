@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>30. CRD · 오퍼레이터 · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">30. CRD · 오퍼레이터</span>
+
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#crd--cr--오퍼레이터">CRD · CR · 오퍼레이터</a></li>
+<li><a href="#있는-crd-찾고-읽기">있는 CRD 찾고 읽기</a></li>
+<li><a href="#crd-만들기">CRD 만들기</a></li>
+<li><a href="#오퍼레이터-설치하고-확인하기">오퍼레이터 설치하고 확인하기</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a></li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 30</p>
+<h1>CRD · 오퍼레이터</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>CRD는 새 리소스 <strong>종류</strong>를 등록하는 것, CR은 그 종류로 만든 <strong>물건</strong>, 오퍼레이터는 CR을 보고 실제 일을 하는 <strong>컨트롤러 Pod</strong>.<br>CRD만 있으면 기록만 되고 아무 일도 안 일어난다.</p>
+<p>Calico, cert-manager, Argo CD, Gateway API가 모두 CRD를 쓴다. 시험에서는 만들기보다 <strong>찾고, 읽고, 설치하는</strong> 쪽이 먼저다. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령을 실제 클러스터에서 돌려 보지는 않았다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="crd--cr--오퍼레이터">
+<h3>CRD · CR · 오퍼레이터</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>이름</th><th>정체</th><th>기본 리소스로 비유</th><th>예 (Calico)</th></tr></thead>
+<tbody>
+<tr><td>CRD</td><td>종류를 정의한 기록</td><td>"Deployment라는 종류가 있다"</td><td><code>installations.operator.tigera.io</code></td></tr>
+<tr><td>CR</td><td>그 종류로 만든 오브젝트</td><td>내가 만든 Deployment <code>web</code></td><td><code>kind: Installation</code>, 이름 <code>default</code></td></tr>
+<tr><td>오퍼레이터 (컨트롤러)</td><td>CR을 지켜보다가 실제로 맞추는 Pod</td><td>controller-manager</td><td><code>tigera-operator</code> Pod</td></tr>
+</tbody>
+</table></div>
+<p>Ingress 오브젝트만 있고 컨트롤러가 없으면 아무 일도 안 일어나는 것(<a href="22-service-ingress.html#ingress는-규칙이고-컨트롤러가-실행한다">22</a>)과 같다. 설치 순서도 여기서 나온다: CRD → 오퍼레이터 → CR → <a href="15-cni-networkpolicy.html#calico는-tigera-operator로-세-단계">15</a></p>
+</section>
+<section class="concept" id="있는-crd-찾고-읽기">
+<h3>있는 CRD 찾고 읽기</h3>
+<div class="code" data-lang="bash"><pre><code>kubectl get crd                                  <span class="c"># 전체 목록</span>
+kubectl get crd | grep cert-manager              <span class="c"># 특정 제품 것만</span>
+kubectl api-resources --api-group=cert-manager.io   <span class="c"># 짧은 이름, kind, 네임스페이스 여부</span>
+
+kubectl explain certificate.spec                 <span class="c"># 필드 설명. 기본 리소스와 똑같이 된다</span>
+kubectl explain certificate.spec.subject &gt; /root/subject.yaml
+
+kubectl get certificates -A                      <span class="c"># 만들어진 CR</span>
+kubectl describe crd certificates.cert-manager.io</code></pre></div>
+<ul>
+<li>CRD의 이름은 항상 <code>복수형.그룹</code>이다. 예: <code>certificates.cert-manager.io</code>.</li>
+<li>CR을 쓸 때 <code>apiVersion</code>은 <code>그룹/버전</code>이다. 예: <code>cert-manager.io/v1</code>. 버전은 <code>kubectl api-resources</code>의 APIVERSION 열에서 본다.</li>
+<li class="warn">⚠️ <code>no matches for kind "…" in version "…"</code>는 CRD가 설치되지 않았거나 apiVersion이 틀렸다는 뜻이다.</li>
+</ul>
+</section>
+<section class="concept" id="crd-만들기">
+<h3>CRD 만들기</h3>
+<div class="code" data-lang="yaml"><pre><code><span class="k">apiVersion</span>: apiextensions.k8s.io/v1
+<span class="k">kind</span>: CustomResourceDefinition
+<span class="k">metadata</span>:
+  <span class="k">name</span>: crontabs.stable.example.com    <span class="c"># &lt;plural&gt;.&lt;group&gt; 과 반드시 같게</span>
+<span class="k">spec</span>:
+  <span class="k">group</span>: stable.example.com
+  <span class="k">scope</span>: Namespaced                    <span class="c"># 또는 Cluster</span>
+  <span class="k">names</span>:
+    <span class="k">plural</span>: crontabs
+    <span class="k">singular</span>: crontab
+    <span class="k">kind</span>: CronTab
+    <span class="k">shortNames</span>:
+    - ct
+  <span class="k">versions</span>:
+  - <span class="k">name</span>: v1
+    <span class="k">served</span>: true                       <span class="c"># 이 버전으로 요청을 받는다</span>
+    <span class="k">storage</span>: true                      <span class="c"># etcd에 저장하는 버전. 딱 하나만 true</span>
+    <span class="k">schema</span>:
+      <span class="k">openAPIV3Schema</span>:
+        <span class="k">type</span>: object
+        <span class="k">properties</span>:
+          <span class="k">spec</span>:
+            <span class="k">type</span>: object
+            <span class="k">properties</span>:
+              <span class="k">cronSpec</span>:
+                <span class="k">type</span>: string
+              <span class="k">replicas</span>:
+                <span class="k">type</span>: integer</code></pre></div>
+<p>등록하면 바로 CR을 만들 수 있다.</p>
+<div class="code" data-lang="yaml"><pre><code><span class="k">apiVersion</span>: stable.example.com/v1      <span class="c"># group/version</span>
+<span class="k">kind</span>: CronTab
+<span class="k">metadata</span>:
+  <span class="k">name</span>: my-cron
+<span class="k">spec</span>:
+  <span class="k">cronSpec</span>: "*/5 * * * *"
+  <span class="k">replicas</span>: 1</code></pre></div>
+<div class="code" data-lang="bash"><pre><code>kubectl apply -f crd.yaml
+kubectl apply -f my-cron.yaml
+kubectl get ct                         <span class="c"># shortNames로 조회</span></code></pre></div>
+<ul>
+<li class="warn">⚠️ CRD를 지우면 그 종류로 만든 CR이 <strong>전부 같이 지워진다</strong>.</li>
+<li>예제 출처: <a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/" target="_blank" rel="noopener">CustomResourceDefinition 문서</a>. 시험 중에는 여기서 복사해 고친다.</li>
+</ul>
+</section>
+<section class="concept" id="오퍼레이터-설치하고-확인하기">
+<h3>오퍼레이터 설치하고 확인하기</h3>
+<ol>
+<li>CRD를 넣는다. 묶음이 크면 <code>kubectl create -f</code> → <a href="15-cni-networkpolicy.html#큰-crd-묶음은-apply-말고-create">15</a></li>
+<li>오퍼레이터(Deployment, RBAC)를 넣는다. Helm 차트로 한 번에 넣는 제품도 많다 → <a href="09-helm.html">09</a></li>
+<li><code>kubectl get pods -n &lt;오퍼레이터 네임스페이스&gt;</code>가 Running인지 본다.</li>
+<li>CR을 만들고 <code>kubectl describe &lt;종류&gt; &lt;이름&gt;</code>의 Status와 Events를 본다.</li>
+</ol>
+<div class="table-wrap"><table>
+<thead><tr><th>증상</th><th>볼 곳</th></tr></thead>
+<tbody>
+<tr><td>CR은 만들어졌는데 아무 일도 없다</td><td>오퍼레이터 Pod가 도는지, 로그에 에러가 있는지</td></tr>
+<tr><td>로그에 <code>forbidden</code></td><td>오퍼레이터 ServiceAccount의 ClusterRole에 그 리소스 권한이 있는지 → <a href="08-rbac.html#serviceaccount와-clusterrole">08</a></td></tr>
+<tr><td>CR 생성이 거부된다</td><td>CRD 스키마와 필드 이름·타입 비교. <code>kubectl explain</code></td></tr>
+</tbody>
+</table></div>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+</section>
+
+<nav class="pager">
+<a class="prev" href="29-kubeadm-install.html"><span>← 이전</span>29. kubeadm 설치 · HA</a>
+<a class="next" href="31-affinity.html"><span>다음 →</span>31. node affinity · 파드 배치 조건</a>
+</nav>
+</main>
+</div>
+</body>
+</html>
