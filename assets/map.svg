@@ -67,8 +67,8 @@
 <text class="l" x="515" y="219">기록</text>
 <rect class="box" x="30" y="322" width="330" height="92" rx="9"/>
 <text class="t" x="195" y="355.5">controller-manager</text>
-<text class="s" x="195" y="374.5">Deployment · Job · PV · HPA</text>
-<text class="n" x="195" y="392.5">11 · 26 · 21 · 27</text>
+<text class="s" x="195" y="374.5">Deployment · StatefulSet · Job · PV · HPA</text>
+<text class="n" x="195" y="392.5">11 · 21 · 26 · 27 · 33</text>
 <rect class="box" x="400" y="322" width="330" height="92" rx="9"/>
 <text class="t" x="565" y="355.5">kube-scheduler</text>
 <text class="s" x="565" y="374.5">requests · affinity · taint</text>

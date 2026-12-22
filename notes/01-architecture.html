@@ -28,10 +28,8 @@
 <li><a href="#static-pod">static pod</a></li>
 <li><a href="#요청이-처리되는-순서">요청이 처리되는 순서</a></li>
 <li><a href="#실제로-도는-것과-기록">실제로 도는 것과 기록</a></li>
-<li><a href="#실습-주제가-그림의-어디에-있나">실습 주제가 그림의 어디에 있나</a></li>
+<li><a href="#노트-주제가-그림의-어디에-있나">노트 주제가 그림의 어디에 있나</a></li>
 </ol>
-</li>
-<li><a href="#labs">🧪 실습 문제</a>
 </li>
 </ol>
 </details>
@@ -48,7 +46,7 @@
 <h2>개념</h2>
 <section class="concept" id="전체-지도">
 <h3>전체 지도</h3>
-<p>노트 32개가 다루는 내용을 한 장에 모았다. 파란 숫자가 노트 번호다.</p>
+<p>노트 33개가 다루는 내용을 한 장에 모았다. 파란 숫자가 노트 번호다.</p>
 <figure class="diagram">
 <div class="diagram-scroll"><img src="../assets/map.svg" width="760" height="1466" alt="CKA 노트 전체 지도. 위에서부터 kubectl·Helm·Kustomize·kubeadm, 컨트롤 플레인, 워커 노드와 Pod, 요청이 들어오는 길, 저장소, 고장 났을 때 볼 곳을 그리고 구성요소마다 노트 번호를 적었다."></div>
 <figcaption>구성요소를 찾고, 옆의 번호로 노트를 연다. <a href="../assets/map.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
@@ -180,8 +178,8 @@ ls /opt/cni/bin /etc/cni/net.d          <span class="c"># 노드에서: 플러�
 </table></div>
 <p>환경변수 같은 값은 kubelet이 컨테이너를 시작할 때 한 번 넣는다. 그래서 Deployment를 고쳐 Pod를 새로 띄워야 바뀐다 → <a href="24-two-tier-app.html#환경변수는-누가-넣나">24. 환경변수는 누가 넣나</a></p>
 </section>
-<section class="concept" id="실습-주제가-그림의-어디에-있나">
-<h3>실습 주제가 그림의 어디에 있나</h3>
+<section class="concept" id="노트-주제가-그림의-어디에-있나">
+<h3>노트 주제가 그림의 어디에 있나</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>주제</th><th>위치</th><th>노트</th></tr></thead>
 <tbody>
@@ -198,18 +196,15 @@ ls /opt/cni/bin /etc/cni/net.d          <span class="c"># 노드에서: 플러�
 <tr><td>kubeadm 설치, HA</td><td>그림 전체를 처음부터 만들기. HA는 컨트롤 플레인 상자를 여러 개로</td><td><a href="29-kubeadm-install.html">29</a></td></tr>
 <tr><td>metrics-server, HPA</td><td>kubelet에서 사용량을 모으고, controller-manager가 replicas를 고친다</td><td><a href="28-metrics-top.html">28</a> · <a href="27-hpa.html">27</a></td></tr>
 <tr><td>node affinity, 배치 조건</td><td>4번 단계에서 scheduler가 보는 조건</td><td><a href="31-affinity.html">31</a></td></tr>
+<tr><td>StatefulSet, DaemonSet</td><td>controller-manager가 Deployment와 다른 규칙으로 Pod를 만든다</td><td><a href="33-statefulset-daemonset.html">33</a></td></tr>
 <tr><td>CRD, 오퍼레이터</td><td>apiserver에 새 종류를 등록하고, 컨트롤러를 Pod로 추가</td><td><a href="30-crd-operator.html">30</a></td></tr>
 <tr><td>Secret</td><td>etcd에 저장된 값을 kubelet이 Pod에 넣는다</td><td><a href="32-secret.html">32</a></td></tr>
-<tr><td>2 tier 앱 문제</td><td>Service, Deployment, env를 그림과 대조</td><td><a href="24-two-tier-app.html">24</a></td></tr>
+<tr><td>웹 + DB 앱</td><td>Service, Deployment, env를 그림과 대조</td><td><a href="24-two-tier-app.html">24</a></td></tr>
 </tbody>
 </table></div>
 </section>
 </section>
 
-<section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
-</section>
 
 <nav class="pager">
 <span></span>

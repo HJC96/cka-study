@@ -28,7 +28,6 @@
 <li><a href="#pending-메시지로-원인-찾기">Pending 메시지로 원인 찾기</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a></li>
 </ol>
 </details>
 </nav>
@@ -104,7 +103,7 @@ kubectl create deployment web --image=nginx --replicas=3 --dry-run=client -o yam
 vi web.yaml                                     <span class="c"># template.spec 아래에 affinity</span>
 kubectl apply -f web.yaml
 kubectl get pod -o wide                         <span class="c"># NODE 열 확인</span></code></pre></div>
-<p>컨트롤 플레인 노드에만 두라는 문제라면 라벨 <code>node-role.kubernetes.io/control-plane</code>을 <code>Exists</code>로 고르고, 그 노드의 NoSchedule taint에 대한 toleration도 넣어야 한다 → <a href="03-drain-taint.html#taint와-workload를-host할-수-있는-노드">03</a></p>
+<p>컨트롤 플레인 노드에만 두고 싶으면 라벨 <code>node-role.kubernetes.io/control-plane</code>을 <code>Exists</code>로 고르고, 그 노드의 <code>NoSchedule</code> taint에 대한 toleration도 넣는다. 둘 중 하나만 있으면 다른 노드로 가거나 Pending이 된다 → <a href="03-drain-taint.html">03</a></p>
 </section>
 <section class="concept" id="pod끼리-붙이기--떼어-놓기--고르게">
 <h3>Pod끼리 붙이기 · 떼어 놓기 · 고르게</h3>
@@ -127,8 +126,10 @@ kubectl get pod -o wide                         <span class="c"># NODE 열 확�
       <span class="k">matchLabels</span>:
         <span class="k">app</span>: web</code></pre></div>
 <ul>
-<li class="warn">⚠️ required 안티어피니티에서 replicas가 노드 수보다 많으면 남는 Pod는 Pending이다. 문제가 이 상태를 일부러 요구하기도 한다.</li>
+<li class="warn">⚠️ required 안티어피니티에서 replicas가 노드 수보다 많으면 남는 Pod는 Pending이다. 노드당 하나를 꼭 지키려는 것이면 정상이다.</li>
 <li><code>labelSelector</code>는 Pod 자신의 라벨과 맞춰 쓴다. 다르면 자기들끼리 떨어지지 않는다.</li>
+<li><code>topologyKey</code>의 자리가 다르다. 안티어피니티에서는 <code>labelSelector</code>와 <strong>나란히</strong> 있고, <code>labelSelector</code> 안에 넣으면 거부된다.</li>
+<li>고르게 나누기는 기본으로 노드의 taint를 따지지 않는다(<code>nodeTaintsPolicy: Ignore</code>). 그래서 갈 수 없는 컨트롤 플레인도 0개짜리 구역으로 세어, 워커가 두 대 이상이어도 Pod가 Pending이 될 수 있다. <code>nodeTaintsPolicy: Honor</code>를 적으면 견딜 수 없는 taint가 있는 노드는 세지 않는다.</li>
 </ul>
 </section>
 <section class="concept" id="priorityclass는-자리가-없을-때의-순서">
@@ -153,10 +154,6 @@ kubectl get priorityclass</code></pre></div>
 </section>
 </section>
 
-<section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
-</section>
 
 <nav class="pager">
 <a class="prev" href="30-crd-operator.html"><span>← 이전</span>30. CRD · 오퍼레이터</a>

@@ -25,10 +25,10 @@
 <li><a href="#노드-준비">노드 준비</a></li>
 <li><a href="#kubeadm-init">kubeadm init</a></li>
 <li><a href="#워커-붙이기">워커 붙이기</a></li>
+<li><a href="#버전이-다른-노드를-붙일-때">버전이 다른 노드를 붙일 때</a></li>
 <li><a href="#ha-컨트롤-플레인을-여러-대로">HA: 컨트롤 플레인을 여러 대로</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a></li>
 </ol>
 </details>
 </nav>
@@ -88,7 +88,10 @@ sysctl net.ipv4.ip_forward          <span class="c"># = 1 인지 확인</span></
 </tbody>
 </table></div>
 <p>kubeadm·kubelet·kubectl 설치 (Ubuntu). 저장소 주소에 마이너 버전이 들어간다 → <a href="02-upgrade.html#pkgsk8sio는-마이너-버전마다-저장소가-따로다">02</a></p>
-<div class="code" data-lang="bash"><pre><code>sudo mkdir -p -m 755 /etc/apt/keyrings
+<div class="code" data-lang="bash"><pre><code>sudo apt-get update
+sudo apt-get install -y apt-transport-https ca-certificates curl gpg   <span class="c"># 아래 명령에 필요한 도구</span>
+
+sudo mkdir -p -m 755 /etc/apt/keyrings
 curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key \
   | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
 echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' \
@@ -96,7 +99,7 @@ echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.
 sudo apt-get update
 sudo apt-get install -y kubelet kubeadm kubectl
 sudo apt-mark hold kubelet kubeadm kubectl</code></pre></div>
-<p>이 설치 명령 묶음은 문서 페이지를 끝까지 열지 못해 원문과 한 줄씩 대조하지는 못했다. 쓸 때는 <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/" target="_blank" rel="noopener">Installing kubeadm</a>에서 복사한다.</p>
+<p>이 묶음은 <a href="https://kubernetes.io/ja/docs/setup/independent/install-kubeadm/" target="_blank" rel="noopener">Installing kubeadm의 일본어판</a>과 버전 번호만 빼고 같은 것을 확인했다. 쓸 때는 <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/" target="_blank" rel="noopener">Installing kubeadm</a>에서 최신 내용을 본다.</p>
 </section>
 <section class="concept" id="kubeadm-init">
 <h3>kubeadm init</h3>
@@ -141,6 +144,21 @@ kubectl get nodes</code></pre></div>
 <li>토큰은 "들어와도 되는 노드"임을, CA 해시는 "진짜 그 클러스터"임을 확인하는 값이다.</li>
 </ul>
 </section>
+<section class="concept" id="버전이-다른-노드를-붙일-때">
+<h3>버전이 다른 노드를 붙일 때</h3>
+<p>새로 붙일 서버에 옛 버전 패키지가 깔려 있을 때가 있다. 붙이고 나서 올리는 것보다 <strong>버전을 먼저 맞추고</strong> 붙이는 게 간단하다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get nodes                                   <span class="c"># 클러스터 버전 (controlplane에서)</span>
+kubeadm version -o short; kubelet --version         <span class="c"># 새 서버의 버전</span>
+sudo apt-mark unhold kubeadm kubelet kubectl
+sudo apt-get install -y kubeadm='1.37.x-*' kubelet='1.37.x-*' kubectl='1.37.x-*'
+sudo apt-mark hold kubeadm kubelet kubectl
+sudo systemctl daemon-reload &amp;&amp; sudo systemctl restart kubelet</code></pre></div>
+<ul>
+<li class="warn">⚠️ 아직 클러스터에 없는 노드에서 <code>kubeadm upgrade node</code>를 치면 실패한다. 읽어 올 클러스터 설정이 없기 때문이다. join 뒤에 쓰는 명령이다.</li>
+<li>아직 안 붙인 서버의 kubelet은 켜졌다 꺼졌다를 반복한다. 고장이 아니다. 설정 파일(<code>/var/lib/kubelet/config.yaml</code>)을 join이 만들어 준다.</li>
+<li>저장소 주소가 옛 마이너 버전이면 새 버전이 목록에 안 보인다 → <a href="02-upgrade.html#pkgsk8sio는-마이너-버전마다-저장소가-따로다">02</a></li>
+</ul>
+</section>
 <section class="concept" id="ha-컨트롤-플레인을-여러-대로">
 <h3>HA: 컨트롤 플레인을 여러 대로</h3>
 <div class="code" data-lang="text"><pre><code>kubectl · kubelet ──▶ 로드밸런서:6443 ──┬──▶ controlplane1  apiserver + etcd
@@ -173,10 +191,6 @@ sudo kubeadm join &lt;로드밸런서 DNS&gt;:6443 --token &lt;토큰&gt; \
 </section>
 </section>
 
-<section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
-</section>
 
 <nav class="pager">
 <a class="prev" href="28-metrics-top.html"><span>← 이전</span>28. kubectl top · metrics-server</a>

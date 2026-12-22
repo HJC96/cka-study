@@ -26,8 +26,6 @@
 <li><a href="#수상한-csr-판단">수상한 CSR 판단</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
-</li>
 </ol>
 </details>
 </nav>
@@ -36,29 +34,29 @@
 <p class="eyebrow">NOTE 06</p>
 <h1>CSR로 사용자 인증서 발급</h1>
 <p class="tldr"><span class="label">외울 한 줄</span>request는 <code>base64 -w 0</code>, signer는 kube-apiserver-client, usages는 client auth. 승인 전에 <code>-o yaml</code>로 누가 무엇을 요청했는지 확인.</p>
-<p>사용자 인증서는 CSR 파일을 CertificateSigningRequest 객체로 접수하고, 관리자가 승인하면 쿠버네티스 CA가 서명해서 발급된다. 비유하면 <code>akshay.csr</code>은 신청서, CSR 객체는 접수, approve는 결재, Issued는 발급이다.</p>
+<p>사용자 인증서는 CSR 파일을 CertificateSigningRequest 객체로 접수하고, 관리자가 승인하면 쿠버네티스 CA가 서명해서 발급된다. 비유하면 <code>jiwoo.csr</code>은 신청서, CSR 객체는 접수, approve는 결재, Issued는 발급이다.</p>
 </header>
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
 <section class="concept" id="생성">
 <h3>생성</h3>
-<div class="code" data-lang="bash"><pre><code>cat &lt;&lt;EOF &gt; akshay-csr.yaml
+<div class="code" data-lang="bash"><pre><code>cat &lt;&lt;EOF &gt; jiwoo-csr.yaml
 apiVersion: certificates.k8s.io/v1
 kind: CertificateSigningRequest
 metadata:
-  name: akshay
+  name: jiwoo
 spec:
-  request: $(base64 -w 0 /root/akshay.csr)
+  request: $(base64 -w 0 jiwoo.csr)
   signerName: kubernetes.io/kube-apiserver-client
   usages:
   - client auth
 EOF
-kubectl apply -f akshay-csr.yaml</code></pre></div>
+kubectl apply -f jiwoo-csr.yaml</code></pre></div>
 <ul>
-<li><code>$(base64 -w 0 /root/akshay.csr)</code> 자리에 셸이 실제 base64 값을 넣어 준다.</li>
+<li><code>$(base64 -w 0 jiwoo.csr)</code> 자리에 셸이 실제 base64 값을 넣어 준다.</li>
 <li><code>base64 -w 0</code>은 줄바꿈 없이 한 줄로 만든다. 그냥 <code>base64</code>는 76자마다 줄바꿈이 들어간다.</li>
-<li class="warn">⚠️ 문서 예시를 붙여 넣었다면 <code>name</code>과 <code>request</code>를 꼭 바꾼다. 실습에서 <code>myuser</code>로 남아서 실패했다.</li>
+<li class="warn">⚠️ 문서 예시를 붙여 넣었다면 <code>name</code>과 <code>request</code>를 꼭 바꾼다. 문서의 <code>myuser</code>가 그대로 남으면 엉뚱한 이름으로 접수된다.</li>
 <li>base64 출력 결과를 프롬프트에 붙여 넣으면 <code>command not found</code>가 줄줄이 나온다. 해는 없다.</li>
 </ul>
 </section>
@@ -78,10 +76,10 @@ kubectl apply -f akshay-csr.yaml</code></pre></div>
 <section class="concept" id="명령">
 <h3>명령</h3>
 <div class="code" data-lang="bash"><pre><code>kubectl get csr                                  <span class="c"># 개수는 상태와 관계없이 전부 셈</span>
-kubectl certificate approve akshay
+kubectl certificate approve jiwoo
 kubectl certificate deny &lt;이름&gt;
 kubectl get csr &lt;이름&gt; -o yaml                 <span class="c"># spec.username, spec.groups 확인</span>
-kubectl get csr akshay -o jsonpath='{.status.certificate}' | base64 -d &gt; akshay.crt</code></pre></div>
+kubectl get csr jiwoo -o jsonpath='{.status.certificate}' | base64 -d &gt; jiwoo.crt</code></pre></div>
 </section>
 <section class="concept" id="수상한-csr-판단">
 <h3>수상한 CSR 판단</h3>
@@ -98,10 +96,6 @@ kubectl get csr &lt;이름&gt; -o jsonpath='{.spec.request}' | base64 -d | opens
 </section>
 </section>
 
-<section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
-</section>
 
 <nav class="pager">
 <a class="prev" href="05-etcd.html"><span>← 이전</span>05. etcd 백업 · 복구</a>

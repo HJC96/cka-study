@@ -12,6 +12,7 @@
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">21. 스토리지 · PV와 PVC · StorageClass</span>
 
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -27,12 +28,17 @@
 <li><a href="#accessmodes">accessModes</a></li>
 <li><a href="#내부-동작-흐름">내부 동작 흐름</a></li>
 <li><a href="#storageclass는-pvc가-오면-누가-만들어-줄지-정한다">StorageClass는 PVC가 오면 누가 만들어 줄지 정한다</a></li>
+<li><a href="#기본-클래스-지정과-용량-늘리기">기본 클래스 지정과 용량 늘리기</a></li>
 <li><a href="#volumebindingmode-언제-묶고-만들지">volumeBindingMode: 언제 묶고 만들지</a></li>
 <li><a href="#no-provisioner">no-provisioner</a></li>
 <li><a href="#pvc가-pending일-때">PVC가 Pending일 때</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
+<ol>
+<li><a href="#pvc-맞는-pv가-있는데-안-묶인다"><span class="tag">PVC</span> 맞는 PV가 있는데 안 묶인다</a></li>
+<li><a href="#pvc-pending인데-고장이-아니다"><span class="tag">PVC</span> Pending인데 고장이 아니다</a></li>
+</ol>
 </li>
 </ol>
 </details>
@@ -62,13 +68,13 @@
   <span class="k">volumes</span>:                     <span class="c"># Pod 수준: 어떤 저장소를 쓸지</span>
   - <span class="k">name</span>: log-vol
     <span class="k">hostPath</span>:
-      <span class="k">path</span>: /var/log/webapp    <span class="c"># 노드의 실제 디렉터리</span>
+      <span class="k">path</span>: /data/shop-logs    <span class="c"># 노드의 실제 디렉터리</span>
   <span class="k">containers</span>:
   - <span class="k">name</span>: app
     <span class="k">image</span>: nginx
     <span class="k">volumeMounts</span>:              <span class="c"># 컨테이너 수준: 어디에 꽂을지</span>
     - <span class="k">name</span>: log-vol            <span class="c"># 위 volumes의 name과 같아야 함</span>
-      <span class="k">mountPath</span>: /log          <span class="c"># 컨테이너 안에서 보이는 경로</span></code></pre></div>
+      <span class="k">mountPath</span>: /logs         <span class="c"># 컨테이너 안에서 보이는 경로</span></code></pre></div>
 <div class="table-wrap"><table>
 <thead><tr><th>필드</th><th>위치</th><th>의미</th><th>비유</th></tr></thead>
 <tbody>
@@ -79,7 +85,7 @@
 </tbody>
 </table></div>
 <ul>
-<li>컨테이너가 <code>/log</code>에 쓰면 실제로는 노드의 <code>/var/log/webapp</code>에 저장된다. Pod가 지워져도 노드에 파일이 남는다.</li>
+<li>컨테이너가 <code>/logs</code>에 쓰면 실제로는 노드의 <code>/data/shop-logs</code>에 저장된다. Pod가 지워져도 노드에 파일이 남는다.</li>
 <li>한 Pod 안의 여러 컨테이너가 같은 volume을 각자 다른 경로에 꽂아 파일을 공유할 수 있다 → <a href="12-sidecar.html#다른-컨테이너의-파일은-공유-볼륨으로-읽는다">12. 다른 컨테이너의 파일은 공유 볼륨으로 읽는다</a></li>
 <li>읽기 전용은 volumeMounts에 <code>readOnly: true</code>로 적는다.</li>
 <li class="warn">⚠️ hostPath는 <strong>그 노드에만</strong> 있다. Pod가 다른 노드로 가면 데이터가 따라가지 않아서 PV/PVC가 필요하다.</li>
@@ -92,8 +98,8 @@
           <span class="k">fieldPath</span>: metadata.name
     <span class="k">volumeMounts</span>:
     - <span class="k">name</span>: log-vol
-      <span class="k">mountPath</span>: /log
-      <span class="k">subPathExpr</span>: $(POD_NAME)   <span class="c"># 노드의 /var/log/webapp/&lt;Pod 이름&gt;/ 만 꽂힘</span></code></pre></div>
+      <span class="k">mountPath</span>: /logs
+      <span class="k">subPathExpr</span>: $(POD_NAME)   <span class="c"># 노드의 /data/shop-logs/&lt;Pod 이름&gt;/ 만 꽂힘</span></code></pre></div>
 </section>
 <section class="concept" id="pv와-pvc">
 <h3>PV와 PVC</h3>
@@ -111,20 +117,20 @@
 <span class="k">apiVersion</span>: v1
 <span class="k">kind</span>: PersistentVolume
 <span class="k">metadata</span>:
-  <span class="k">name</span>: pv-log
+  <span class="k">name</span>: pv-logs
 <span class="k">spec</span>:
   <span class="k">capacity</span>:
     <span class="k">storage</span>: 100Mi
   <span class="k">accessModes</span>: [ReadWriteMany]
   <span class="k">persistentVolumeReclaimPolicy</span>: Retain
   <span class="k">hostPath</span>:
-    <span class="k">path</span>: /pv/log
+    <span class="k">path</span>: /data/logs
 ---
 <span class="c"># PVC (개발자)</span>
 <span class="k">apiVersion</span>: v1
 <span class="k">kind</span>: PersistentVolumeClaim
 <span class="k">metadata</span>:
-  <span class="k">name</span>: claim-log-1
+  <span class="k">name</span>: logs
 <span class="k">spec</span>:
   <span class="k">accessModes</span>: [ReadWriteMany]
   <span class="k">resources</span>:
@@ -135,7 +141,7 @@
   <span class="k">volumes</span>:
   - <span class="k">name</span>: log-vol
     <span class="k">persistentVolumeClaim</span>:
-      <span class="k">claimName</span>: claim-log-1</code></pre></div>
+      <span class="k">claimName</span>: logs</code></pre></div>
 <p>묶이는 조건은 <strong>accessModes가 맞고, PV 용량 ≥ 요청 용량, storageClassName이 같음</strong>이다. 하나라도 안 맞으면 PVC는 <code>Pending</code>으로 남는다.</p>
 <p class="warn">⚠️ <strong>기본 StorageClass가 있는 클러스터</strong>(<code>kubectl get sc</code>에 <code>(default)</code>)에서 PVC의 <code>storageClassName</code>을 생략하면 기본 클래스 이름이 자동으로 들어간다. 그러면 클래스가 없는 위 PV와는 묶이지 않고, 새 PV가 동적으로 만들어지거나 Pending이 된다. 손으로 만든 PV에 붙이려면 PVC에 <code>storageClassName: ""</code>라고 적거나, 양쪽에 같은 클래스 이름을 적는다.</p>
 </section>
@@ -182,7 +188,7 @@
 </ol>
 <p><strong>Bound</strong>는 PVC와 PV가 짝지어졌다는 뜻일 뿐이다. 실제로 쓰는 Pod는 <code>kubectl describe pvc &lt;이름&gt;</code>의 <code>Used By</code>에서 확인한다.</p>
 <div class="code" data-lang="bash"><pre><code>kubectl get pv,pvc
-kubectl describe pvc claim-log-1     <span class="c"># Status, Volume, Used By, Events</span></code></pre></div>
+kubectl describe pvc logs     <span class="c"># Status, Volume, Used By, Events</span></code></pre></div>
 </section>
 <section class="concept" id="storageclass는-pvc가-오면-누가-만들어-줄지-정한다">
 <h3>StorageClass는 PVC가 오면 누가 만들어 줄지 정한다</h3>
@@ -215,6 +221,25 @@ kubectl describe pvc claim-log-1     <span class="c"># Status, Volume, Used By, 
     <span class="k">requests</span>:
       <span class="k">storage</span>: 10Gi</code></pre></div>
 </section>
+<section class="concept" id="기본-클래스-지정과-용량-늘리기">
+<h3>기본 클래스 지정과 용량 늘리기</h3>
+<p>PVC에 <code>storageClassName</code>을 안 적었을 때 쓸 클래스는 annotation으로 정한다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl patch storageclass fast -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"true"}}}'
+kubectl patch storageclass old  -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
+kubectl get sc                    <span class="c"># 이름 옆에 (default)</span></code></pre></div>
+<ul>
+<li>기본이 둘 이상이면 가장 나중에 만든 것이 쓰인다. 헷갈리지 않게 하나만 남긴다.</li>
+</ul>
+<p>용량은 클래스에 <code>allowVolumeExpansion: true</code>가 있을 때 늘릴 수 있다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get sc fast -o jsonpath='{.allowVolumeExpansion}'; echo
+kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'
+kubectl describe pvc data         <span class="c"># Conditions와 Events에서 진행 상황 확인</span></code></pre></div>
+<ul>
+<li class="warn">⚠️ 늘릴 수만 있고 줄일 수는 없다. 줄이려면 새 PVC를 만들고 데이터를 옮긴다.</li>
+<li class="warn">⚠️ PV의 <code>capacity</code>를 직접 고치지 않는다. 디스크는 그대로인데 이미 커진 것으로 보여서 늘리기가 진행되지 않는다. 항상 PVC 쪽을 고친다.</li>
+<li>provisioner가 확장을 지원해야 한다. <code>no-provisioner</code>나 hostPath PV는 이 방법으로 늘어나지 않는다.</li>
+</ul>
+</section>
 <section class="concept" id="volumebindingmode-언제-묶고-만들지">
 <h3>volumeBindingMode: 언제 묶고 만들지</h3>
 <div class="table-wrap"><table>
@@ -245,8 +270,28 @@ kubectl describe pvc &lt;이름&gt;   <span class="c"># Events 확인</span></co
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="pvc-맞는-pv가-있는데-안-묶인다">
+<h3><span class="tag">PVC</span> 맞는 PV가 있는데 안 묶인다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 용량도 accessModes도 맞는데 PVC가 계속 Pending이거나 엉뚱한 새 PV가 생겼다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>기본 StorageClass가 있으면, 클래스를 안 적은 PVC에 기본 클래스 이름이 자동으로 들어간다. 클래스 없는 PV와는 짝이 안 맞는다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get sc
+kubectl get pv,pvc -o custom-columns=KIND:.kind,NAME:.metadata.name,CLASS:.spec.storageClassName</code></pre></div>
+<ul>
+<li>손으로 만든 PV에 붙일 PVC에는 <code>storageClassName: ""</code>를 적는다.</li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="pvc-pending인데-고장이-아니다">
+<h3><span class="tag">PVC</span> Pending인데 고장이 아니다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: PVC를 만들자마자 Pending이라 YAML을 계속 고쳤다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>클래스가 <code>WaitForFirstConsumer</code>면 쓰는 Pod가 생길 때까지 기다리는 게 정상이다. Events 문장을 먼저 읽는다 → <a href="#pvc가-pending일-때">PVC가 Pending일 때</a></p></li>
+</ul>
+</article>
 </section>
 
 <nav class="pager">

@@ -11,7 +11,7 @@
 <header class="topbar">
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">13. CRI 소켓 · CNI 플러그인</span>
-<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -29,12 +29,10 @@
 <li><a href="#명령어-모음">명령어 모음</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
 <ol>
-<li><a href="#cri-q1--kubelet이-쓰는-cri-소켓-경로"><span class="tag">CRI</span> Q1 · kubelet이 쓰는 CRI 소켓 경로</a></li>
-<li><a href="#cni-q2--cni-플러그인-바이너리-경로"><span class="tag">CNI</span> Q2 · CNI 플러그인 바이너리 경로</a></li>
-<li><a href="#cni-q3--이-호스트에-없는-cni-플러그인"><span class="tag">CNI</span> Q3 · 이 호스트에 없는 CNI 플러그인</a></li>
-<li><a href="#cni-q5--런타임이-호출하는-cni-바이너리"><span class="tag">CNI</span> Q5 · 런타임이 호출하는 CNI 바이너리</a></li>
+<li><a href="#cni-실행-파일이-있다고-그-cni를-쓰는-게-아니다"><span class="tag">CNI</span> 실행 파일이 있다고 그 CNI를 쓰는 게 아니다</a></li>
+<li><a href="#cri-런타임-소켓-경로를-어디서-찾지"><span class="tag">CRI</span> 런타임 소켓 경로를 어디서 찾지?</a></li>
 </ol>
 </li>
 </ol>
@@ -85,7 +83,7 @@
 <tr><td>내용</td><td>쓸 수 있는 플러그인 전부</td><td>실제로 쓸 플러그인과 옵션</td></tr>
 <tr><td>파일 형태</td><td>실행 파일(바이너리)</td><td>JSON (<code>.conf</code>, <code>.conflist</code>)</td></tr>
 <tr><td>여러 개일 때</td><td>여러 개 깔려 있어도 된다</td><td>이름순 첫 번째 파일 하나만 쓴다</td></tr>
-<tr><td>이런 질문의 답</td><td>"플러그인 바이너리 경로는?", "이 호스트에 없는 플러그인은?"</td><td>"런타임이 호출하는 바이너리는?"</td></tr>
+<tr><td>궁금할 때</td><td>"이 노드에 어떤 플러그인이 깔려 있지?"</td><td>"이 노드는 지금 무엇을 쓰지?"</td></tr>
 </tbody>
 </table></div>
 <p>/opt/cni/bin 예시:</p>
@@ -108,7 +106,7 @@ vlan  vrf</code></pre></div>
 <ul>
 <li>공구함에 calico 바이너리가 있어도 지시서에 <code>"type": "flannel"</code>이라고 적혀 있으면 flannel만 쓰인다. conflist에 플러그인이 여러 개면 적힌 순서대로 차례로 실행된다(위 예시는 flannel 다음 portmap).</li>
 <li>외우는 법은 리눅스 관례와 같다. <code>/etc</code>는 설정, <code>/opt</code>는 추가로 설치한 프로그램 자리다.</li>
-<li class="warn">⚠️ <code>/etc/cni/bin</code>은 기본 경로가 아니다. 객관식 보기에 섞여 나오는 함정이다.</li>
+<li class="warn">⚠️ <code>/etc/cni/bin</code>은 기본 경로가 아니다. 실행 파일과 설정의 앞부분을 섞어 외우면 이렇게 헷갈린다.</li>
 <li><code>ls -la /etc/cni/net.d</code>에 <code>.kubernetes-cni-keep</code>이 보여도 CNI 설정이 아니다. 0바이트 빈 파일이라, 이것만 있으면 net.d는 비어 있는 것과 같다.</li>
 <li>두 경로는 기본값이고 런타임 설정에서 바꿀 수 있다. containerd는 <code>/etc/containerd/config.toml</code>의 CNI 항목(<code>bin_dir</code>, <code>conf_dir</code>)을 본다.</li>
 <li>이 파일들은 CNI 에이전트(예: Flannel DaemonSet)가 뜰 때 init 컨테이너(<code>install-cni-plugin</code>, <code>install-cni</code>)가 노드에 써 넣는다 → <a href="14-pod-network.html#cni-에이전트는-daemonset으로-노드마다-뜬다">14</a></li>
@@ -143,7 +141,7 @@ vlan  vrf</code></pre></div>
 </section>
 <section class="concept" id="고장-났을-때-보이는-것">
 <h3>고장 났을 때 보이는 것</h3>
-<p>랩에서 직접 본 에러는 아니고 흔한 패턴이다. 문구는 버전에 따라 조금 다르다.</p>
+<p>흔한 패턴만 모았다. 문구는 버전에 따라 조금 다르다.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>상황</th><th>보이는 것</th><th>확인할 곳</th></tr></thead>
 <tbody>
@@ -152,7 +150,7 @@ vlan  vrf</code></pre></div>
 <tr><td>CRI 소켓 경로가 틀림</td><td>kubelet이 런타임에 연결하지 못함. <code>dial unix ...sock: connect: no such file or directory</code> 형태</td><td>config.yaml의 <code>containerRuntimeEndpoint</code>, kubeadm-flags.env, <code>systemctl status containerd</code></td></tr>
 </tbody>
 </table></div>
-<p>net.d가 비어서 노드가 NotReady가 되고 새 파드가 Pending이 된 실습 → <a href="18-pod-pending.html">18</a></p>
+<p>net.d가 비어서 노드가 NotReady가 되고 새 파드가 Pending이 되는 과정 → <a href="18-pod-pending.html">18</a></p>
 </section>
 <section class="concept" id="명령어-모음">
 <h3>명령어 모음</h3>
@@ -170,69 +168,25 @@ grep -n -E 'bin_dir|conf_dir' /etc/containerd/config.toml</code></pre></div>
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>5문제짜리 객관식 랩이다. 4번 문제는 기록하지 못했다.</p>
-<article class="lab" id="cri-q1--kubelet이-쓰는-cri-소켓-경로">
-<h3><span class="tag">CRI</span> Q1 · kubelet이 쓰는 CRI 소켓 경로</h3>
-<p class="lab-meta">CKA 연습 랩 · Question 1 of 5 · 2026-12-14</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="cni-실행-파일이-있다고-그-cni를-쓰는-게-아니다">
+<h3><span class="tag">CNI</span> 실행 파일이 있다고 그 CNI를 쓰는 게 아니다</h3>
 <ul>
-<li class="situation"><p><strong>문제</strong></p>
-<blockquote>
-<p>Inspect the kubelet's configuration file and identify the container runtime endpoint, the CRI (Container Runtime Interface) socket path, that the kubelet uses.</p>
-</blockquote>
-<p>보기: <code>unix:///var/run/runtime.sock</code> / <code>NONE</code> / <code>unix:///var/run/containerd/containerd.sock</code> / <code>unix:///var/run/cri-dockerd.sock</code></p></li>
-<li class="answer"><p><strong>답</strong>: <code>unix:///var/run/containerd/containerd.sock</code>일 가능성이 높다. 이 랩의 설정 파일을 직접 보고 확인한 값은 아니다.</p>
-<div class="code" data-lang="bash"><pre><code>grep -i runtime /var/lib/kubelet/config.yaml     <span class="c"># containerRuntimeEndpoint</span>
-cat /var/lib/kubelet/kubeadm-flags.env           <span class="c"># --container-runtime-endpoint</span></code></pre></div></li>
-<li class="why"><p><strong>해설</strong>: <code>runtime.sock</code>은 표준 이름이 아니다. <code>NONE</code>은 정상 클러스터라면 답이 될 수 없다. kubelet은 런타임 없이 파드를 띄우지 못한다. <code>cri-dockerd.sock</code>은 Docker Engine을 쓸 때의 소켓이다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#cri-소켓은-kubelet과-런타임-사이의-통로">CRI 소켓</a> · <a href="17-kubelet.html#configyaml은-동작-kubeletconf는-접속">17. 두 설정 파일</a></p></li>
-</ul>
-</article>
-<article class="lab" id="cni-q2--cni-플러그인-바이너리-경로">
-<h3><span class="tag">CNI</span> Q2 · CNI 플러그인 바이너리 경로</h3>
-<p class="lab-meta">CKA 연습 랩 · Question 2 of 5 · 2026-12-14</p>
-<ul>
-<li class="situation"><p><strong>문제</strong></p>
-<blockquote>
-<p>What is the path configured with all binaries of CNI supported plugins?</p>
-</blockquote>
-<p>보기: <code>/etc/cni/net.d</code> / <code>/etc/cni/bin</code> / <code>/opt/cni/bin</code> / <code>/var/lib/kubenet</code></p></li>
-<li class="answer"><p><strong>답</strong>: <code>/opt/cni/bin</code>. CNI 플러그인 바이너리의 기본 경로다.</p>
-<div class="code" data-lang="bash"><pre><code>ls /opt/cni/bin
-grep -n bin_dir /etc/containerd/config.toml      <span class="c"># 런타임이 실제로 보는 경로</span></code></pre></div></li>
-<li class="why"><p><strong>해설</strong>: <code>/etc/cni/net.d</code>는 설정 파일 경로라서 가장 헷갈리는 함정이다. <code>/etc/cni/bin</code>은 두 경로를 섞은 이름이고, <code>/var/lib/kubenet</code>은 v1.24에서 제거된 예전 kubenet 방식과 관련된 경로다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#optcnibin은-실행-파일-etccninetd는-설정">CNI 두 경로</a></p></li>
-</ul>
-</article>
-<article class="lab" id="cni-q3--이-호스트에-없는-cni-플러그인">
-<h3><span class="tag">CNI</span> Q3 · 이 호스트에 없는 CNI 플러그인</h3>
-<p class="lab-meta">CKA 연습 랩 · Question 3 of 5 · 2026-12-14</p>
-<ul>
-<li class="situation"><p><strong>문제</strong></p>
-<blockquote>
-<p>Identify which of the below plugins is not available in the list of available CNI plugins on this host?</p>
-</blockquote>
-<p>보기: <code>dhcp</code> / <code>cisco</code> / <code>bridge</code> / <code>vlan</code></p></li>
-<li class="answer"><p><strong>답</strong>: <code>cisco</code>. 나머지 셋은 기본 플러그인 묶음에 들어 있는 이름이다.</p>
-<div class="code" data-lang="bash"><pre><code>ls /opt/cni/bin</code></pre></div></li>
-<li class="why"><p><strong>해설</strong>: <code>dhcp</code>는 IPAM, <code>bridge</code>와 <code>vlan</code>은 Main 플러그인이다. "this host"를 묻는 문제라 목록을 직접 보고 없는 이름을 고른다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#기본-cni-플러그인은-역할별로-세-종류">플러그인 종류</a></p></li>
-</ul>
-</article>
-<article class="lab" id="cni-q5--런타임이-호출하는-cni-바이너리">
-<h3><span class="tag">CNI</span> Q5 · 런타임이 호출하는 CNI 바이너리</h3>
-<p class="lab-meta">CKA 연습 랩 · Question 5 of 5 · 2026-12-14</p>
-<ul>
-<li class="situation"><p><strong>문제</strong></p>
-<blockquote>
-<p>What binary executable file will be invoked by the container runtime after a container and its associated namespace are created?</p>
-</blockquote>
-<p>보기: <code>weave</code> / <code>calico</code> / <code>flannel</code> / <code>bridge</code> / <code>weave-net</code></p></li>
-<li class="answer"><p><strong>답</strong>: 랩의 <code>/etc/cni/net.d</code> 설정에 적힌 <code>"type"</code>이 답이다. 이런 랩에서는 <code>flannel</code>인 경우가 흔하지만, 이 랩에서 직접 확인한 값은 아니다.</p>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>/opt/cni/bin</code>에 여러 이름이 보여서 어느 것을 쓰는 노드인지 헷갈렸다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p><code>/opt/cni/bin</code>은 깔려 있는 것 전부다. 실제로 쓰는 것은 <code>/etc/cni/net.d</code>에서 이름순으로 첫 번째인 설정 파일의 <code>type</code>에 적혀 있다.</p>
 <div class="code" data-lang="bash"><pre><code>ls /etc/cni/net.d
-cat /etc/cni/net.d/*.conflist      <span class="c"># "type": "..." 확인 (.conf일 수도 있음)</span></code></pre></div></li>
-<li class="why"><p><strong>해설</strong>: 런타임은 네임스페이스를 만든 뒤 net.d 설정을 읽고, type에 적힌 바이너리를 <code>/opt/cni/bin</code>에서 찾아 ADD로 실행한다. <code>weave</code>와 <code>weave-net</code>을 나란히 둔 건 혼동을 노린 것이다(Weave Net 바이너리 이름은 <code>weave-net</code>). flannel이 내부적으로 bridge에 일을 넘기더라도, 런타임이 직접 호출하는 건 type에 적힌 바이너리다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#파드가-네트워크를-얻기까지">전체 흐름</a> · <a href="#optcnibin은-실행-파일-etccninetd는-설정">CNI 두 경로</a></p></li>
+grep -h '"type"' "$(ls /etc/cni/net.d/*.conf* | head -1)"   <span class="c"># 위에서부터 차례로 실행된다</span></code></pre></div></li>
+</ul>
+</article>
+<article class="lab" id="cri-런타임-소켓-경로를-어디서-찾지">
+<h3><span class="tag">CRI</span> 런타임 소켓 경로를 어디서 찾지?</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 플래그로만 찾다가 <code>ps</code> 출력에 안 나와서 막혔다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>요즘 kubeadm은 플래그가 아니라 kubelet 설정 파일에 적는다. 두 곳을 다 본다.</p>
+<div class="code" data-lang="bash"><pre><code>grep -i containerRuntimeEndpoint /var/lib/kubelet/config.yaml
+grep -o 'container-runtime-endpoint=[^ "]*' /var/lib/kubelet/kubeadm-flags.env</code></pre></div></li>
 </ul>
 </article>
 </section>

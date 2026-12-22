@@ -11,7 +11,7 @@
 <header class="topbar">
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">14. 파드 네트워크 · CIDR</span>
-<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -27,9 +27,10 @@
 <li><a href="#cidr은-ip-범위를-한-줄로-쓰는-표기법">CIDR은 IP 범위를 한 줄로 쓰는 표기법</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
 <ol>
-<li><a href="#cidr-이-클러스터의-파드-ip-범위"><span class="tag">CIDR</span> 이 클러스터의 파드 IP 범위</a></li>
+<li><a href="#네트워크-ip는-컨테이너가-아니라-pod에-붙는다"><span class="tag">네트워크</span> IP는 컨테이너가 아니라 Pod에 붙는다</a></li>
+<li><a href="#cidr-노드의-podcidr과-클러스터-cidr은-크기가-다르다"><span class="tag">CIDR</span> 노드의 podCIDR과 클러스터 CIDR은 크기가 다르다</a></li>
 </ol>
 </li>
 </ol>
@@ -114,31 +115,31 @@
 </section>
 <section class="concept" id="cidr은-ip-범위를-한-줄로-쓰는-표기법">
 <h3>CIDR은 IP 범위를 한 줄로 쓰는 표기법</h3>
-<p><code>172.17.0.0/16</code>의 <code>/16</code>은 앞 16비트(앞 두 칸)가 고정이라는 뜻이다. <code>/24</code>는 앞 세 칸이 고정이다. 숫자가 작을수록 범위가 넓다. AWS에서 VPC나 서브넷을 만들 때 넣는 값과 같은 표기다.</p>
+<p><code>10.60.0.0/16</code>의 <code>/16</code>은 앞 16비트(앞 두 칸)가 고정이라는 뜻이다. <code>/24</code>는 앞 세 칸이 고정이다. 숫자가 작을수록 범위가 넓다. AWS에서 VPC나 서브넷을 만들 때 넣는 값과 같은 표기다.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>CIDR</th><th>범위</th><th>주소 수</th></tr></thead>
 <tbody>
-<tr><td><code>172.17.0.0/16</code></td><td>172.17.0.0 ~ 172.17.255.255</td><td>65,536</td></tr>
+<tr><td><code>10.60.0.0/16</code></td><td>10.60.0.0 ~ 10.60.255.255</td><td>65,536</td></tr>
 <tr><td><code>192.168.50.0/24</code></td><td>192.168.50.0 ~ 192.168.50.255</td><td>256</td></tr>
 <tr><td><code>10.96.0.0/12</code></td><td>10.96.0.0 ~ 10.111.255.255</td><td>약 100만</td></tr>
 </tbody>
 </table></div>
 <h4 id="클러스터-안의-세-범위는-겹치면-안-된다">클러스터 안의 세 범위는 겹치면 안 된다</h4>
 <div class="table-wrap"><table>
-<thead><tr><th>범위</th><th>누가 쓰나</th><th>정하는 곳 · 확인할 곳</th><th>실습 예</th></tr></thead>
+<thead><tr><th>범위</th><th>누가 쓰나</th><th>정하는 곳 · 확인할 곳</th><th>예</th></tr></thead>
 <tbody>
-<tr><td>노드 네트워크</td><td>서버(VM) 자체</td><td>서버의 네트워크. <code>kubectl get nodes -o wide</code></td><td>10.244.96.30</td></tr>
-<tr><td>파드 CIDR</td><td>파드</td><td>kube-controller-manager의 <code>--cluster-cidr</code>, CNI 설정(Calico IPPool). 실제 배정은 CNI가 한다</td><td>172.17.x.x</td></tr>
-<tr><td>서비스 CIDR</td><td>Service(ClusterIP)</td><td>kube-apiserver의 <code>--service-cluster-ip-range</code> (kubeadm 기본 10.96.0.0/12)</td><td>172.20.0.1</td></tr>
+<tr><td>노드 네트워크</td><td>서버(VM) 자체</td><td>서버의 네트워크. <code>kubectl get nodes -o wide</code></td><td>192.168.56.11</td></tr>
+<tr><td>파드 CIDR</td><td>파드</td><td>kube-controller-manager의 <code>--cluster-cidr</code>, CNI 설정(Calico IPPool). 실제 배정은 CNI가 한다</td><td>10.60.x.x</td></tr>
+<tr><td>서비스 CIDR</td><td>Service(ClusterIP)</td><td>kube-apiserver의 <code>--service-cluster-ip-range</code> (kubeadm 기본 10.96.0.0/12)</td><td>10.96.0.1</td></tr>
 </tbody>
 </table></div>
-<p>실습 예는 <a href="18-pod-pending.html">18의 Pod Pending 실습</a> 환경에서 본 값이다.</p>
+<p>오른쪽 값은 설명하려고 정한 예다. 내 클러스터의 값은 아래 명령으로 확인한다.</p>
 <h4 id="노드별로-나누는-방식은-cni마다-다르다">노드별로 나누는 방식은 CNI마다 다르다</h4>
 <ul>
 <li>kube-controller-manager는 파드 CIDR을 노드마다 작게 나눠 <code>node.spec.podCIDR</code>에 적는다(기본 /24). flannel처럼 host-local IPAM을 쓰는 CNI는 이 값을 그대로 쓴다.</li>
 <li>Calico IPAM은 <code>podCIDR</code>을 쓰지 않고, IPPool을 기본 /26(64개) 블록으로 쪼개 노드에 배정한다.</li>
 </ul>
-<p>CNI를 설치할 때 IP 범위(CNI 설정의 대역)를 클러스터의 파드 CIDR(<code>--cluster-cidr</code>)에 맞추는 게 원칙이다. Calico 랩에서 cidr을 172.17.0.0/16으로 반드시 맞추라고 한 이유고, Flannel도 기본 대역(10.244.0.0/16)과 다르면 매니페스트를 고쳐서 설치한다(<a href="15-cni-networkpolicy.html#flannel-설치">15. Flannel 설치</a>). NetworkPolicy의 <code>ipBlock</code>에서도 CIDR로 범위를 지정한다.</p>
+<p>CNI를 설치할 때 IP 범위(CNI 설정의 대역)를 클러스터의 파드 CIDR(<code>--cluster-cidr</code>)에 맞추는 게 원칙이다. Calico는 Installation의 <code>cidr</code>을 고쳐서 맞추고, Flannel도 기본 대역(10.244.0.0/16)과 다르면 매니페스트를 고쳐서 설치한다(<a href="15-cni-networkpolicy.html#flannel-설치">15. Flannel 설치</a>). NetworkPolicy의 <code>ipBlock</code>에서도 CIDR로 범위를 지정한다.</p>
 <div class="code" data-lang="bash"><pre><code>grep cluster-cidr /etc/kubernetes/manifests/kube-controller-manager.yaml
 kubectl get installation default -o jsonpath='{.spec.calicoNetwork.ipPools[*].cidr}'; echo
 kubectl get pods -A -o wide          <span class="c"># 실제로 받은 파드 IP</span>
@@ -150,22 +151,31 @@ grep service-cluster-ip-range /etc/kubernetes/manifests/kube-apiserver.yaml</cod
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<article class="lab" id="cidr-이-클러스터의-파드-ip-범위">
-<h3><span class="tag">CIDR</span> 이 클러스터의 파드 IP 범위</h3>
-<p class="lab-meta">CKA 연습 랩 · 문제 번호 미기록 · 2026-12-14</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="네트워크-ip는-컨테이너가-아니라-pod에-붙는다">
+<h3><span class="tag">네트워크</span> IP는 컨테이너가 아니라 Pod에 붙는다</h3>
 <ul>
-<li class="situation"><p><strong>문제</strong></p>
-<blockquote>
-<p>What is the range of IP addresses configured for PODs on this cluster?</p>
-</blockquote>
-<p>보기: <code>10.0.0.0/12</code> / <code>172.18.0.0/24</code> / <code>192.168.50.0/24</code> / <code>172.17.0.0/16</code></p></li>
-<li class="answer"><p><strong>답</strong>: 랩에서 확인한 값은 기록하지 못했다. Calico 랩과 같은 클러스터였다면 설치 때 넣은 <code>172.17.0.0/16</code>일 가능성이 높다.</p>
-<div class="code" data-lang="bash"><pre><code>grep cluster-cidr /etc/kubernetes/manifests/kube-controller-manager.yaml
-kubectl get installation default -o jsonpath='{.spec.calicoNetwork.ipPools[*].cidr}'; echo
-kubectl get pods -A -o wide</code></pre></div></li>
-<li class="why"><p><strong>해설</strong>: 파드 범위와 서비스 범위를 헷갈리지 않는다. /12로 끝나는 보기는 서비스 대역(kubeadm 기본 10.96.0.0/12)과 헷갈리게 하려는 함정일 수 있다. 서비스 범위는 kube-apiserver의 <code>--service-cluster-ip-range</code>에 있다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#cidr은-ip-범위를-한-줄로-쓰는-표기법">CIDR</a> · <a href="#클러스터-안의-세-범위는-겹치면-안-된다">세 범위</a></p></li>
+<li class="situation"><p><strong>몰랐던 것</strong>: 컨테이너가 두 개면 IP도 두 개인 줄 알고 서로의 IP를 찾으려고 했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>Pod 하나에 IP 하나다. 같은 Pod의 컨테이너는 <code>localhost</code>로 부른다. 그래서 같은 포트를 둘이 동시에 열 수 없다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get pod report -o jsonpath='{.status.podIP}'; echo
+kubectl exec report -c sidecar -- wget -qO- http://localhost:8080   <span class="c"># 옆 컨테이너</span></code></pre></div></li>
+</ul>
+</article>
+<article class="lab" id="cidr-노드의-podcidr과-클러스터-cidr은-크기가-다르다">
+<h3><span class="tag">CIDR</span> 노드의 podCIDR과 클러스터 CIDR은 크기가 다르다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: CNI 설정에 <code>node.spec.podCIDR</code> 값을 넣으면 되는 줄 알았다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p><code>podCIDR</code>은 노드 한 대에 떼어 준 조각이다. CNI에는 전체 범위인 <code>--cluster-cidr</code>를 넣는다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>볼 값</th><th>예</th><th>쓰임</th></tr></thead>
+<tbody>
+<tr><td><code>--cluster-cidr</code></td><td><code>10.60.0.0/16</code></td><td>CNI 설정에 넣는 값</td></tr>
+<tr><td>노드 A의 <code>podCIDR</code></td><td><code>10.60.0.0/24</code></td><td>노드 A의 Pod가 받을 범위</td></tr>
+<tr><td>노드 B의 <code>podCIDR</code></td><td><code>10.60.1.0/24</code></td><td>노드 B의 Pod가 받을 범위</td></tr>
+</tbody>
+</table></div></li>
 </ul>
 </article>
 </section>

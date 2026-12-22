@@ -26,7 +26,6 @@
 <li><a href="#안-될-때-점검-순서">안 될 때 점검 순서</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a></li>
 </ol>
 </details>
 </nav>
@@ -35,7 +34,7 @@
 <p class="eyebrow">NOTE 28</p>
 <h1>kubectl top · metrics-server</h1>
 <p class="tldr"><span class="label">외울 한 줄</span><code>kubectl top</code>은 metrics-server가 있어야 나온다. <code>Metrics API not available</code>이면 metrics-server부터.<br>제일 많이 쓰는 Pod 찾기: <code>kubectl top pod -A --sort-by=cpu</code>.</p>
-<p>"CPU를 가장 많이 쓰는 Pod 이름을 파일에 적어라" 같은 문제에 쓰는 명령과, 명령이 안 될 때 고치는 법이다. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령을 실제 클러스터에서 돌려 보지는 않았다.</p>
+<p>어느 Pod가 자원을 많이 쓰는지 찾는 명령과, 명령이 안 될 때 고치는 법이다. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령을 실제 클러스터에서 돌려 보지는 않았다.</p>
 </header>
 
 <section class="part concepts" id="concepts">
@@ -49,8 +48,8 @@ kubectl top pod -n web -l app=api --sort-by=cpu  <span class="c"># 라벨로 좁
 kubectl top pod api-0 --containers               <span class="c"># 컨테이너별</span>
 
 <span class="c"># 1등 Pod 이름만 파일로</span>
-kubectl top pod -n web --sort-by=cpu --no-headers | head -1 | awk '{print $1}' &gt; /opt/top.txt
-cat /opt/top.txt</code></pre></div>
+kubectl top pod -n web --sort-by=cpu --no-headers | head -1 | awk '{print $1}' &gt; top-cpu.txt
+cat top-cpu.txt</code></pre></div>
 <ul>
 <li>정렬은 큰 값이 위로 온다.</li>
 <li class="warn">⚠️ <code>-A</code>를 붙이면 첫 열이 네임스페이스라서 Pod 이름은 <code>awk '{print $2}'</code>다.</li>
@@ -72,7 +71,7 @@ cat /opt/top.txt</code></pre></div>
 <div class="code" data-lang="bash"><pre><code>kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
 kubectl -n kube-system get deploy metrics-server
 kubectl -n kube-system logs deploy/metrics-server     <span class="c"># READY가 0/1이면</span></code></pre></div>
-<p>로그에 <code>x509</code> 인증서 에러가 나오면 kubelet의 서버 인증서가 클러스터 CA로 서명되지 않은 것이다. kubeadm 기본 상태가 그렇다. 실습 환경에서는 검증을 끄는 플래그를 넣는다.</p>
+<p>로그에 <code>x509</code> 인증서 에러가 나오면 kubelet의 서버 인증서가 클러스터 CA로 서명되지 않은 것이다. kubeadm 기본 상태가 그렇다. 연습용 클러스터에서는 검증을 끄는 플래그를 넣는다.</p>
 <div class="code" data-lang="bash"><pre><code>kubectl -n kube-system edit deploy metrics-server
 <span class="c">#   containers[0].args 아래에 한 줄 추가</span>
 <span class="c">#   - --kubelet-insecure-tls</span>
@@ -95,10 +94,6 @@ kubectl top node</code></pre></div>
 </section>
 </section>
 
-<section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
-</section>
 
 <nav class="pager">
 <a class="prev" href="27-hpa.html"><span>← 이전</span>27. requests · limits와 HPA</a>

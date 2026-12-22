@@ -26,9 +26,8 @@
 <li><a href="#자주-한-실수">자주 한 실수</a></li>
 <li><a href="#습관">습관</a></li>
 <li><a href="#yaml--출력--리눅스-문법">YAML · 출력 · 리눅스 문법</a></li>
-<li><a href="#문제를-읽자마자-확인할-것">문제를 읽자마자 확인할 것</a></li>
+<li><a href="#시작하기-전에-확인할-것">시작하기 전에 확인할 것</a></li>
 <li><a href="#출처">출처</a></li>
-<li><a href="#확인-수준">확인 수준</a></li>
 </ol>
 </li>
 </ol>
@@ -48,7 +47,7 @@
 <h3>시험 환경</h3>
 <p><a href="https://docs.linuxfoundation.org/tc-docs/certification/tips-cka-and-ckad" target="_blank" rel="noopener">Linux Foundation의 CKA·CKAD 안내</a>를 2026-12-21에 확인한 내용이다. 버전은 바뀌니 시험 직전에 다시 본다.</p>
 <ul>
-<li>쿠버네티스 버전은 <strong>v1.37</strong>이다.</li>
+<li>쿠버네티스 버전은 <strong>v1.37</strong>이다. 다만 v1.38이 2026-12-16에 나왔고, 안내에는 새 버전이 나온 뒤 약 4~8주 안에 시험 버전을 맞춘다고 돼 있다. 날짜로 계산하면 2027년 1월 중순에서 2월 중순이다. 그 뒤에 본다면 v1.38일 수 있으니 시험 직전에 다시 확인한다.</li>
 <li>문제마다 안내 상자에 적힌 호스트로 <code>ssh</code>해서 풀고, 끝나면 <code>exit</code>로 기본 호스트(<code>base</code>)에 돌아온다.</li>
 <li class="warn">⚠️ ssh한 곳에서 또 ssh하는 것(nested ssh)은 지원하지 않는다. 다른 노드로 가려면 먼저 <code>base</code>로 나온다.</li>
 <li>권한이 필요하면 <code>sudo -i</code>를 쓴다.</li>
@@ -64,7 +63,7 @@
 <li>kubernetes.io/docs, kubernetes.io/blog, helm.sh/docs</li>
 <li>CKA는 Gateway API 문서(gateway-api.sigs.k8s.io)도 허용</li>
 <li>문제별 Quick Reference 박스의 링크. 허용 목록 밖의 도구가 필요하면 여기에 링크가 나온다.</li>
-<li class="warn">⚠️ Calico 문서는 목록에 없다. Calico 설치 순서는 외워 둔다 → <a href="15-cni-networkpolicy.html#시험-메모-문서-없이도-순서를-떠올릴-수-있어야-한다">15</a></li>
+<li class="warn">⚠️ Calico 문서는 목록에 없다. Calico 설치 순서는 외워 둔다 → <a href="15-cni-networkpolicy.html#문서-없이-떠올릴-설치-순서">15</a></li>
 <li>kubernetes.io 안의 검색은 되지만, 검색 결과의 외부 사이트는 열면 안 된다.</li>
 <li>시험 VM 안의 브라우저로만 본다. 시험 직전에 위 페이지에서 최신 목록을 다시 확인한다.</li>
 </ul>
@@ -117,19 +116,19 @@
 <thead><tr><th>실수</th><th>바르게</th><th>노트</th></tr></thead>
 <tbody>
 <tr><td>네임스페이스 리소스에 <code>-n</code> 빠뜨림 (Pod, Role, Release 등)</td><td><code>-n &lt;네임스페이스&gt;</code></td><td><a href="08-rbac.html#role-읽는-법">08</a> · <a href="09-helm.html#명령">09</a></td></tr>
-<tr><td><code>describe po mysql triton</code></td><td><code>describe po mysql -n triton</code></td><td></td></tr>
+<tr><td><code>describe po web shop</code></td><td><code>describe po web -n shop</code></td><td></td></tr>
 <tr><td><code>describe &lt;이름&gt;</code> (종류 없이)</td><td><code>describe po &lt;이름&gt;</code></td><td></td></tr>
 <tr><td><code>get po all -A</code></td><td><code>get all -A</code></td><td></td></tr>
-<tr><td><code>logs po mysql</code></td><td><code>logs mysql -n triton</code></td><td></td></tr>
+<tr><td><code>logs po web</code></td><td><code>logs web -n shop</code></td><td></td></tr>
 <tr><td>Pending Pod의 logs 보기</td><td><code>describe po</code> → <code>describe node</code></td><td><a href="18-pod-pending.html#pod-상태별로-볼-곳">18</a></td></tr>
 <tr><td>컨테이너가 2개인 Pod를 <code>-c</code> 없이 logs</td><td><code>kubectl logs &lt;파드&gt; -c &lt;컨테이너&gt;</code></td><td><a href="12-sidecar.html#로그가-kubectl-logs까지-가는-길">12</a></td></tr>
-<tr><td>Release 이름 오타 (amaze-sulf)</td><td>문제 화면에서 복사해 붙여넣기</td><td></td></tr>
+<tr><td>Release 이름 오타</td><td><code>helm list -A</code> 출력에서 복사해 붙여넣기</td><td></td></tr>
 <tr><td><code>--version</code>에 앱 버전</td><td>Chart 버전</td><td><a href="09-helm.html#upgrade와-rollback-주의">09</a></td></tr>
 <tr><td><code>&gt;</code>로 <code>.bashrc</code> 덮어쓰기</td><td><code>&gt;&gt;</code></td><td><a href="07-kubeconfig.html#기본-kubeconfig로-지정하기">07</a></td></tr>
 <tr><td>export 없이 변수 설정</td><td><code>export</code> 후 <code>source ~/.bashrc</code></td><td><a href="07-kubeconfig.html#기본-kubeconfig로-지정하기">07</a></td></tr>
 <tr><td>config 명령에 <code>--kubeconfig</code> 빠뜨림</td><td>대상 파일을 명시</td><td><a href="07-kubeconfig.html#명령">07</a></td></tr>
 <tr><td>문서 예시를 그대로 apply (name 등)</td><td>값 바꾸기</td><td><a href="06-csr.html#생성">06</a></td></tr>
-<tr><td>문서의 자리 표시(<code>file-path.crt</code>, <code>1.37.x</code>) 그대로</td><td>실제 값 넣기</td><td><a href="04-pki.html#인증서-열어-보기">04</a> · <a href="02-upgrade.html#controlplane-명령">02</a></td></tr>
+<tr><td>문서의 자리 표시(<code>1.37.x</code> 등) 그대로</td><td>실제 값 넣기</td><td><a href="04-pki.html#인증서-열어-보기">04</a> · <a href="02-upgrade.html#controlplane-명령">02</a></td></tr>
 <tr><td>base64 줄바꿈</td><td><code>base64 -w 0</code></td><td><a href="06-csr.html#생성">06</a></td></tr>
 <tr><td>백업을 manifests 폴더에</td><td><code>/tmp</code>에</td><td><a href="01-architecture.html#static-pod">01</a></td></tr>
 <tr><td>drain 후 uncordon 빠뜨림</td><td>마지막에 uncordon</td><td><a href="02-upgrade.html#업그레이드-다섯-단계">02</a></td></tr>
@@ -140,16 +139,16 @@
 <tr><td>CNI를 바꾸고 파드를 그대로 둠</td><td><code>rollout restart</code>로 다시 만들기</td><td><a href="15-cni-networkpolicy.html#cni를-바꾸면-기존-파드는-다시-만들어야-한다">15</a></td></tr>
 <tr><td>오래된 로그 줄을 지금 원인으로 봄</td><td><code>--since</code>로 자르고 PID 확인</td><td><a href="17-kubelet.html#과거-로그를-지금-원인으로-착각하지-않는다">17</a></td></tr>
 <tr><td><code>start</code> 직후 running만 보고 끝냄</td><td>1~2분 뒤 다시 확인, <code>kubectl get nodes</code></td><td><a href="17-kubelet.html#systemctl-status는-결과-journalctl은-원인">17</a></td></tr>
-<tr><td>네임스페이스 이름 오타 (<code>app-sapce</code>)</td><td>문제 화면에서 복사. 오타는 에러 없이 "No resources found"만 나온다</td><td><a href="22-service-ingress.html#ingress에서-자주-막혔던-것">22</a></td></tr>
+<tr><td>네임스페이스 이름 오타</td><td><code>kubectl get ns</code>에서 복사. 오타는 에러 없이 "No resources found"만 나온다</td><td><a href="22-service-ingress.html#ingress에서-자주-막혔던-것">22</a></td></tr>
 <tr><td>Pod만 고치고 끝냄 (Deployment 소속)</td><td><code>Controlled By</code>·<code>ownerReferences</code>를 먼저 보고 Deployment를 고침</td><td><a href="24-two-tier-app.html#env를-고칠-때-deployment-소속인지부터">24</a></td></tr>
 <tr><td><code>kubectl get all</code>로 Ingress를 찾음</td><td><code>kubectl get ingress -A</code></td><td><a href="22-service-ingress.html#ingress에서-자주-막혔던-것">22</a></td></tr>
 <tr><td>Service의 selector와 Pod 라벨이 한 글자 다름</td><td><code>kubectl get ep</code>가 <code>&lt;none&gt;</code>인지 확인</td><td><a href="22-service-ingress.html#라벨과-selector">22</a></td></tr>
 <tr><td>다른 네임스페이스 Gateway에 붙이면서 <code>parentRefs.namespace</code>를 뺌</td><td><code>parentRefs</code>에 namespace, Gateway에 <code>allowedRoutes</code></td><td><a href="23-gateway-api.html#예시-다른-네임스페이스-gateway에-route-붙이기">23</a></td></tr>
 <tr><td>PVC Pending을 에러로 착각</td><td><code>describe pvc</code>의 Events. WaitForFirstConsumer면 Pod를 만들기 전엔 정상</td><td><a href="21-storage.html#pvc가-pending일-때">21</a></td></tr>
-<tr><td>필드 이름 오타 <code>volumesMount</code>, <code>mountPath</code> 끝 오타</td><td><code>volumeMounts</code>. 컨테이너 이름도 지문과 대조</td><td><a href="#yaml--출력--리눅스-문법">아래</a></td></tr>
+<tr><td>필드 이름 오타 <code>volumesMount</code>, <code>mountPath</code> 끝 오타</td><td><code>volumeMounts</code>. 컨테이너 이름도 다시 대조</td><td><a href="#yaml--출력--리눅스-문법">아래</a></td></tr>
 <tr><td>probe 포트를 <code>containerPort</code>나 짐작한 값으로</td><td><code>describe</code> Events와 <code>exec</code>로 실제 listen 포트 확인</td><td><a href="26-pod-config.html#포트는-앱이-정하고-yaml은-맞춰-준다">26</a></td></tr>
 <tr><td>Job 옵션(backoffLimit 등)을 Pod 레벨에</td><td><code>jobTemplate.spec</code> 바로 아래</td><td><a href="26-pod-config.html#job과-cronjob-필드는-jobtemplatespec-바로-아래">26</a></td></tr>
-<tr><td>Ingress host에 NodePort(<code>:30093</code>)를 붙임</td><td>host에는 도메인만</td><td><a href="22-service-ingress.html#ingress-host에는-도메인만-쓴다">22</a></td></tr>
+<tr><td>Ingress host에 NodePort(<code>:31080</code> 등)를 붙임</td><td>host에는 도메인만</td><td><a href="22-service-ingress.html#ingress-host에는-도메인만-쓴다">22</a></td></tr>
 </tbody>
 </table></div>
 </section>
@@ -173,12 +172,12 @@
 <li><code>--sort-by</code>는 용량(<code>1Gi</code>, <code>500Mi</code>)을 숫자로 비교한다. kubectl 소스(<code>sorter.go</code>)가 값이 Quantity로 읽히면 크기로 비교하고, 아니면 문자열로 비교한다(2026-12-20 master 기준 확인).</li>
 <li>파일 내용으로 찾으면 <code>grep -rl '찾을말' /경로</code>(<code>-l</code>은 파일 이름만), 이름으로 찾으면 <code>find /경로 -name '*.yaml'</code>.</li>
 <li>apt는 Advanced Package Tool의 약자다. 쿠버네티스 저장소 주소(<code>/etc/apt/sources.list.d/kubernetes.list</code>)에 마이너 버전이 들어 있어서 업그레이드 때 먼저 바꾼다 → <a href="02-upgrade.html#막힐-때">02</a></li>
-<li><code>/opt</code> 아래 <code>cni</code>(<code>/opt/cni/bin</code>)와 <code>containerd</code>는 표준 위치다 → <a href="13-cri-cni.html">13</a>. <code>/opt/kubeadm-config.yaml</code>은 실행 파일이 아니라 설정 파일이다. 문제에서 어떤 용도였는지는 확인하지 못했다(추정: <code>kubeadm init --config</code>나 업그레이드에 쓰는 설정).</li>
+<li><code>/opt</code> 아래 <code>cni</code>(<code>/opt/cni/bin</code>)와 <code>containerd</code>는 표준 위치다 → <a href="13-cri-cni.html">13</a></li>
 </ul>
 </section>
-<section class="concept" id="문제를-읽자마자-확인할-것">
-<h3>문제를 읽자마자 확인할 것</h3>
-<p>정리본 2에 모은 실습에서 막힌 지점은 대부분 <strong>네임스페이스, 소속(ownerReferences), 이름·포트 대조</strong>에서 나왔다. 문제를 읽자마자 아래를 확인한다.</p>
+<section class="concept" id="시작하기-전에-확인할-것">
+<h3>시작하기 전에 확인할 것</h3>
+<p>막힌 지점을 모아 보니 대부분 <strong>네임스페이스, 소속(ownerReferences), 이름·포트 대조</strong>였다. 시작하기 전에 아래를 확인한다.</p>
 <ul>
 <li>문제의 네임스페이스를 확인하고 모든 명령에 <code>-n</code>을 붙인다. 오타는 "No resources found"만 뜨고 에러가 없다.</li>
 <li>Pod를 고치기 전에 Deployment 소속인지 확인한다(<code>Controlled By</code>, <code>ownerReferences</code>) → <a href="24-two-tier-app.html#env를-고칠-때-deployment-소속인지부터">24</a></li>
@@ -199,28 +198,12 @@
 <li><a href="https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/" target="_blank" rel="noopener">Operating etcd clusters for Kubernetes</a></li>
 <li><a href="https://helm.sh/docs/intro/install/" target="_blank" rel="noopener">Installing Helm</a></li>
 <li><a href="https://github.com/flannel-io/flannel" target="_blank" rel="noopener">flannel-io/flannel (GitHub)</a></li>
-<li><a href="https://dev.to/thecybersidekick/install-calico-and-prove-networkpolicy-enforcement-cka-services-networking-28k6" target="_blank" rel="noopener">Install Calico and prove NetworkPolicy enforcement (DEV Community, 수험 후기)</a></li>
-<li><a href="https://dev.to/thecybersidekick/install-a-cni-and-fix-the-flannel-pod-cidr-mismatch-cka-services-networking-5hf4" target="_blank" rel="noopener">Install a CNI and fix the flannel pod-CIDR mismatch (DEV Community, 수험 후기)</a></li>
-<li><a href="https://medium.com/@dilancs/my-cka-story-with-new-cka-2025-february-changes-4de06a246e4f" target="_blank" rel="noopener">My CKA story with new CKA 2025 February changes (Medium, 수험 후기)</a></li>
 <li><a href="https://kubernetes.io/docs/concepts/storage/storage-classes/" target="_blank" rel="noopener">Storage Classes</a></li>
 <li><a href="https://kubernetes.io/docs/concepts/storage/persistent-volumes/" target="_blank" rel="noopener">Persistent Volumes</a></li>
 <li><a href="https://gateway-api.sigs.k8s.io/guides/user-guides/multiple-ns/" target="_blank" rel="noopener">Gateway API: Cross-Namespace routing</a></li>
 <li><a href="https://developer.konghq.com/kubernetes-ingress-controller/routing/cross-namespace/" target="_blank" rel="noopener">Cross-namespace routing (Kong Ingress Controller 문서)</a></li>
 </ul>
-<p>나머지 내용은 KodeKloud 실습 화면과 출력을 바탕으로 정리했다. 실습 환경의 버전과 경로는 바뀔 수 있다.</p>
-</section>
-<section class="concept" id="확인-수준">
-<h3>확인 수준</h3>
-<p>CKA 복습 정리본 2에서 가져온 내용이 어디까지 확인된 것인지 적어 둔다.</p>
-<ul>
-<li>StorageClass의 기본값(reclaimPolicy <code>Delete</code>, volumeBindingMode <code>Immediate</code>)과 no-provisioner 설명은 Storage Classes 문서에서 확인한 것이다. 옮기면서 <code>kubernetes/website</code> 저장소의 같은 문서와 로컬 볼륨 예시 YAML로 다시 맞춰 봤다.</li>
-<li>Retain → Released, accessModes 4종, Recycle deprecated, 쓰는 중인 PVC가 Terminating에 머무는 것(<code>kubernetes.io/pvc-protection</code> finalizer)은 Persistent Volumes 문서와 같다.</li>
-<li>allowedRoutes의 Same·All·Selector와 ReferenceGrant는 원본이 Kong 문서와 Gateway API 문서를 참고했다. 옮기면서 Gateway API 소스(<code>gateway_types.go</code>, <code>shared_types.go</code>)로 기본값이 Same인 것, <code>parentRefs.namespace</code>를 생략하면 Route의 네임스페이스인 것, 다른 네임스페이스를 가리키면 ReferenceGrant가 필요한 것을 확인했다.</li>
-<li><code>kubectl create ingress</code>의 <code>*</code>는 kubectl 소스(<code>create_ingress.go</code>)로 확인했다. 경로 끝의 <code>*</code>가 Prefix이고 없으면 Exact다.</li>
-<li>mysql 이미지 env는 원본이 다시 확인하지 못했다고 적었는데, 공식 mysql 이미지 설명의 소스(<code>docker-library/docs</code>)로 확인했다.</li>
-<li>원본의 링크 두 개가 열리지 않아 바로잡았다. v1.33 문서 서버(<code>v1-33.docs.kubernetes.io</code>)는 인증서 오류로 열리지 않았고, 그래서 <code>rewrite-target</code>은 외워 둔다. Gateway API의 <code>/concepts/security</code>는 404라서 <code>/docs/concepts/security/</code>로 바꿨다. 문서 위치 표에 새로 넣은 주소(Service, Ingress, <code>kubectl create ingress</code>, Gateway API 두 곳, Persistent Volumes, Storage Classes)는 2026-12-17에 열리는 것을 확인했다.</li>
-<li>실습 관련 내용(Traefik args, 30080, alpha·beta 환경변수)은 KodeKloud 실습 화면에서 본 값이고 다시 확인하지 못했다.</li>
-</ul>
+<p>나머지는 공부하면서 알게 된 것을 내 말로 적었다. 예제의 이름, IP, 버전은 설명하려고 정한 값이다.</p>
 </section>
 </section>
 

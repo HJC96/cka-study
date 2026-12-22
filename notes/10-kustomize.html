@@ -24,9 +24,8 @@
 <li><a href="#base와-overlay">base와 overlay</a></li>
 <li><a href="#명령">명령</a></li>
 <li><a href="#패치-두-가지">패치 두 가지</a></li>
+<li><a href="#base에서-지워도-클러스터에는-남는다">base에서 지워도 클러스터에는 남는다</a></li>
 </ol>
-</li>
-<li><a href="#labs">🧪 실습 문제</a>
 </li>
 </ol>
 </details>
@@ -93,7 +92,7 @@
 <li>overlay가 <code>resources:</code>로 base를 가져온다. 적용은 base가 아니라 overlay 폴더에 한다.</li>
 <li>overlay에서 할 수 있는 것: 수정(<code>patches</code>, <code>images</code>), 삭제, 새 리소스 추가(<code>resources</code>에 <code>hpa.yaml</code> 등), 일괄 변경(<code>namespace</code>, <code>namePrefix</code>, <code>labels</code>)</li>
 <li>overlay가 다른 overlay를 base로 삼을 수도 있다.</li>
-<li>한 폴더에서 <code>patches</code>만 쓰는 구조도 있다. 실습의 <code>/root/code/k8s</code>가 그랬다.</li>
+<li>한 폴더에서 <code>patches</code>만 쓰는 구조도 있다. base와 overlay로 나누지 않고 <code>kustomization.yaml</code> 하나에 원본과 패치를 같이 적는다.</li>
 </ul>
 </section>
 <section class="concept" id="명령">
@@ -110,18 +109,18 @@ kubectl delete -k &lt;폴더&gt;</code></pre></div>
 <span class="k">apiVersion</span>: apps/v1
 <span class="k">kind</span>: Deployment
 <span class="k">metadata</span>:
-  <span class="k">name</span>: api-deployment
+  <span class="k">name</span>: shop-api
 <span class="k">spec</span>:
   <span class="k">template</span>:
     <span class="k">spec</span>:
       <span class="k">containers</span>:
-      - <span class="k">name</span>: memcached
+      - <span class="k">name</span>: cache
         <span class="k">$patch</span>: delete          <span class="c"># 이 항목 삭제. $patch: replace 는 통째로 교체</span></code></pre></div>
 <p>JSON 6902 패치는 <code>op</code>와 <code>path</code>로 적는다. kustomization.yaml 안에 직접(inline) 쓸 수 있다.</p>
 <div class="code" data-lang="yaml"><pre><code><span class="k">patches</span>:
 - <span class="k">target</span>:
     <span class="k">kind</span>: Deployment
-    <span class="k">name</span>: mongo-deployment
+    <span class="k">name</span>: shop-db
   <span class="k">patch</span>: |-
     - <span class="k">op</span>: remove
       <span class="k">path</span>: /spec/template/metadata/labels/org</code></pre></div>
@@ -142,12 +141,19 @@ kubectl delete -k &lt;폴더&gt;</code></pre></div>
 <li>적용 전에 <code>kubectl kustomize</code>로 결과를 먼저 확인한다.</li>
 </ul>
 </section>
+<section class="concept" id="base에서-지워도-클러스터에는-남는다">
+<h3>base에서 지워도 클러스터에는 남는다</h3>
+<p><code>kubectl apply -k</code>는 파일에 있는 것을 만들고 고칠 뿐, 파일에서 사라진 것을 지우지 않는다. Helm은 릴리스 기록이 있어서 <code>helm upgrade</code> 때 빠진 리소스를 지우는데, Kustomize에는 그런 기록이 없다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl kustomize overlays/prod | grep -E '^kind|^  name'   <span class="c"># 지금 파일이 만드는 것</span>
+kubectl get cm,deploy,svc -n shop                           <span class="c"># 클러스터에 실제로 있는 것</span>
+kubectl delete cm old-settings -n shop                      <span class="c"># 파일에서 뺀 것은 직접 삭제</span></code></pre></div>
+<ul>
+<li class="warn">⚠️ base에서 리소스를 지웠는데 overlay에 그 리소스를 고치는 패치가 남아 있으면 빌드가 실패한다. 패치도 같이 지운다.</li>
+<li><code>kubectl diff -k overlays/prod</code>로 적용 전에 달라지는 것을 볼 수 있다. 지워야 할 것은 여기에도 안 나온다.</li>
+</ul>
+</section>
 </section>
 
-<section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
-</section>
 
 <nav class="pager">
 <a class="prev" href="09-helm.html"><span>← 이전</span>09. Helm</a>

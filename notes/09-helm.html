@@ -25,18 +25,15 @@
 <li><a href="#릴리스-기록은-네임스페이스의-secret에-있다">릴리스 기록은 네임스페이스의 Secret에 있다</a></li>
 <li><a href="#설치">설치</a></li>
 <li><a href="#명령">명령</a></li>
-<li><a href="#values-우선순위">values 우선순위</a></li>
-<li><a href="#install은-릴리스를-만들고-template은-yaml만-출력한다">install과 template</a></li>
+<li><a href="#values-우선순위">values 우선순위: 차트 기본값 위에 -f, 그 위에 --set</a></li>
+<li><a href="#install은-릴리스를-만들고-template은-yaml만-출력한다">install은 릴리스를 만들고, template은 YAML만 출력한다</a></li>
 <li><a href="#crd를-빼는-방법은-차트마다-다르다">CRD를 빼는 방법은 차트마다 다르다</a></li>
 <li><a href="#helm-list-읽기">helm list 읽기</a></li>
 <li><a href="#헷갈리는-쌍">헷갈리는 쌍</a></li>
 <li><a href="#확인과-삭제에서-헷갈리는-것">확인과 삭제에서 헷갈리는 것</a></li>
 <li><a href="#upgrade와-rollback-주의">upgrade와 rollback 주의</a></li>
 <li><a href="#helm-3과-4의-플래그-차이">Helm 3과 4의 플래그 차이</a></li>
-<li><a href="#시험-메모-argo-cd-문제">시험 메모: Argo CD 차트 문제</a></li>
 </ol>
-</li>
-<li><a href="#labs">🧪 실습 문제</a>
 </li>
 </ol>
 </details>
@@ -130,14 +127,14 @@ helm pull bitnami/wordpress --untar
 helm create mychart
 helm lint ./mychart
 helm template my-blog ./mychart</code></pre></div>
-<p>저장소 URL과 버전 번호는 설명용이다. 시험에서는 문제가 주는 값을 쓴다. Bitnami는 2025-08-28부터 공개 카탈로그를 줄였다(<a href="https://community.broadcom.com/tanzu/blogs/beltran-rueda-borrego/2025/08/18/how-to-prepare-for-the-bitnami-changes-coming-soon" target="_blank" rel="noopener">공지</a>). 그래서 위 예시를 그대로 설치하면 이미지를 못 받을 수 있다. 명령 모양만 익힌다.</p>
+<p>저장소 URL과 버전 번호는 설명용이다. 실제로 쓸 때는 필요한 값으로 바꾼다. Bitnami는 2025-08-28부터 공개 카탈로그를 줄였다(<a href="https://community.broadcom.com/tanzu/blogs/beltran-rueda-borrego/2025/08/18/how-to-prepare-for-the-bitnami-changes-coming-soon" target="_blank" rel="noopener">공지</a>). 그래서 위 예시를 그대로 설치하면 이미지를 못 받을 수 있다. 명령 모양만 익힌다.</p>
 <p class="warn">⚠️ Release는 네임스페이스별이라 <code>-n</code>을 빼먹으면 <code>helm list</code>에 안 보인다.</p>
 </section>
 <section class="concept" id="values-우선순위">
 <h3>values 우선순위: 차트 기본값 위에 -f, 그 위에 --set</h3>
-<div class="code" data-lang="bash"><pre><code>helm show values argo/argo-cd --version 7.7.3 &gt; values.yaml   <span class="c"># 기본값 전체를 파일로</span>
-helm show values argo/argo-cd --version 7.7.3 | grep -n -i crd
-helm show chart argo/argo-cd --version 7.7.3                  <span class="c"># Chart.yaml</span>
+<div class="code" data-lang="bash"><pre><code>helm show values argo/argo-cd --version &lt;차트 버전&gt; &gt; values.yaml   <span class="c"># 기본값 전체를 파일로</span>
+helm show values argo/argo-cd --version &lt;차트 버전&gt; | grep -n -i crd
+helm show chart argo/argo-cd --version &lt;차트 버전&gt;                  <span class="c"># Chart.yaml</span>
 helm show readme argo/argo-cd                                 <span class="c"># 사용법 (crds, all도 있음)</span></code></pre></div>
 <div class="table-wrap"><table>
 <thead><tr><th>넘기는 방법</th><th>예</th><th>우선순위</th></tr></thead>
@@ -158,13 +155,13 @@ helm get values &lt;릴리스&gt; -n &lt;ns&gt; --revision 1  <span class="c"># 
 <h3>install은 릴리스를 만들고, template은 YAML만 출력한다</h3>
 <div class="code" data-lang="bash"><pre><code>helm install argocd argo/argo-cd \
   -n argocd --create-namespace \
-  --version 7.7.3 \
+  --version &lt;차트 버전&gt; \
   --set crds.install=false
 
 helm template argocd argo/argo-cd \
-  -n argocd --version 7.7.3 \
-  --set crds.install=false &gt; /root/argo-helm.yaml
-grep -c 'kind: CustomResourceDefinition' /root/argo-helm.yaml   <span class="c"># CRD를 뺐으면 0</span></code></pre></div>
+  -n argocd --version &lt;차트 버전&gt; \
+  --set crds.install=false &gt; argocd.yaml
+grep -c 'kind: CustomResourceDefinition' argocd.yaml   <span class="c"># CRD를 뺐으면 0</span></code></pre></div>
 <div class="table-wrap"><table>
 <thead><tr><th>옵션</th><th>뜻</th></tr></thead>
 <tbody>
@@ -199,8 +196,8 @@ grep -c 'kind: CustomResourceDefinition' /root/argo-helm.yaml   <span class="c">
 </tbody>
 </table></div>
 <p>어느 쪽인지는 values에 CRD 관련 키가 있는지, 차트를 풀었을 때 <code>crds/</code> 디렉터리가 있는지로 본다.</p>
-<div class="code" data-lang="bash"><pre><code>helm show values argo/argo-cd --version 7.7.3 | grep -n -A3 '^crds:'
-helm pull argo/argo-cd --version 7.7.3 --untar   <span class="c"># ./argo-cd 디렉터리로 풀림</span>
+<div class="code" data-lang="bash"><pre><code>helm show values argo/argo-cd --version &lt;차트 버전&gt; | grep -n -A3 '^crds:'
+helm pull argo/argo-cd --version &lt;차트 버전&gt; --untar   <span class="c"># ./argo-cd 디렉터리로 풀림</span>
 ls argo-cd                                       <span class="c"># crds/ 가 있는지</span>
 ls argo-cd/templates | grep -i crd</code></pre></div>
 <p>Helm 문서에 따르면 <code>crds/</code>의 CRD는 처음 설치할 때만 만들어지고, upgrade로 바뀌거나 uninstall로 지워지지 않는다.</p>
@@ -248,7 +245,7 @@ helm uninstall argocd -n argocd --keep-history   <span class="c"># 기록을 남
 <li><code>-n</code>을 빠뜨리면 릴리스를 못 찾는다. 기록이 그 네임스페이스의 Secret에 있어서다. list, status, upgrade, rollback, uninstall 모두 같다.</li>
 <li>uninstall이 남기는 것: <code>--create-namespace</code>로 만든 네임스페이스와 <code>crds/</code>의 CRD는 지워지지 않는다.</li>
 <li>rollback 기록: 리비전 3에서 1로 롤백하면 1의 내용이 리비전 4로 쌓이고, history에 1은 그대로 남는다. 리비전 번호가 옮겨 가는 Deployment의 <code>rollout undo</code>와 다르다(<a href="11-rollout.html#헷갈리기-쉬운-부분">11</a>).</li>
-<li><code>search repo</code>는 로컬 인덱스를 검색하니 <code>helm repo update</code>부터 한다. 앞의 <code>argo/</code>는 <code>repo add</code> 때 붙인 이름이라 문제가 정해 주면 그대로 쓴다.</li>
+<li><code>search repo</code>는 로컬 인덱스를 검색하니 <code>helm repo update</code>부터 한다. 앞의 <code>argo/</code>는 <code>repo add</code> 때 붙인 이름이라 다르게 붙여도 된다.</li>
 <li>OCI 레지스트리: <code>oci://</code> 주소의 차트는 repo add 없이 install·pull에 주소를 바로 쓴다 (<code>helm install mynginx --version 1.2.3 oci://example.com/charts/nginx</code>).</li>
 </ul>
 </section>
@@ -256,7 +253,7 @@ helm uninstall argocd -n argocd --keep-history   <span class="c"># 기록을 남
 <h3>upgrade와 rollback 주의</h3>
 <ul>
 <li class="warn">⚠️ <code>--version</code>에 앱 버전(1.27.x)을 넣으면 그런 Chart가 없다고 실패한다. Chart 버전(18.3.6)을 넣으면 앱 버전이 따라온다.</li>
-<li class="warn">⚠️ 업그레이드하라는 문제에서 uninstall 후 install은 오답이다.</li>
+<li class="warn">⚠️ 업그레이드하려고 uninstall 후 install을 하지 않는다. 릴리스 기록이 사라지고 그 사이 앱이 끊긴다.</li>
 <li>upgrade에 값을 하나도 주지 않으면(<code>--set</code>, <code>-f</code> 없이) 이전 Release에 준 값을 그대로 쓴다.</li>
 <li class="warn">⚠️ 값을 하나라도 주면 이전 값은 버리고, Chart 기본값에 이번에 준 값만 얹는다. 예전에 <code>--set</code>으로 바꾼 값이 사라지니 먼저 <code>helm get values</code>로 확인한다. 유지하려면 <code>--reuse-values</code>를 붙이거나 같은 값을 다시 준다.
 <ul>
@@ -281,47 +278,8 @@ helm uninstall argocd -n argocd --keep-history   <span class="c"># 기록을 남
 </tbody>
 </table></div>
 </section>
-<section class="concept" id="시험-메모-argo-cd-문제">
-<h3>시험 메모: Argo CD 차트 문제</h3>
-<ul>
-<li><strong>허용 문서</strong>: Helm 문서가 허용 목록에 있다(<a href="20-exam.html#시험-중-볼-수-있는-자료">20</a>). helm.sh의 명령어 레퍼런스(helm install, helm template 페이지)에서 플래그를 찾을 수 있다.</li>
-<li><strong>후기로 많이 도는 형태</strong>: argo라는 이름으로 Argo CD 저장소를 추가하고, argo-cd 차트 7.7.3을 argocd 네임스페이스용으로 template해 파일로 저장하되 CRD는 설치하지 않게 하고, 같은 설정으로 install하는 문제다. 응시자 블로그의 복기 기준이고 실제 문제는 비공개라 후기 수준의 근거다(<a href="https://5whatsis.tistory.com/104" target="_blank" rel="noopener">블로그 복기</a>).</li>
-</ul>
-<div class="code" data-lang="bash"><pre><code>helm version
-helm repo add argo https://argoproj.github.io/argo-helm
-helm repo update
-helm search repo argo/argo-cd --versions | grep 7.7.3
-helm show values argo/argo-cd --version 7.7.3 | grep -n -A3 '^crds:'
-
-<span class="c"># 1. template → 파일 (경로는 문제 그대로)</span>
-helm template argocd argo/argo-cd -n argocd --version 7.7.3 \
-  --set crds.install=false &gt; /argo-helm.yaml
-grep -c 'kind: CustomResourceDefinition' /argo-helm.yaml   <span class="c"># 0</span>
-
-<span class="c"># 2. 같은 설정으로 install</span>
-helm install argocd argo/argo-cd -n argocd --create-namespace --version 7.7.3 \
-  --set crds.install=false
-
-<span class="c"># 3. 확인</span>
-helm list -n argocd
-kubectl get pods -n argocd</code></pre></div>
-<div class="table-wrap"><table>
-<thead><tr><th>점검</th><th>이유</th></tr></thead>
-<tbody>
-<tr><td>릴리스 이름, 저장소 이름, 네임스페이스</td><td>문제에 적힌 그대로. 채점은 이름으로 한다고 보는 게 안전하다</td></tr>
-<tr><td><code>--version</code></td><td>빼면 최신 차트가 깔린다</td></tr>
-<tr><td>template 파일 경로</td><td>문제에 적힌 경로 그대로 저장한다</td></tr>
-<tr><td>CRD를 빼는 방법</td><td><code>--skip-crds</code>가 아니라 차트의 값일 수 있다 (<a href="#crd를-빼는-방법은-차트마다-다르다">CRD 빼기</a>)</td></tr>
-<tr><td>설치 후 확인</td><td><code>helm list -n</code>으로 deployed인지, <code>kubectl get pods -n</code>으로 파드가 뜨는지</td></tr>
-</tbody>
-</table></div>
-</section>
 </section>
 
-<section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
-</section>
 
 <nav class="pager">
 <a class="prev" href="08-rbac.html"><span>← 이전</span>08. 인가(Authorization) · RBAC</a>

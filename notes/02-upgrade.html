@@ -11,7 +11,7 @@
 <header class="topbar">
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">02. 버전 · kubeadm 업그레이드</span>
-<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -33,12 +33,13 @@
 <li><a href="#막힐-때">막힐 때</a></li>
 <li><a href="#kubelet이-안-뜨면-kubeadm-flagsenv를-본다">kubelet이 안 뜨면 kubeadm-flags.env를 본다</a></li>
 <li><a href="#흔한-실수">흔한 실수</a></li>
-<li><a href="#공식-문서를-보면서-풀-수-있는-문제">공식 문서를 보면서 풀 수 있는 문제</a></li>
+<li><a href="#공식-문서에서-찾는-자리">공식 문서에서 찾는 자리</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
 <ol>
-<li><a href="#업그레이드-q1--136--137-업그레이드"><span class="tag">업그레이드</span> Q1 · 1.36 → 1.37 업그레이드</a></li>
+<li><a href="#업그레이드-워커에서-kubectl이-안-되는데-drain은-어디서-치지"><span class="tag">업그레이드</span> 워커에서 kubectl이 안 되는데, drain은 어디서 치지?</a></li>
+<li><a href="#업그레이드-drain했더니-앱이-갈-곳이-없다"><span class="tag">업그레이드</span> drain했더니 앱이 갈 곳이 없다</a></li>
 </ol>
 </li>
 </ol>
@@ -49,7 +50,7 @@
 <p class="eyebrow">NOTE 02</p>
 <h1>버전 · kubeadm 업그레이드</h1>
 <p class="tldr"><span class="label">외울 한 줄</span>클러스터 버전 = 두뇌(apiserver), 노드 버전 = 손발(kubelet). 업그레이드 완료 = 모두 같은 버전.<br>도구 → 두뇌 → 비우기 → 손발 → 열기. apply는 <code>v1.37.x</code>, apt는 <code>1.37.x-*</code>.</p>
-<p>업그레이드는 컨트롤 플레인부터 한 번에 한 노드씩 한다. 노드마다 도구(kubeadm) → 두뇌(<code>kubeadm upgrade</code>) → 비우기(drain) → 손발(kubelet) → 열기(uncordon), 다섯 단계다. 문제의 버전(v1.37.x)은 쿠버네티스 버전이고, kubeadm, control plane, kubelet, kubectl을 모두 그 버전으로 맞추라는 뜻이다.</p>
+<p>업그레이드는 컨트롤 플레인부터 한 번에 한 노드씩 한다. 노드마다 도구(kubeadm) → 두뇌(<code>kubeadm upgrade</code>) → 비우기(drain) → 손발(kubelet) → 열기(uncordon), 다섯 단계다. "쿠버네티스를 v1.37.x로 올린다"는 말은 kubeadm, control plane, kubelet, kubectl을 모두 그 버전으로 맞춘다는 뜻이다.</p>
 </header>
 
 <section class="part concepts" id="concepts">
@@ -69,7 +70,7 @@
 <ul>
 <li>etcd는 별도 버전 체계(예: kubeadm 1.37의 기본값은 3.7.0)를 써서 클러스터 버전으로 치지 않는다.</li>
 <li>모든 버전이 같으면 <code>kubectl get nodes</code>만 봐도 답이 같다. 업그레이드 도중에는 달라질 수 있다.</li>
-<li>채점은 보통 <code>kubectl get nodes</code>의 VERSION으로 업그레이드 완료를 확인한다. kubelet을 빼먹으면 실패다.</li>
+<li>업그레이드가 끝났는지는 <code>kubectl get nodes</code>의 VERSION으로 확인한다. kubelet을 빼먹으면 옛 버전으로 남는다.</li>
 </ul>
 </section>
 <section class="concept" id="버전-스큐-규칙">
@@ -119,7 +120,7 @@
 <tr><td>6. 스케줄 복구</td><td><code>kubectl uncordon controlplane</code></td><td><code>kubectl uncordon node01</code></td><td>controlplane</td></tr>
 </tbody>
 </table></div>
-<p>위 순서는 kubernetes.io 공식 문서 기준이다. 문제에서 "업그레이드 전에 파드를 옮겨라"라고 하면 drain을 맨 앞으로 당겨도 된다. 지켜야 할 것은 kubelet을 올리기 전에 drain하는 것이다. drain 때문에 Pod가 어디로 가는지는 <a href="03-drain-taint.html#uncordon해도-pod는-돌아오지-않는다">03. uncordon해도 Pod는 돌아오지 않는다</a>.</p>
+<p>위 순서는 kubernetes.io 공식 문서 기준이다. 파드를 먼저 옮기고 시작하고 싶으면 drain을 맨 앞으로 당겨도 된다. 지켜야 할 것은 kubelet을 올리기 전에 drain하는 것이다. drain 때문에 Pod가 어디로 가는지는 <a href="03-drain-taint.html#uncordon해도-pod는-돌아오지-않는다">03. uncordon해도 Pod는 돌아오지 않는다</a>.</p>
 </section>
 <section class="concept" id="순서의-이유">
 <h3>순서의 이유</h3>
@@ -137,7 +138,7 @@
 </section>
 <section class="concept" id="컨트롤-플레인과-워커는-가진-게-다르다">
 <h3>컨트롤 플레인과 워커는 가진 게 다르다</h3>
-<p>kubeadm, kubelet, kubectl은 <strong>노드마다 apt로 설치된 별도 프로그램</strong>이라 노드마다 따로 올린다. 세 개 모두 문제가 요구한 같은 버전으로 맞춘다.</p>
+<p>kubeadm, kubelet, kubectl은 <strong>노드마다 apt로 설치된 별도 프로그램</strong>이라 노드마다 따로 올린다. 세 개 모두 목표로 정한 같은 버전으로 맞춘다.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>구분</th><th>컨트롤 플레인</th><th>워커</th></tr></thead>
 <tbody>
@@ -192,7 +193,7 @@ kubectl get nodes</code></pre></div>
 <li>워커에는 관리자 kubeconfig(<code>/etc/kubernetes/admin.conf</code>)가 없어서 kubectl은 controlplane에서만 된다. node01에서는 패키지 설치, <code>kubeadm upgrade node</code>, kubelet 재시작만 한다.</li>
 <li>node01에서 <code>ssh controlplane</code>을 하면 비밀번호를 묻는다. 돌아갈 때는 <code>exit</code>다. 실제 시험도 노드에서 다른 노드로 이어서 ssh하는 것(nested ssh)을 지원하지 않는다 → <a href="20-exam.html#시험-환경">20. 시험 환경</a></li>
 <li>패키지는 노드마다 따로 설치하므로 저장소 버전도 node01에서 따로 확인한다.</li>
-<li>root가 아닌 계정으로 노드에 들어가면 <code>apt-mark</code>, <code>apt-get</code>, <code>kubeadm upgrade node</code>, <code>systemctl</code> 앞에 <code>sudo</code>를 붙인다. 정리본 2의 워커 예시는 모두 <code>sudo</code>로 적혀 있었다.</li>
+<li>root가 아닌 계정으로 노드에 들어가면 <code>apt-mark</code>, <code>apt-get</code>, <code>kubeadm upgrade node</code>, <code>systemctl</code> 앞에 <code>sudo</code>를 붙인다.</li>
 </ul>
 <p>자리를 오가는 순서만 뽑으면 이렇다. 패키지 버전은 예시이고, 앞의 madison 출력에서 고른 값을 쓴다.</p>
 <div class="code" data-lang="bash"><pre><code><span class="c"># 워커에서</span>
@@ -225,14 +226,14 @@ sed -i 's#/v1.36/#/v1.37/#' /etc/apt/sources.list.d/kubernetes.list   <span clas
 apt-get update &amp;&amp; apt-cache madison kubeadm | head</code></pre></div>
 <p><code>apt-cache madison kubeadm</code>의 출력은 이런 모양이다(숫자는 예시).</p>
 <div class="code"><pre><code>   kubeadm | 1.37.2-1.1 | https://pkgs.k8s.io/core:/stable:/v1.37/deb  Packages</code></pre></div>
-<p>가운데 열(<code>1.37.2-1.1</code>)이 패키지 버전이다. 그대로 <code>apt-get install -y kubeadm='1.37.2-1.1'</code>에 써도 되고, 이 노트의 명령처럼 <code>'1.37.x-*'</code>로 줄여 써도 된다. 랩에서는 보이는 가장 높은 1.37 패치를 쓴다.</p>
+<p>가운데 열(<code>1.37.2-1.1</code>)이 패키지 버전이다. 그대로 <code>apt-get install -y kubeadm='1.37.2-1.1'</code>에 써도 되고, 이 노트의 명령처럼 <code>'1.37.x-*'</code>로 줄여 써도 된다. 특별한 이유가 없으면 목록에 보이는 가장 높은 패치를 쓴다.</p>
 </section>
 <section class="concept" id="kubeadm-upgrade-plan-출력-읽기">
 <h3>kubeadm upgrade plan 출력 읽기</h3>
 <ul>
 <li><code>Cluster version</code>: 현재 클러스터 버전</li>
 <li><code>kubeadm version</code>: 현재 도구 버전</li>
-<li><code>Target version</code>: 지금 kubeadm으로 갈 수 있는 최신 버전. "업그레이드 가능한 최신 버전" 문제의 답이다.</li>
+<li><code>Target version</code>: 지금 kubeadm으로 갈 수 있는 최신 버전. 어디까지 올릴 수 있는지 궁금할 때 보는 값이다.</li>
 <li><code>kubeadm upgrade apply v...</code>: 실행할 명령</li>
 <li><code>Note: Before you can perform this upgrade, you have to update kubeadm to vX</code>: kubeadm부터 그 버전으로 올리라는 뜻</li>
 <li>plan은 같은 마이너의 최신 패치까지 Target으로 보여 준다. 다음 마이너는 kubeadm을 먼저 올려야 보인다.</li>
@@ -245,16 +246,15 @@ apt-get update &amp;&amp; apt-cache madison kubeadm | head</code></pre></div>
 <tbody>
 <tr><td>madison에 새 버전이 안 보임</td><td>저장소 파일을 안 바꿨거나 <code>apt-get update</code>를 빼먹음</td></tr>
 <tr><td>held packages 에러</td><td><code>apt-mark unhold</code>를 빼먹음</td></tr>
-<tr><td>kubelet이 안 뜸</td><td><code>journalctl -u kubelet</code>로 원인 확인. 실습에서는 없어진 플래그가 <code>/var/lib/kubelet/kubeadm-flags.env</code>에 남아 있던 경우가 있었다 (아래)</td></tr>
+<tr><td>kubelet이 안 뜸</td><td><code>journalctl -u kubelet</code>로 원인 확인. 새 버전에서 없어진 플래그가 <code>/var/lib/kubelet/kubeadm-flags.env</code>에 남아 있을 수 있다 (아래)</td></tr>
 <tr><td>apply 직후 kubectl 에러</td><td>apiserver 재시작 중. 1분쯤 기다리기</td></tr>
 <tr><td>VERSION이 그대로</td><td>kubelet을 아직 재시작하지 않음</td></tr>
 </tbody>
 </table></div>
-<p>강의 화면에서 <code>₩</code>로 보이는 건 역슬래시(<code>\</code>)다. 한국어 Windows 폰트에서 그렇게 보이고, 다음 줄로 이어진다는 뜻이다.</p>
 </section>
 <section class="concept" id="kubelet이-안-뜨면-kubeadm-flagsenv를-본다">
 <h3>kubelet이 안 뜨면 kubeadm-flags.env를 본다</h3>
-<p>업그레이드 후 kubelet이 재시작을 반복하면 <a href="17-kubelet.html">17. kubelet 트러블슈팅</a>과 같은 방법으로 원인을 찾는다. 실습 랩은 <code>--pod-infra-container-image</code> 플래그가 원인일 수 있다고 미리 알려 줬다(문제 설명에 따르면 1.35에서 제거된 플래그). 이 플래그는 <code>/var/lib/kubelet/kubeadm-flags.env</code>에 들어 있고, 이 파일은 <code>KUBELET_KUBEADM_ARGS</code>로 kubelet에 넘어간다 → <a href="17-kubelet.html#kubelet-옵션은-10-kubeadmconf가-네-변수로-조립한다">17. 실행 구조</a></p>
+<p>업그레이드 후 kubelet이 재시작을 반복하면 <a href="17-kubelet.html">17. kubelet 트러블슈팅</a>과 같은 방법으로 원인을 찾는다. 흔한 원인 하나가 새 버전에서 없어진 플래그다. <code>--pod-infra-container-image</code>는 1.35에서 제거됐는데, 옛 버전으로 만든 노드에는 남아 있을 수 있다. 이 플래그는 <code>/var/lib/kubelet/kubeadm-flags.env</code>에 들어 있고, 이 파일은 <code>KUBELET_KUBEADM_ARGS</code>로 kubelet에 넘어간다 → <a href="17-kubelet.html#kubelet-옵션은-10-kubeadmconf가-네-변수로-조립한다">17. 실행 구조</a></p>
 <div class="code" data-lang="bash"><pre><code>systemctl status kubelet
 journalctl -u kubelet --since "5 min ago" --no-pager | grep "command failed" | tail -3
 cat /var/lib/kubelet/kubeadm-flags.env
@@ -268,7 +268,7 @@ systemctl daemon-reload &amp;&amp; systemctl restart kubelet</code></pre></div>
 <div class="table-wrap"><table>
 <thead><tr><th>실수</th><th>결과</th></tr></thead>
 <tbody>
-<tr><td>kubeadm만 올리고 kubelet을 안 올림</td><td><code>kubectl get nodes</code>의 VERSION이 그대로라 채점 실패</td></tr>
+<tr><td>kubeadm만 올리고 kubelet을 안 올림</td><td><code>kubectl get nodes</code>의 VERSION이 그대로다</td></tr>
 <tr><td>kubelet 설치 후 restart 안 함</td><td>새 버전이 안 돌아서 VERSION 그대로</td></tr>
 <tr><td>워커 노드를 빠뜨림</td><td>"모든 노드"가 조건이면 실패</td></tr>
 <tr><td>마이너 두 단계 점프 (1.35 → 1.37)</td><td>불가능하다. 한 단계씩</td></tr>
@@ -276,8 +276,8 @@ systemctl daemon-reload &amp;&amp; systemctl restart kubelet</code></pre></div>
 </tbody>
 </table></div>
 </section>
-<section class="concept" id="공식-문서를-보면서-풀-수-있는-문제">
-<h3>공식 문서를 보면서 풀 수 있는 문제</h3>
+<section class="concept" id="공식-문서에서-찾는-자리">
+<h3>공식 문서에서 찾는 자리</h3>
 <ul>
 <li>kubernetes.io의 <a href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/" target="_blank" rel="noopener">Upgrading kubeadm clusters</a>(컨트롤 플레인)와 <a href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/upgrading-linux-nodes/" target="_blank" rel="noopener">Upgrading Linux nodes</a>(워커) 페이지에 명령이 순서대로 있다. 시험 중 kubernetes.io 문서 검색에서 "kubeadm upgrade"로 찾는다.</li>
 <li>문서의 <code>1.37.x</code>, <code>&lt;node-to-drain&gt;</code>만 실제 값으로 바꿔 쓴다.</li>
@@ -288,62 +288,38 @@ systemctl daemon-reload &amp;&amp; systemctl restart kubelet</code></pre></div>
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<article class="lab" id="업그레이드-q1--136--137-업그레이드">
-<h3><span class="tag">업그레이드</span> Q1 · 1.36 → 1.37 업그레이드</h3>
-<p class="lab-meta">CKA 연습 랩 · Question 1 of 7 · 배점 15/100 · 2026-12-16</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="업그레이드-워커에서-kubectl이-안-되는데-drain은-어디서-치지">
+<h3><span class="tag">업그레이드</span> 워커에서 kubectl이 안 되는데, drain은 어디서 치지?</h3>
 <ul>
-<li class="situation"><p><strong>문제</strong></p>
-<blockquote>
-<p>Upgrade the current version of kubernetes from 1.36 to 1.37 using the kubeadm utility (use the latest 1.37 patch release available in the package repository, see apt-cache madison kubeadm). Make sure that the upgrade is carried out one node at a time starting with the controlplane node. To minimize downtime, the deployment gold-nginx should be rescheduled on an alternate node before upgrading each node.</p>
-<p>Upgrade controlplane node first and drain node node01 before upgrading it. Pods for gold-nginx (namespace default) should run on the controlplane node subsequently.</p>
-<p>Run kubectl on the controlplane node only (node01 has no admin kubeconfig).</p>
-<p>If the kubelet does not start after the upgrade with an error about the flag --pod-infra-container-image, remove that flag from /var/lib/kubelet/kubeadm-flags.env on that node and restart the kubelet (the flag was removed in Kubernetes 1.35).</p>
-</blockquote>
-<p>채점 항목: 클러스터 업그레이드(두 노드 모두 v1.37.x Ready) · gold-nginx 파드가 controlplane에서 도는가</p></li>
-<li class="answer"><p><strong>풀이</strong>: 준비 (controlplane에서):</p>
-<div class="code" data-lang="bash"><pre><code>kubectl get nodes
-kubectl get pods -o wide | grep gold-nginx
-kubectl describe node controlplane | grep -i taints
-apt-get update
-apt-cache madison kubeadm | head      <span class="c"># 1.37 최신 패치 확인 (안 보이면 저장소 변경)</span></code></pre></div>
-<p>1차, controlplane 업그레이드:</p>
-<div class="code" data-lang="bash"><pre><code>kubectl drain controlplane --ignore-daemonsets      <span class="c"># gold-nginx → node01</span>
-
-apt-mark unhold kubeadm &amp;&amp; \
-apt-get update &amp;&amp; apt-get install -y kubeadm='1.37.x-*' &amp;&amp; \
-apt-mark hold kubeadm
-kubeadm version
-kubeadm upgrade plan
-kubeadm upgrade apply v1.37.x                       <span class="c"># 확인 질문에 y</span>
-
-apt-mark unhold kubelet kubectl &amp;&amp; \
-apt-get update &amp;&amp; apt-get install -y kubelet='1.37.x-*' kubectl='1.37.x-*' &amp;&amp; \
-apt-mark hold kubelet kubectl
-systemctl daemon-reload &amp;&amp; systemctl restart kubelet
-kubectl uncordon controlplane
-kubectl get nodes                                   <span class="c"># controlplane v1.37.x Ready</span></code></pre></div>
-<p>2차, node01 업그레이드 (drain·uncordon은 controlplane에서):</p>
-<div class="code" data-lang="bash"><pre><code>kubectl drain node01 --ignore-daemonsets            <span class="c"># gold-nginx → controlplane</span>
-
-ssh node01
-apt-get update &amp;&amp; apt-cache madison kubeadm | head
-apt-mark unhold kubeadm kubectl &amp;&amp; \
-apt-get update &amp;&amp; apt-get install -y kubeadm='1.37.x-*' kubectl='1.37.x-*' &amp;&amp; \
-apt-mark hold kubeadm kubectl
-kubeadm upgrade node
-apt-mark unhold kubelet &amp;&amp; \
-apt-get update &amp;&amp; apt-get install -y kubelet='1.37.x-*' &amp;&amp; \
-apt-mark hold kubelet
-systemctl daemon-reload &amp;&amp; systemctl restart kubelet
-exit
-
-kubectl uncordon node01</code></pre></div>
-<p>마무리 확인:</p>
-<div class="code" data-lang="bash"><pre><code>kubectl get nodes                                   <span class="c"># 둘 다 v1.37.x Ready</span>
-kubectl get pods -o wide | grep gold-nginx          <span class="c"># NODE가 controlplane</span></code></pre></div></li>
-<li class="next"><p><strong>메모</strong>: x는 madison에서 본 최신 1.37 패치 번호로 바꾼다. drain을 kubeadm 전에 한 건 "업그레이드 전에 파드를 옮겨라"라는 문제 요구에 맞춘 것이다. 공식 문서는 kubeadm upgrade 뒤에 drain하는데, kubelet을 올리기 전에만 drain하면 둘 다 된다. kubelet이 <code>--pod-infra-container-image</code> 에러로 안 뜨면 그 노드의 kubeadm-flags.env에서 플래그를 지우고 재시작한다. controlplane에 NoSchedule taint가 있으면 node01을 drain하기 전에 지운다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#업그레이드-다섯-단계">업그레이드 다섯 단계</a> · <a href="03-drain-taint.html#uncordon해도-pod는-돌아오지-않는다">03. drain 순서와 Pod 위치</a> · <a href="#kubelet이-안-뜨면-kubeadm-flagsenv를-본다">kubelet이 안 뜨면 kubeadm-flags.env를 본다</a></p></li>
+<li class="situation"><p><strong>몰랐던 것</strong>: node01에 들어가 업그레이드를 하다가 같은 화면에서 <code>kubectl drain</code>을 치려고 했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>drain과 uncordon은 apiserver에 보내는 부탁이라 <strong>관리자 kubeconfig가 있는 곳</strong>(보통 controlplane)에서 친다. 워커에 들어가서 하는 일은 패키지 설치와 kubelet 재시작뿐이다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>어디서</th><th>무엇을</th></tr></thead>
+<tbody>
+<tr><td>controlplane</td><td><code>kubectl drain node01</code>, <code>kubectl uncordon node01</code>, <code>kubectl get nodes</code></td></tr>
+<tr><td>node01</td><td><code>kubeadm</code> 설치, <code>kubeadm upgrade node</code>, <code>kubelet</code> 설치, <code>systemctl restart kubelet</code></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>프롬프트의 호스트 이름을 보고 나서 명령을 친다. 끝나면 <code>exit</code>로 돌아온다.</li>
+<li>관련: <a href="#업그레이드-다섯-단계">업그레이드 다섯 단계</a></li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="업그레이드-drain했더니-앱이-갈-곳이-없다">
+<h3><span class="tag">업그레이드</span> drain했더니 앱이 갈 곳이 없다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 노드가 두 대인 클러스터에서 node01을 비우면 앱은 당연히 controlplane으로 갈 줄 알았다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>controlplane에 <code>NoSchedule</code> taint가 있으면 갈 수 없어서 Pending이 된다. 비우기 전에 받을 노드가 있는지부터 본다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl describe node controlplane | grep -i taints
+kubectl get pods -A -o wide --field-selector spec.nodeName=node01   <span class="c"># 옮겨야 할 Pod</span></code></pre></div>
+<ul>
+<li>controlplane에서 앱을 돌려도 되는 연습용 클러스터라면 taint를 지우고 비운다.</li>
+<li>uncordon해도 옮겨 간 Pod는 돌아오지 않는다 → <a href="03-drain-taint.html#uncordon해도-pod는-돌아오지-않는다">03</a></li>
+</ul></li>
 </ul>
 </article>
 </section>

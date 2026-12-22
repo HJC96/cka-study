@@ -24,9 +24,9 @@
 <li><a href="#있는-crd-찾고-읽기">있는 CRD 찾고 읽기</a></li>
 <li><a href="#crd-만들기">CRD 만들기</a></li>
 <li><a href="#오퍼레이터-설치하고-확인하기">오퍼레이터 설치하고 확인하기</a></li>
+<li><a href="#설치-직후-cr이-거부될-때">설치 직후 CR이 거부될 때</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a></li>
 </ol>
 </details>
 </nav>
@@ -35,7 +35,7 @@
 <p class="eyebrow">NOTE 30</p>
 <h1>CRD · 오퍼레이터</h1>
 <p class="tldr"><span class="label">외울 한 줄</span>CRD는 새 리소스 <strong>종류</strong>를 등록하는 것, CR은 그 종류로 만든 <strong>물건</strong>, 오퍼레이터는 CR을 보고 실제 일을 하는 <strong>컨트롤러 Pod</strong>.<br>CRD만 있으면 기록만 되고 아무 일도 안 일어난다.</p>
-<p>Calico, cert-manager, Argo CD, Gateway API가 모두 CRD를 쓴다. 시험에서는 만들기보다 <strong>찾고, 읽고, 설치하는</strong> 쪽이 먼저다. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령을 실제 클러스터에서 돌려 보지는 않았다.</p>
+<p>Calico, cert-manager, Argo CD, Gateway API가 모두 CRD를 쓴다. 직접 만들기보다 <strong>찾고, 읽고, 설치하는</strong> 쪽이 먼저다. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령을 실제 클러스터에서 돌려 보지는 않았다.</p>
 </header>
 
 <section class="part concepts" id="concepts">
@@ -59,7 +59,7 @@ kubectl get crd | grep cert-manager              <span class="c"># 특정 제품
 kubectl api-resources --api-group=cert-manager.io   <span class="c"># 짧은 이름, kind, 네임스페이스 여부</span>
 
 kubectl explain certificate.spec                 <span class="c"># 필드 설명. 기본 리소스와 똑같이 된다</span>
-kubectl explain certificate.spec.subject &gt; /root/subject.yaml
+kubectl explain certificate.spec --recursive | less   <span class="c"># 아래 필드까지 한 번에</span>
 
 kubectl get certificates -A                      <span class="c"># 만들어진 CR</span>
 kubectl describe crd certificates.cert-manager.io</code></pre></div>
@@ -112,7 +112,7 @@ kubectl apply -f my-cron.yaml
 kubectl get ct                         <span class="c"># shortNames로 조회</span></code></pre></div>
 <ul>
 <li class="warn">⚠️ CRD를 지우면 그 종류로 만든 CR이 <strong>전부 같이 지워진다</strong>.</li>
-<li>예제 출처: <a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/" target="_blank" rel="noopener">CustomResourceDefinition 문서</a>. 시험 중에는 여기서 복사해 고친다.</li>
+<li>예제 출처: <a href="https://kubernetes.io/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions/" target="_blank" rel="noopener">CustomResourceDefinition 문서</a>. 여기서 복사해 고치면 빠르다.</li>
 </ul>
 </section>
 <section class="concept" id="오퍼레이터-설치하고-확인하기">
@@ -132,12 +132,24 @@ kubectl get ct                         <span class="c"># shortNames로 조회</s
 </tbody>
 </table></div>
 </section>
+<section class="concept" id="설치-직후-cr이-거부될-때">
+<h3>설치 직후 CR이 거부될 때</h3>
+<p>CRD와 CR을 한 파일에 넣고 바로 적용하면 실패할 때가 있다. 종류를 등록하는 데 잠깐 시간이 걸리고, 값을 검사하는 웹훅 Pod도 아직 안 떴기 때문이다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>에러에 들어 있는 말</th><th>뜻</th><th>할 일</th></tr></thead>
+<tbody>
+<tr><td><code>no matches for kind</code></td><td>CRD가 아직 없거나 등록 중</td><td>CRD가 <code>Established</code>가 될 때까지 기다린다</td></tr>
+<tr><td><code>failed calling webhook</code></td><td>검사하는 Pod에 못 닿는다</td><td>오퍼레이터 Pod와 그 Service의 Pod 목록을 본다</td></tr>
+</tbody>
+</table></div>
+<div class="code" data-lang="bash"><pre><code>kubectl wait --for=condition=Established crd/crontabs.stable.example.com --timeout=60s
+kubectl wait --for=condition=Available deploy --all -n &lt;오퍼레이터 네임스페이스&gt; --timeout=120s</code></pre></div>
+<ul>
+<li>기다렸다가 CR만 다시 적용하면 된다. CRD를 지우고 처음부터 할 필요는 없다.</li>
+</ul>
+</section>
 </section>
 
-<section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
-</section>
 
 <nav class="pager">
 <a class="prev" href="29-kubeadm-install.html"><span>← 이전</span>29. kubeadm 설치 · HA</a>

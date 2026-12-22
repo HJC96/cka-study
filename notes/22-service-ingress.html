@@ -12,6 +12,7 @@
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">22. Service · Ingress</span>
 
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -28,13 +29,15 @@
 <li><a href="#ingress는-규칙이고-컨트롤러가-실행한다">Ingress는 규칙이고 컨트롤러가 실행한다</a></li>
 <li><a href="#ingress에서-자주-막혔던-것">Ingress에서 자주 막혔던 것</a></li>
 <li><a href="#명령으로-빠르게-만들기">명령으로 빠르게 만들기</a></li>
-<li><a href="#실습에서-본-요청-흐름-traefik과-nodeport-30080">실습에서 본 요청 흐름: Traefik과 NodePort 30080</a></li>
+<li><a href="#포트가-바뀌는-자리">포트가 바뀌는 자리</a></li>
 <li><a href="#ingress-host에는-도메인만-쓴다">Ingress host에는 도메인만 쓴다</a></li>
+<li><a href="#ingress에-https-붙이기">Ingress에 HTTPS 붙이기</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
 <ol>
-<li><a href="#ingress-lightning-lab--ingress-vh-routing"><span class="tag">Ingress</span> Lightning Lab · ingress-vh-routing</a></li>
+<li><a href="#service-에러는-없는데-연결만-안-된다"><span class="tag">Service</span> 에러는 없는데 연결만 안 된다</a></li>
+<li><a href="#ingress-host에-포트를-붙였다가-거절당했다"><span class="tag">Ingress</span> host에 포트를 붙였다가 거절당했다</a></li>
 </ol>
 </li>
 </ol>
@@ -70,7 +73,7 @@
 </tbody>
 </table></div>
 <p>비유하면 Pod는 직원(자주 바뀜), Service는 부서 대표번호, Gateway·Ingress는 건물 안내데스크다. 안내데스크는 대표번호만 알고, 직원 명단은 부서(Service)가 관리한다. Pod끼리의 내부 호출(<code>http://backend-svc:8080</code>)은 Gateway를 거치지 않는다.</p>
-<p>Service를 만들어도 그 자체는 서버가 아니다. 노드마다 전달 규칙을 만들어 Service IP로 온 패킷을 Pod로 보내는 건 kube-proxy라서, kube-proxy가 죽으면 Service를 통한 통신이 끊긴다 → <a href="19-kube-proxy.html#kube-proxy는-service-ip를-실제-파드로-연결한다">19. kube-proxy는 Service IP를 실제 파드로 연결한다</a></p>
+<p>Service를 만들어도 그 자체는 서버가 아니다. 노드마다 전달 규칙을 만들어 Service IP로 온 패킷을 Pod로 보내는 건 kube-proxy라서, kube-proxy가 죽으면 이미 있던 규칙은 남지만 새로 바뀐 Pod와 Service가 반영되지 않는다 → <a href="19-kube-proxy.html#kube-proxy는-service-ip를-실제-파드로-연결한다">19. kube-proxy는 Service IP를 실제 파드로 연결한다</a></p>
 </section>
 <section class="concept" id="라벨과-selector">
 <h3>라벨과 selector</h3>
@@ -100,7 +103,7 @@
 <thead><tr><th>type</th><th>접근 범위</th><th>주소 예시</th><th>용도</th></tr></thead>
 <tbody>
 <tr><td><code>ClusterIP</code> (기본값)</td><td>클러스터 안</td><td><code>frontend-svc:80</code></td><td>Pod끼리 내부 통신</td></tr>
-<tr><td><code>NodePort</code></td><td>밖에서 <code>노드IP:30000~32767</code></td><td><code>노드IP:30080</code></td><td>실습, 간단한 외부 노출</td></tr>
+<tr><td><code>NodePort</code></td><td>밖에서 <code>노드IP:30000~32767</code></td><td><code>노드IP:30080</code></td><td>연습, 간단한 외부 노출</td></tr>
 <tr><td><code>LoadBalancer</code></td><td>클라우드 LB 주소</td><td>AWS ELB 주소</td><td>운영 환경 외부 노출</td></tr>
 <tr><td><code>ExternalName</code></td><td>Pod 없이 외부 도메인 별칭</td><td><code>db.example.com</code></td><td>외부 서비스를 이름으로 부름</td></tr>
 </tbody>
@@ -126,32 +129,32 @@ kubectl get endpoints &lt;이름&gt;          <span class="c"># &lt;none&gt;이�
 <section class="concept" id="ingress는-규칙이고-컨트롤러가-실행한다">
 <h3>Ingress는 규칙이고 컨트롤러가 실행한다</h3>
 <p>Ingress 리소스는 <strong>"이 host·path는 이 Service로"라는 규칙(기록)</strong>이고, 실제로 요청을 받아 보내는 건 <strong>Ingress 컨트롤러</strong>(Traefik, ingress-nginx 같은 Pod)다. 컨트롤러가 없으면 Ingress를 만들어도 아무 일도 안 일어난다.</p>
-<p>⚠️ 실습에 나오는 ingress-nginx는 2026년 3월에 유지보수가 끝났다. 이미 설치된 것은 계속 돌지만 보안 패치가 나오지 않고, 쿠버네티스 프로젝트는 Gateway API로 옮기라고 권한다(<a href="https://www.kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/" target="_blank" rel="noopener">공지</a>). 끝난 건 이 컨트롤러이고 Ingress API가 아니다. 시험 범위에는 Ingress와 Gateway API가 모두 있다 → <a href="23-gateway-api.html">23</a></p>
+<p>⚠️ 예제에 자주 나오는 ingress-nginx는 2026년 3월에 유지보수가 끝났다. 이미 설치된 것은 계속 돌지만 보안 패치가 나오지 않고, 쿠버네티스 프로젝트는 Gateway API로 옮기라고 권한다(<a href="https://www.kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/" target="_blank" rel="noopener">공지</a>). 끝난 건 이 컨트롤러이고 Ingress API가 아니다. 시험 범위에는 Ingress와 Gateway API가 모두 있다 → <a href="23-gateway-api.html">23</a></p>
 <div class="code" data-lang="yaml"><pre><code><span class="k">apiVersion</span>: networking.k8s.io/v1
 <span class="k">kind</span>: Ingress
 <span class="k">metadata</span>:
-  <span class="k">name</span>: pay-ingress
-  <span class="k">namespace</span>: critical-space
+  <span class="k">name</span>: shop
+  <span class="k">namespace</span>: shop
   <span class="k">annotations</span>:
-    <span class="k">nginx.ingress.kubernetes.io/rewrite-target</span>: /   <span class="c"># /pay → / 로 바꿔서 전달</span>
+    <span class="k">nginx.ingress.kubernetes.io/rewrite-target</span>: /   <span class="c"># /api → / 로 바꿔서 전달</span>
 <span class="k">spec</span>:
   <span class="k">rules</span>:
-  - <span class="k">host</span>: app.kodekloud.local      <span class="c"># 생략하면 모든 도메인</span>
+  - <span class="k">host</span>: shop.example.com      <span class="c"># 생략하면 모든 도메인</span>
     <span class="k">http</span>:
       <span class="k">paths</span>:
-      - <span class="k">path</span>: /pay
+      - <span class="k">path</span>: /api
         <span class="k">pathType</span>: Prefix           <span class="c"># Exact | Prefix | ImplementationSpecific</span>
         <span class="k">backend</span>:
           <span class="k">service</span>:
-            <span class="k">name</span>: pay-service
+            <span class="k">name</span>: api
             <span class="k">port</span>:
-              <span class="k">number</span>: 8282         <span class="c"># Service의 port</span></code></pre></div>
+              <span class="k">number</span>: 8000         <span class="c"># Service의 port</span></code></pre></div>
 <div class="table-wrap"><table>
 <thead><tr><th>항목</th><th>의미</th></tr></thead>
 <tbody>
 <tr><td><code>host</code></td><td>요청의 도메인(Host 헤더)으로 구분. 같은 IP로 여러 사이트를 나눌 때 쓴다</td></tr>
-<tr><td><code>path</code> + <code>pathType</code></td><td>URL 경로로 구분. Prefix는 <code>/pay/...</code>까지 포함한다</td></tr>
-<tr><td><code>rewrite-target</code></td><td>백엔드에 보낼 때 경로를 바꾼다. 앱이 <code>/pay</code>를 모르면 이게 없을 때 404가 난다</td></tr>
+<tr><td><code>path</code> + <code>pathType</code></td><td>URL 경로로 구분. Prefix는 <code>/api/...</code>까지 포함한다</td></tr>
+<tr><td><code>rewrite-target</code></td><td>백엔드에 보낼 때 경로를 바꾼다. 앱이 <code>/api</code>를 모르면 이게 없을 때 404가 난다</td></tr>
 <tr><td><code>ingressClassName</code></td><td>어느 컨트롤러가 처리할지. <code>kubectl get ingressclass</code>의 이름을 <code>spec.ingressClassName</code>에 적는다. 위 예시처럼 생략하면 기본(default) IngressClass가 있어야 한다. 명령형은 <code>--class=&lt;이름&gt;</code></td></tr>
 <tr><td>default backend</td><td>어떤 규칙에도 안 맞는 요청이 가는 곳</td></tr>
 </tbody>
@@ -161,66 +164,97 @@ kubectl get endpoints &lt;이름&gt;          <span class="c"># &lt;none&gt;이�
 <h3>Ingress에서 자주 막혔던 것</h3>
 <ul>
 <li class="warn">⚠️ <code>kubectl get all</code>에는 Ingress가 안 나온다. <code>kubectl get ingress -A</code>로 본다.</li>
-<li>annotation 이름은 <strong>컨트롤러마다</strong> 달라서 <code>kubectl explain</code>으로는 못 찾는다(<code>metadata.annotations</code>는 자유 형식). 실습의 Traefik은 nginx 호환 provider로 떠 있어서 <code>nginx.ingress.kubernetes.io/rewrite-target</code>이 동작했다.</li>
+<li>annotation 이름은 <strong>컨트롤러마다</strong> 달라서 <code>kubectl explain</code>으로는 못 찾는다(<code>metadata.annotations</code>는 자유 형식). 아래 예의 <code>nginx.ingress.kubernetes.io/...</code>는 ingress-nginx용이고, 다른 컨트롤러에서는 무시될 수 있다.</li>
 <li class="warn">⚠️ <code>rewrite-target</code> 예시는 kubernetes.io의 Ingress 문서 중 v1.33 판(minimal-ingress 예시)에 있었다. 2026-12-17에 확인하니 <code>kubernetes/website</code> 저장소에서는 release-1.33 브랜치에만 있고 1.34~1.37과 main의 Ingress 문서에는 없다. v1.33 문서 서버(<code>v1-33.docs.kubernetes.io</code>)는 인증서 오류로 열리지 않았다. 시험 중 문서에서 못 찾을 수 있으니 <code>nginx.ingress.kubernetes.io/rewrite-target: /</code>은 외워 둔다.</li>
-<li>default backend는 Ingress의 <code>spec.defaultBackend</code>에 있으면 <code>kubectl describe ingress</code>에 나오고, 없으면 컨트롤러 설정에서 찾는다. 실습에서는 Traefik Pod의 args에 <code>app-space/default-backend-service</code>가 적혀 있었다.</li>
-<li>네임스페이스 오타(<code>app-sapce</code>)는 에러 없이 "No resources found"만 나온다.</li>
+<li>default backend는 Ingress의 <code>spec.defaultBackend</code>에 있으면 <code>kubectl describe ingress</code>에 나오고, 없으면 컨트롤러 설정에서 찾는다. 컨트롤러 Pod의 실행 인자에 적혀 있기도 하다.</li>
+<li>네임스페이스 이름을 잘못 적으면 에러 없이 "No resources found"만 나온다.</li>
 </ul>
 </section>
 <section class="concept" id="명령으로-빠르게-만들기">
 <h3>명령으로 빠르게 만들기</h3>
-<div class="code" data-lang="bash"><pre><code>kubectl create ingress pay-ingress -n critical-space \
-  --rule="app.kodekloud.local/pay*=pay-service:8282" \
+<div class="code" data-lang="bash"><pre><code>kubectl create ingress shop -n shop \
+  --rule="shop.example.com/api*=api:8000" \
   --annotation=nginx.ingress.kubernetes.io/rewrite-target=/
 <span class="c"># path 끝의 * = pathType Prefix, 없으면 Exact</span></code></pre></div>
 <p><code>--help</code>의 설명에는 "leading character '*'"라고 적혀 있지만, kubectl 소스(<code>create_ingress.go</code>)는 경로의 <strong>끝</strong>이 <code>*</code>인지 보고 Prefix로 바꾼다. 문서 예시도 <code>foo.com/path*=svc:8080</code>이다.</p>
 </section>
-<section class="concept" id="실습에서-본-요청-흐름-traefik과-nodeport-30080">
-<h3>실습에서 본 요청 흐름: Traefik과 NodePort 30080</h3>
-<div class="code"><pre><code>사용자 → 노드:30080 (Traefik Service, NodePort)
-      → Traefik Pod:8000
-      → Ingress 규칙 확인: /pay → pay-service:8282
-      → pay-service의 endpoints에서 Pod IP 확인
-      → Pod IP:8080 으로 직접 전달 (rewrite로 경로는 /)</code></pre></div>
-<ul>
-<li><strong>8282</strong>는 Service의 port다. Traefik은 이걸로 "어느 Service의 어느 포트 규칙인지" 찾고, 실제 패킷은 Pod의 targetPort <strong>8080</strong>으로 보낸다.</li>
-<li>30080을 쓰는 이유: 실습 환경엔 클라우드 LB가 없고, NodePort는 30000~32767만 쓸 수 있어서다.</li>
-<li>테스트: <code>curl http://localhost:30080/pay</code></li>
-<li>같은 일을 Gateway API로 하면 → <a href="23-gateway-api.html">23</a></li>
-</ul>
+<section class="concept" id="포트가-바뀌는-자리">
+<h3>포트가 바뀌는 자리</h3>
+<p>요청 하나가 들어올 때 포트 번호가 세 번 바뀐다. 어느 번호를 어디에 적는지 헷갈리면 이 그림을 본다.</p>
+<div class="code"><pre><code>브라우저 → 노드IP:31080      컨트롤러 Service의 nodePort
+        → 컨트롤러 Pod:8000   컨트롤러 Service의 targetPort
+        → 규칙 확인: shop.example.com/api → Service api의 8000번
+        → 앱 Pod:3000         Service api의 targetPort</code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>적는 곳</th><th>적는 포트</th></tr></thead>
+<tbody>
+<tr><td>Ingress의 <code>backend.service.port</code></td><td>앱 Service의 <code>port</code></td></tr>
+<tr><td>앱 Service의 <code>targetPort</code></td><td>앱이 실제로 듣는 포트</td></tr>
+<tr><td>브라우저나 curl 주소</td><td>컨트롤러 Service의 <code>nodePort</code></td></tr>
+</tbody>
+</table></div>
+<p>같은 일을 Gateway API로 하면 → <a href="23-gateway-api.html">23</a></p>
 </section>
 <section class="concept" id="ingress-host에는-도메인만-쓴다">
 <h3>Ingress host에는 도메인만 쓴다</h3>
-<p><code>--rule="watch.ecom-store.com:30093/video*=..."</code>처럼 host에 포트를 붙이면 에러가 난다. Ingress의 host에는 도메인 이름만 들어간다.</p>
-<div class="code"><pre><code>노드IP:30093 (ingress-nginx 컨트롤러 Service의 NodePort, 접속용 입구)
-  → ingress-nginx Pod
-  → Ingress 규칙 확인 (host · path)
-  → Service:8080 → Pod</code></pre></div>
+<p><code>host</code>에 <code>shop.example.com:31080</code>처럼 포트를 붙이면 만들어지지 않는다. nodePort는 컨트롤러로 들어가는 문 번호일 뿐이고 Ingress 어디에도 적지 않는다.</p>
+<div class="code" data-lang="bash"><pre><code><span class="c"># DNS가 없을 때 두 가지 방법으로 시험한다</span>
+curl -H "Host: shop.example.com" http://&lt;노드IP&gt;:31080/api
+curl --resolve shop.example.com:31080:&lt;노드IP&gt; http://shop.example.com:31080/api</code></pre></div>
+</section>
+<section class="concept" id="ingress에-https-붙이기">
+<h3>Ingress에 HTTPS 붙이기</h3>
+<p>인증서를 TLS Secret으로 만들고, Ingress의 <code>tls</code>에서 이름으로 가리킨다. Secret은 <strong>Ingress와 같은 네임스페이스</strong>에 있어야 한다.</p>
+<div class="code" data-lang="bash"><pre><code>openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout tls.key -out tls.crt \
+  -subj "/CN=shop.example.com" -addext "subjectAltName=DNS:shop.example.com"
+kubectl create secret tls shop-tls --cert=tls.crt --key=tls.key -n shop</code></pre></div>
+<div class="code" data-lang="yaml"><pre><code><span class="k">spec</span>:
+  <span class="k">tls</span>:
+  - <span class="k">hosts</span>: [shop.example.com]     <span class="c"># 아래 rules의 host와 같게</span>
+    <span class="k">secretName</span>: shop-tls
+  <span class="k">rules</span>:
+  - <span class="k">host</span>: shop.example.com
+    <span class="k">http</span>:
+      <span class="k">paths</span>:
+      - <span class="k">path</span>: /
+        <span class="k">pathType</span>: Prefix
+        <span class="k">backend</span>:
+          <span class="k">service</span>:
+            <span class="k">name</span>: web
+            <span class="k">port</span>:
+              <span class="k">number</span>: 80</code></pre></div>
+<div class="code" data-lang="bash"><pre><code>curl -k --resolve shop.example.com:443:&lt;컨트롤러 IP&gt; https://shop.example.com/ -v 2&gt;&amp;1 | grep subject</code></pre></div>
 <ul>
-<li>30093은 Ingress 컨트롤러 Service의 NodePort다. 브라우저나 curl로 들어올 때만 쓰고, Ingress 리소스에는 어디에도 넣지 않는다.</li>
-<li>Ingress 규칙의 포트는 백엔드 Service의 port(여기서는 8080)뿐이다.</li>
-<li>테스트할 때는 Host 헤더로 도메인을 준다: <code>curl -H "Host: watch.ecom-store.com" http://&lt;노드IP&gt;:30093/video</code></li>
+<li>명령으로는 규칙 뒤에 붙인다: <code>--rule="shop.example.com/*=web:80,tls=shop-tls"</code></li>
+<li class="warn">⚠️ 이름이 안 맞거나 Secret이 없으면 컨트롤러가 자기 기본 인증서를 보여 주기도 한다. 접속이 된다고 끝내지 말고 <code>subject</code>를 확인한다.</li>
+<li>TLS는 컨트롤러에서 풀린다. 뒤쪽 Service에는 보통 HTTP로 간다.</li>
 </ul>
 </section>
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<article class="lab" id="ingress-lightning-lab--ingress-vh-routing">
-<h3><span class="tag">Ingress</span> Lightning Lab · ingress-vh-routing</h3>
-<p class="lab-meta">CKAD Lightning Lab Part 2 · 2026-12-20</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="service-에러는-없는데-연결만-안-된다">
+<h3><span class="tag">Service</span> 에러는 없는데 연결만 안 된다</h3>
 <ul>
-<li class="situation"><p><strong>문제</strong> (원문을 기록하지 못해 요약): Ingress <code>ingress-vh-routing</code>을 만든다. <code>watch.ecom-store.com/video</code>는 <code>video-service:8080</code>, <code>apparels.ecom-store.com/wear</code>는 <code>apparels-service:8080</code>으로 보낸다. Ingress 컨트롤러는 NodePort 30093으로 열려 있다.</p></li>
-<li class="mine"><p><strong>내 답</strong>: ❌ <code>--rule</code>의 host에 <code>:30093</code>을 붙여서 생성 에러가 났다.</p></li>
-<li class="answer"><p><strong>답</strong>: ✅</p>
-<div class="code" data-lang="bash"><pre><code>kubectl create ingress ingress-vh-routing \
-  --rule="watch.ecom-store.com/video*=video-service:8080" \
-  --rule="apparels.ecom-store.com/wear*=apparels-service:8080" \
-  --annotation=nginx.ingress.kubernetes.io/rewrite-target=/
-kubectl describe ingress ingress-vh-routing</code></pre></div></li>
-<li class="why"><p><strong>해설</strong>: host에는 도메인만 쓴다. 30093은 컨트롤러 Service의 NodePort라 Ingress 리소스와 상관없다. path 끝의 <code>*</code>가 있으면 Prefix, 없으면 Exact다.</p></li>
-<li class="next"><p><strong>메모</strong>: 네임스페이스와 rewrite-target이 문제 조건이었는지는 기록하지 못했다. 문제 문장과 대조한다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#ingress-host에는-도메인만-쓴다">host에는 도메인만</a> · <a href="#명령으로-빠르게-만들기">kubectl create ingress</a></p></li>
+<li class="situation"><p><strong>몰랐던 것</strong>: Service도 Pod도 멀쩡해 보여서 앱을 의심했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>selector와 라벨이 한 글자만 달라도 에러 없이 연결만 끊긴다. Service가 찾은 Pod 목록이 비었는지부터 본다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get endpointslices -n shop -l kubernetes.io/service-name=web
+kubectl get svc web -n shop -o jsonpath='{.spec.selector}'; echo
+kubectl get pods -n shop --show-labels</code></pre></div></li>
+</ul>
+</article>
+<article class="lab" id="ingress-host에-포트를-붙였다가-거절당했다">
+<h3><span class="tag">Ingress</span> host에 포트를 붙였다가 거절당했다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 브라우저 주소에 포트가 있으니 규칙에도 똑같이 적었다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>Ingress의 host는 도메인만 받는다. 포트는 규칙이 아니라 접속하는 쪽에서 쓴다 → <a href="#ingress-host에는-도메인만-쓴다">Ingress host에는 도메인만 쓴다</a></p>
+<div class="code" data-lang="bash"><pre><code>kubectl create ingress shop -n shop --rule="shop.example.com/api*=api:8000"</code></pre></div>
+<ul>
+<li>경로 끝에 <code>*</code>가 있으면 Prefix, 없으면 Exact다.</li>
+</ul></li>
 </ul>
 </article>
 </section>

@@ -11,7 +11,7 @@
 <header class="topbar">
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">15. CNI 설치 · 교체와 NetworkPolicy</span>
-<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -20,7 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
-<li><a href="#정책은-그대로-cni만-바꿨더니-결과가-바뀌었다">정책은 그대로, CNI만 바꿨더니 결과가 바뀌었다</a></li>
+<li><a href="#정책은-있는데-막히지-않는다면">정책은 있는데 막히지 않는다면</a></li>
 <li><a href="#flannel과-calico-고르기">Flannel과 Calico 고르기</a></li>
 <li><a href="#flannel-설치">Flannel 설치</a></li>
 <li><a href="#cni-제거는-클러스터-리소스와-노드-파일-둘-다">CNI 제거는 클러스터 리소스와 노드 파일 둘 다</a></li>
@@ -29,15 +29,15 @@
 <li><a href="#cni를-바꾸면-기존-파드는-다시-만들어야-한다">CNI를 바꾸면 기존 파드는 다시 만들어야 한다</a></li>
 <li><a href="#정책이-안-먹으면-cni부터-확인한다">정책이 안 먹으면 CNI부터 확인한다</a></li>
 <li><a href="#networkpolicy-읽는-법-받는-쪽과-출발지">NetworkPolicy 읽는 법: 받는 쪽과 출발지</a></li>
-<li><a href="#시험-메모-문서-없이도-순서를-떠올릴-수-있어야-한다">시험 메모: 문서 없이도 순서를 떠올릴 수 있어야 한다</a></li>
+<li><a href="#전부-막고-필요한-것만-열기">전부 막고 필요한 것만 열기</a></li>
+<li><a href="#문서-없이-떠올릴-설치-순서">문서 없이 떠올릴 설치 순서</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
 <ol>
-<li><a href="#networkpolicy-q3--정책이-있는데-curl이-성공한-이유"><span class="tag">NetworkPolicy</span> Q3 · 정책이 있는데 curl이 성공한 이유</a></li>
-<li><a href="#cni-q5--flannel-제거"><span class="tag">CNI</span> Q5 · Flannel 제거</a></li>
-<li><a href="#cni-calico-설치-tigera-operator"><span class="tag">CNI</span> Calico 설치 (Tigera Operator)</a></li>
-<li><a href="#networkpolicy-q8--정리-정책이-드디어-동작"><span class="tag">NetworkPolicy</span> Q8 · 정리: 정책이 드디어 동작</a></li>
+<li><a href="#networkpolicy-정책을-만들었는데-아무것도-안-막힌다"><span class="tag">NetworkPolicy</span> 정책을 만들었는데 아무것도 안 막힌다</a></li>
+<li><a href="#cni-flannel을-지웠는데-흔적이-남는다"><span class="tag">CNI</span> Flannel을 지웠는데 흔적이 남는다</a></li>
+<li><a href="#cni-apply가-annotation이-너무-길다며-실패한다"><span class="tag">CNI</span> apply가 annotation이 너무 길다며 실패한다</a></li>
 </ol>
 </li>
 </ol>
@@ -52,16 +52,18 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
-<section class="concept" id="정책은-그대로-cni만-바꿨더니-결과가-바뀌었다">
-<h3>정책은 그대로, CNI만 바꿨더니 결과가 바뀌었다</h3>
-<ol>
-<li><strong>frontend → backend curl 성공</strong>: deny-backend 정책이 있는데도 통과했다. 원인은 flannel이 정책을 집행하지 않는 것.</li>
-<li><strong>flannel 제거</strong>: DaemonSet · ConfigMap · 노드의 net.d 설정 파일.</li>
-<li><strong>Calico 설치</strong>: CRD → Tigera Operator → Installation(cidr 수정).</li>
-<li><strong>앱 재시작</strong>으로 파드를 새로 만든다.</li>
-<li><strong>curl 타임아웃</strong>: 정책이 드디어 집행됐다.</li>
-</ol>
-<p>curl 타임아웃은 정책이 패킷을 버렸다는 신호일 수 있다. connection refused(포트에 아무도 없음)와는 뜻이 다르다.</p>
+<section class="concept" id="정책은-있는데-막히지-않는다면">
+<h3>정책은 있는데 막히지 않는다면</h3>
+<p>NetworkPolicy를 만들면 apiserver에는 잘 저장된다. 그런데 집행하는 CNI가 없으면 아무 일도 일어나지 않고, 경고도 나오지 않는다. 같은 정책이라도 CNI에 따라 결과가 달라진다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>상태</th><th>막아야 할 요청</th><th>이유</th></tr></thead>
+<tbody>
+<tr><td>Flannel만 있음</td><td>통과한다</td><td>정책을 읽는 프로그램이 없다</td></tr>
+<tr><td>Calico로 바꾼 직후, 옛 Pod</td><td>확실하지 않다</td><td>네트워크를 붙인 것이 옛 CNI다</td></tr>
+<tr><td>Calico로 바꾸고 Pod도 새로 만듦</td><td>타임아웃</td><td>정책이 집행된다</td></tr>
+</tbody>
+</table></div>
+<p>막히면 보통 타임아웃이 난다. <code>connection refused</code>는 도착은 했는데 그 포트에 아무도 없다는 뜻이라 원인이 다르다.</p>
 </section>
 <section class="concept" id="flannel과-calico-고르기">
 <h3>Flannel과 Calico 고르기</h3>
@@ -73,10 +75,9 @@
 </tbody>
 </table></div>
 <ul>
-<li>문제에 NetworkPolicy를 지원해야 한다는 조건이 있으면 Calico다.</li>
-<li>매니페스트나 URL을 주면 준 것을 쓴다.</li>
-<li>원래 쓰던 CNI가 망가졌으면 원래 것을 복구한다. <a href="18-pod-pending.html">18의 실습</a>은 노드 Conditions에 Flannel 기록이 있어서 Flannel이었다.</li>
-<li>수험생 후기에는 두 유형이 있다. NetworkPolicy 조건이 붙은 <a href="https://dev.to/thecybersidekick/install-calico-and-prove-networkpolicy-enforcement-cka-services-networking-28k6" target="_blank" rel="noopener">CNI 설치 문제</a>와 <a href="https://dev.to/thecybersidekick/install-a-cni-and-fix-the-flannel-pod-cidr-mismatch-cka-services-networking-5hf4" target="_blank" rel="noopener">Flannel 대역 불일치 문제</a>다. 공식으로 확인된 출제 범위는 아니다.</li>
+<li>NetworkPolicy를 써야 하면 Calico나 Cilium처럼 정책을 집행하는 것을 고른다.</li>
+<li>이미 정해진 매니페스트가 있으면 그것을 쓴다.</li>
+<li>원래 쓰던 CNI가 망가졌으면 원래 것을 복구한다. 무엇을 썼는지는 노드 Conditions의 옛 기록이나 <code>kubectl get ds -A</code>에 남아 있다 → <a href="18-pod-pending.html">18</a></li>
 </ul>
 </section>
 <section class="concept" id="flannel-설치">
@@ -130,13 +131,13 @@ ssh node01 'rm /etc/cni/net.d/10-flannel.conflist'</code></pre></div>
 </tbody>
 </table></div>
 <p>CRD가 없으면 주문서를 만들 수 없고, 오퍼레이터가 없으면 주문서를 읽고 실행할 주체가 없다. 그래서 순서가 중요하다.</p>
-<p>Calico 설치 (랩 기준 v3.31.6):</p>
+<p>Calico 설치 (v3.31.6 예):</p>
 <div class="code" data-lang="bash"><pre><code>kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.31.6/manifests/operator-crds.yaml
 kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.31.6/manifests/tigera-operator.yaml
 curl -O https://raw.githubusercontent.com/projectcalico/calico/v3.31.6/manifests/custom-resources.yaml
 
 grep -n cidr custom-resources.yaml        <span class="c"># 기본값 확인 (보통 192.168.0.0/16)</span>
-sed -i 's#cidr: 192.168.0.0/16#cidr: 172.17.0.0/16#' custom-resources.yaml
+sed -i 's#cidr: 192.168.0.0/16#cidr: 10.60.0.0/16#' custom-resources.yaml
 grep -n cidr custom-resources.yaml        <span class="c"># 바뀌었는지 확인</span>
 
 kubectl create -f custom-resources.yaml
@@ -148,10 +149,10 @@ kubectl get nodes                         <span class="c"># Ready</span></code><
 <span class="k">spec</span>:
   <span class="k">calicoNetwork</span>:
     <span class="k">ipPools</span>:
-    - <span class="k">cidr</span>: 172.17.0.0/16      <span class="c"># ← 이 값만 바꾼다 (기본 192.168.0.0/16)</span>
+    - <span class="k">cidr</span>: 10.60.0.0/16      <span class="c"># ← 이 값만 바꾼다 (기본 192.168.0.0/16)</span>
       <span class="c"># 나머지 필드는 그대로 둔다</span></code></pre></div>
 <ul>
-<li>eBPF용 <code>custom-resources-bpf.yaml</code>이 따로 있다. 랩은 iptables 기반 표준 데이터플레인을 요구했으므로 <code>custom-resources.yaml</code>을 쓴다.</li>
+<li>eBPF용 <code>custom-resources-bpf.yaml</code>이 따로 있다. eBPF를 쓸 이유가 따로 없으면 표준 <code>custom-resources.yaml</code>을 쓴다.</li>
 <li>버전마다 CRD 파일 구성이 다르다. 예전 버전은 CRD가 <code>tigera-operator.yaml</code> 안에 들어 있어서 1단계가 따로 없다. 버전에 맞는 파일 이름은 주어진 URL이나 문서로 확인한다.</li>
 <li>위 파일 이름은 v3.30·v3.31 계열 문서를 기준으로 정리했고, v3.31.6 디렉터리를 직접 열어 확인하지는 못했다.</li>
 <li class="warn">⚠️ 2026-12-21의 <a href="https://docs.tigera.io/calico/latest/getting-started/kubernetes/self-managed-onprem/onpremises" target="_blank" rel="noopener">최신 문서(v3.33.1)</a>에서는 1단계 파일이 <code>v3_projectcalico_org.yaml</code>(쿠버네티스 1.36 이상)로 바뀌었다. 2·3단계 이름은 그대로다. 파일 이름보다 "CRD → 오퍼레이터 → custom-resources" 순서를 외운다.</li>
@@ -196,7 +197,7 @@ kubectl replace --force -f p.yaml</code></pre></div>
 <div class="code" data-lang="bash"><pre><code>ls /etc/cni/net.d
 kubectl get pods -A -o wide | grep -Ei 'flannel|calico|cilium|weave'
 kubectl get networkpolicy -A
-kubectl describe networkpolicy deny-backend -n &lt;네임스페이스&gt;
+kubectl describe networkpolicy api-allow-web -n &lt;네임스페이스&gt;
 kubectl get pods -A --show-labels | grep -E 'frontend|backend'
 kubectl get pod &lt;backend 파드&gt; -o jsonpath='{.spec.hostNetwork}'; echo</code></pre></div>
 <p>네임스페이스가 다르다는 것만으로 정책을 피할 수는 없다. ingress를 막는 정책이면 다른 네임스페이스에서 와도 막힌다.</p>
@@ -230,96 +231,91 @@ kubectl get pod &lt;backend 파드&gt; -o jsonpath='{.spec.hostNetwork}'; echo</
   - <span class="k">podSelector</span>: {matchLabels: {app: web}}</code></pre></div>
 <p class="warn">⚠️ egress를 제한하면 DNS(53번 포트, kube-dns)도 막혀서 Service 이름이 안 풀릴 수 있다. 이름으로 부르는 앱이면 DNS egress를 같이 열어 준다.</p>
 </section>
-<section class="concept" id="시험-메모-문서-없이도-순서를-떠올릴-수-있어야-한다">
-<h3>시험 메모: 문서 없이도 순서를 떠올릴 수 있어야 한다</h3>
+<section class="concept" id="전부-막고-필요한-것만-열기">
+<h3>전부 막고 필요한 것만 열기</h3>
+<p>빈 <code>podSelector: {}</code>는 "이 네임스페이스의 모든 Pod"다. <code>policyTypes</code>만 적고 규칙을 안 쓰면 그 방향이 전부 막힌다.</p>
+<div class="code" data-lang="yaml"><pre><code><span class="k">apiVersion</span>: networking.k8s.io/v1
+<span class="k">kind</span>: NetworkPolicy
+<span class="k">metadata</span>:
+  <span class="k">name</span>: default-deny
+  <span class="k">namespace</span>: shop
+<span class="k">spec</span>:
+  <span class="k">podSelector</span>: {}
+  <span class="k">policyTypes</span>: [Ingress, Egress]
+---
+<span class="k">apiVersion</span>: networking.k8s.io/v1
+<span class="k">kind</span>: NetworkPolicy
+<span class="k">metadata</span>:
+  <span class="k">name</span>: web-out
+  <span class="k">namespace</span>: shop
+<span class="k">spec</span>:
+  <span class="k">podSelector</span>:
+    <span class="k">matchLabels</span>: {app: web}
+  <span class="k">policyTypes</span>: [Egress]
+  <span class="k">egress</span>:
+  - <span class="k">to</span>:                       <span class="c"># 규칙 1: DNS</span>
+    - <span class="k">namespaceSelector</span>:
+        <span class="k">matchLabels</span>: {kubernetes.io/metadata.name: kube-system}
+    <span class="k">ports</span>:
+    - {port: 53, protocol: UDP}
+    - {port: 53, protocol: TCP}
+  - <span class="k">to</span>:                       <span class="c"># 규칙 2: api의 8000~8010</span>
+    - <span class="k">podSelector</span>:
+        <span class="k">matchLabels</span>: {app: api}
+    <span class="k">ports</span>:
+    - <span class="k">port</span>: 8000
+      <span class="k">endPort</span>: 8010
+      <span class="k">protocol</span>: TCP</code></pre></div>
 <ul>
-<li><strong>허용 문서</strong>: CKA 응시 중 볼 수 있는 문서는 Kubernetes 문서와 블로그, Helm 문서, Gateway API 문서다. Calico 문서는 목록에 없다. 다만 문제별 Quick Reference 박스에 주어진 링크는 볼 수 있다 → <a href="20-exam.html#시험-중-볼-수-있는-자료">20</a></li>
-<li><strong>응시 후기 (2025-05-26 응시)</strong>: Flannel과 Calico 중 네트워크 정책을 지원하는 쪽을 골라 설치하고 노드의 PodCIDR에 맞게 구성하는 문제가 나왔다. tigera-operator.yaml URL만 주어졌고 custom-resources.yaml은 같은 디렉터리에서 찾았다. apply를 쓰다가 annotations Too long 에러로 끝내지 못했다고 한다. (<a href="https://medium.com/@dilancs/my-cka-story-with-new-cka-2025-february-changes-4de06a246e4f" target="_blank" rel="noopener">Medium 후기</a>)</li>
-<li>실제 시험 문제는 비공개라 위 내용은 개인 후기 수준의 근거다.</li>
+<li>규칙(<code>- to:</code>)끼리는 <strong>또는</strong>, 규칙 하나 안의 <code>to</code>와 <code>ports</code>는 <strong>그리고</strong>다.</li>
+<li class="warn">⚠️ 목적지마다 포트가 다르면 규칙을 나눈다. 한 규칙에 목적지 둘과 포트 둘을 같이 적으면 네 가지 조합이 모두 열린다.</li>
+<li><code>endPort</code>는 <code>port</code>와 같거나 커야 하고, <code>port</code>는 이름이 아니라 숫자여야 한다.</li>
+<li>양쪽을 다 막았다면 보내는 쪽 egress와 받는 쪽 ingress를 <strong>둘 다</strong> 열어야 한다. 허용된 연결의 응답은 따로 열지 않아도 된다.</li>
 </ul>
-<p>외워 둘 것: 파일 이름(CRD, tigera-operator, custom-resources)이 같은 manifests 경로에 있다는 것, create를 쓴다는 것, cidr을 클러스터 값에 맞춘다는 것, calico-system 파드와 노드 Ready를 확인한다는 것.</p>
-<div class="code"><pre><code>https://raw.githubusercontent.com/projectcalico/calico/&lt;버전&gt;/manifests/&lt;파일명&gt;</code></pre></div>
+</section>
+<section class="concept" id="문서-없이-떠올릴-설치-순서">
+<h3>문서 없이 떠올릴 설치 순서</h3>
+<p>Calico와 Flannel 문서는 시험 중 허용 목록에 없다. 도구별 링크가 필요하면 Quick Reference 상자에 나온다고 안내돼 있다 → <a href="20-exam.html#시험-중-볼-수-있는-자료">20</a>. 그래서 주소보다 순서를 외운다.</p>
+<ol>
+<li>클러스터의 Pod 대역을 확인한다: <code>--cluster-cidr</code></li>
+<li>매니페스트를 <strong>파일로 받는다.</strong> 바로 적용하면 대역을 고칠 틈이 없다.</li>
+<li>파일 안의 대역을 1번 값으로 바꾼다.</li>
+<li>적용한다. 큰 CRD가 있으면 <code>apply</code> 대신 <code>create</code>를 쓴다.</li>
+<li>CNI Pod가 Running인지, 노드가 Ready인지 본다.</li>
+<li>원래 있던 앱 Pod를 다시 만들고 통신을 확인한다.</li>
+</ol>
 </section>
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>8문제짜리 랩이다. 기록한 문제만 정리했다.</p>
-<article class="lab" id="networkpolicy-q3--정책이-있는데-curl이-성공한-이유">
-<h3><span class="tag">NetworkPolicy</span> Q3 · 정책이 있는데 curl이 성공한 이유</h3>
-<p class="lab-meta">CKA 연습 랩 · Question 3 of 8 · 2026-12-14</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="networkpolicy-정책을-만들었는데-아무것도-안-막힌다">
+<h3><span class="tag">NetworkPolicy</span> 정책을 만들었는데 아무것도 안 막힌다</h3>
 <ul>
-<li class="situation"><p><strong>문제</strong></p>
-<blockquote>
-<p>As you have seen, the curl command from the frontend app to the backend app succeeded and returned the NGINX welcome page. However, this should not be the expected behavior given that we have a deny-backend network policy in place to prohibit this from happening.</p>
-<p>Why did the curl command succeed?</p>
-</blockquote>
-<p>보기: The CNI in place does not support network policies / The network policy definition is incorrect / The namespace for the frontend pod is different / The pods are using host networking</p></li>
-<li class="answer"><p><strong>답</strong>: The CNI in place does not support network policies. 다음 문제(Q5)에서 랩이 "The Flannel CNI does not support NetworkPolicies"라고 직접 밝혔다.</p>
-<div class="code" data-lang="bash"><pre><code>ls /etc/cni/net.d
-kubectl get pods -A | grep -Ei 'flannel|calico|cilium|weave'
-kubectl describe networkpolicy deny-backend -n &lt;네임스페이스&gt;
-kubectl get pod &lt;backend 파드&gt; -o jsonpath='{.spec.hostNetwork}'; echo</code></pre></div></li>
-<li class="why"><p><strong>해설</strong>: 정책 정의 오류와 hostNetwork도 실제로 원인이 될 수 있어 명령으로 배제한다. 네임스페이스가 다르다는 것만으로는 정책을 피할 수 없다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#정책이-안-먹으면-cni부터-확인한다">정책 점검</a> · <a href="14-pod-network.html#cni는-규격-flannelcalico는-구현체">14. CNI란</a></p></li>
+<li class="situation"><p><strong>몰랐던 것</strong>: YAML이 틀린 줄 알고 라벨만 계속 고쳤다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>라벨을 보기 전에 <strong>집행하는 CNI가 있는지</strong>부터 본다. Flannel만 있으면 어떤 정책을 써도 통과한다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get pods -A -o wide | grep -Ei 'calico|cilium|flannel'
+kubectl describe networkpolicy api-allow-web -n shop    <span class="c"># PodSelector가 누구를 고르는지</span>
+kubectl get pods -n shop --show-labels</code></pre></div></li>
 </ul>
 </article>
-<article class="lab" id="cni-q5--flannel-제거">
-<h3><span class="tag">CNI</span> Q5 · Flannel 제거</h3>
-<p class="lab-meta">CKA 연습 랩 · Question 5 of 8 · 2026-12-14</p>
+<article class="lab" id="cni-flannel을-지웠는데-흔적이-남는다">
+<h3><span class="tag">CNI</span> Flannel을 지웠는데 흔적이 남는다</h3>
 <ul>
-<li class="situation"><p><strong>문제</strong></p>
-<blockquote>
-<p>The Flannel CNI does not support NetworkPolicies.</p>
-<p>Delete Flannel CNI.</p>
-</blockquote>
-<p>채점 항목: Flannel 컨트롤러 파드가 도는가 · Flannel ConfigMap이 있는가 · Flannel 설정 파일이 있는가 → 셋 다 없어야 한다</p></li>
-<li class="answer"><p><strong>풀이</strong>: DaemonSet과 ConfigMap을 지우고, 각 노드의 <code>/etc/cni/net.d</code>에서 flannel 설정 파일을 지운다.</p>
-<div class="code" data-lang="bash"><pre><code>kubectl get all -A | grep -i flannel
-kubectl delete ns kube-flannel                 <span class="c"># kube-flannel 네임스페이스에 있을 때</span>
-ls /etc/cni/net.d
-rm /etc/cni/net.d/10-flannel.conflist
-ssh node01 'rm /etc/cni/net.d/10-flannel.conflist'</code></pre></div></li>
-<li class="why"><p><strong>해설</strong>: 파드만 지우면 DaemonSet이 다시 만든다. net.d 파일은 노드의 로컬 파일이라 kubectl로 지워지지 않는다. kube-system에 설치돼 있으면 네임스페이스 대신 DaemonSet과 ConfigMap만 지운다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#cni-제거는-클러스터-리소스와-노드-파일-둘-다">flannel 제거</a> · <a href="14-pod-network.html#cni-에이전트는-daemonset으로-노드마다-뜬다">14. DaemonSet</a></p></li>
+<li class="situation"><p><strong>몰랐던 것</strong>: DaemonSet을 지웠으니 끝난 줄 알았는데 노드가 계속 옛 설정을 읽었다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>설정 파일은 클러스터가 아니라 <strong>노드 디스크</strong>에 있다. kubectl로는 안 지워지니 노드마다 들어가서 지운다.</p>
+<div class="code" data-lang="bash"><pre><code>ls /etc/cni/net.d                         <span class="c"># 남아 있는 파일 확인</span>
+sudo rm /etc/cni/net.d/10-flannel.conflist</code></pre></div></li>
 </ul>
 </article>
-<article class="lab" id="cni-calico-설치-tigera-operator">
-<h3><span class="tag">CNI</span> Calico 설치 (Tigera Operator)</h3>
-<p class="lab-meta">CKA 연습 랩 · 문제 번호 미기록 · 2026-12-14</p>
+<article class="lab" id="cni-apply가-annotation이-너무-길다며-실패한다">
+<h3><span class="tag">CNI</span> apply가 annotation이 너무 길다며 실패한다</h3>
 <ul>
-<li class="situation"><p><strong>요구사항</strong></p>
-<ul>
-<li>Calico 문서(v3.31)의 self-managed on-premises operator 설치 가이드를 따른다.</li>
-<li>명령의 버전은 <code>v3.31.6</code>으로 바꾼다.</li>
-<li>표준 Linux 데이터플레인(iptables 기반)을 쓰고, eBPF 데이터플레인은 쓰지 않는다.</li>
-<li>Tigera Operator와 CRD를 모두 설치하고, 문서 순서대로 진행한다.</li>
-<li>파드 네트워크 CIDR은 <code>172.17.0.0/16</code>. Installation 매니페스트의 <code>cidr</code>을 고친 뒤 적용한다.</li>
-<li><code>calico-system</code> 파드가 모두 Running인지 확인한다. <code>csi-node-driver</code> 에러는 무시해도 된다.</li>
-</ul></li>
-<li class="answer"><p><strong>풀이</strong></p>
-<div class="code" data-lang="bash"><pre><code>kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.31.6/manifests/operator-crds.yaml
-kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.31.6/manifests/tigera-operator.yaml
-curl -O https://raw.githubusercontent.com/projectcalico/calico/v3.31.6/manifests/custom-resources.yaml
-sed -i 's#cidr: 192.168.0.0/16#cidr: 172.17.0.0/16#' custom-resources.yaml
-grep -n cidr custom-resources.yaml
-kubectl create -f custom-resources.yaml
-watch kubectl get pods -n calico-system</code></pre></div></li>
-<li class="next"><p><strong>메모</strong>: 파일 이름은 v3.30·v3.31 계열 문서를 기준으로 정리했다. 랩에서는 주어진 문서 링크의 명령과 한 번 대조한다. apply 대신 create를 쓴다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#calico는-tigera-operator로-세-단계">Calico 설치</a> · <a href="#큰-crd-묶음은-apply-말고-create">create와 apply</a></p></li>
-</ul>
-</article>
-<article class="lab" id="networkpolicy-q8--정리-정책이-드디어-동작">
-<h3><span class="tag">NetworkPolicy</span> Q8 · 정리: 정책이 드디어 동작</h3>
-<p class="lab-meta">CKA 연습 랩 · Question 8 of 8 · 2026-12-14</p>
-<ul>
-<li class="situation"><p><strong>문제</strong></p>
-<blockquote>
-<p>The curl command times out following the installation of the Calico CNI, which supports Network Policies. As a result, the deny-backend policy began to take effect after the deployed applications were restarted.</p>
-</blockquote></li>
-<li class="why"><p><strong>해설</strong>: 기존 파드는 flannel이 붙여 준 네트워크를 갖고 있어서, 앱을 재시작해 파드를 새로 만들어야 Calico가 네트워크를 붙이고 정책을 집행한다. 타임아웃은 정책대로 막혔다는 뜻이다.</p></li>
-<li class="next"><p><strong>요약</strong>: 정책 YAML은 처음부터 그대로였고, 바뀐 건 CNI뿐이다. 그런데 결과가 "통과"에서 "차단"으로 바뀌었다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#정책은-그대로-cni만-바꿨더니-결과가-바뀌었다">랩 흐름</a> · <a href="#cni를-바꾸면-기존-파드는-다시-만들어야-한다">파드 재생성</a></p></li>
+<li class="situation"><p><strong>몰랐던 것</strong>: 늘 쓰던 <code>kubectl apply</code>가 CRD 묶음에서만 실패했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>apply는 YAML 전체를 annotation에 복사해 두는데 그 크기에 한도가 있다. 처음 설치라면 <code>kubectl create -f</code>, 이미 있으면 <code>kubectl apply --server-side -f</code>를 쓴다 → <a href="#큰-crd-묶음은-apply-말고-create">이유</a></p></li>
 </ul>
 </article>
 </section>
