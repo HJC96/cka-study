@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#volumes는-무엇을-volumemounts는-어디에">volumes는 무엇을, volumeMounts는 어디에</a></li>
 <li><a href="#pv와-pvc">PV와 PVC</a></li>
 <li><a href="#reclaim-policy-pvc를-지운-뒤-pv를-어떻게-할지">Reclaim Policy: PVC를 지운 뒤 PV를 어떻게 할지</a></li>
@@ -46,6 +47,14 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/storage.svg" width="760" height="642" alt="컨테이너의 volumeMounts가 Pod의 volumes를, volumes가 PVC를, PVC가 PV를 가리킨다. PV는 사람이 만들거나 StorageClass의 provisioner가 만든다. PVC를 지우면 reclaimPolicy대로 처리된다."></div>
+<figcaption>왼쪽 위에서 시작해 화살표를 따라가면 데이터가 실제로 있는 곳이 나온다. 숫자는 노트 번호다. <a href="../assets/storage.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
 <section class="concept" id="volumes는-무엇을-volumemounts는-어디에">
 <h3>volumes는 무엇을, volumeMounts는 어디에</h3>
 <p>Pod 볼륨 설정은 <strong>무엇을 쓸지(volumes)</strong>와 <strong>어디에 꽂을지(volumeMounts)</strong> 두 부분으로 나뉘고, <code>name</code>으로 둘을 연결한다.</p>

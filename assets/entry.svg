@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 814" width="760" height="814" role="img" aria-labelledby="ti">
+<title id="ti">입구와 네트워크 정책</title>
+<style>
+  svg { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; }
+  .panel { fill: #f3f5f8; stroke: #cdd4dc; }
+  .box { fill: #ffffff; stroke: #8a96a3; stroke-width: 1.5; }
+  .hub { fill: #e9efff; stroke: #2459d6; stroke-width: 2.5; }
+  .pod { fill: #e8f5ec; stroke: #1a7f37; stroke-width: 1.5; }
+  .soft { fill: none; stroke: #8a96a3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .t { fill: #1d2125; font-size: 17px; font-weight: 650; text-anchor: middle; }
+  .s { fill: #55616c; font-size: 13.5px; text-anchor: middle; }
+  .h { fill: #1d2125; font-size: 16px; font-weight: 700; }
+  .hs { fill: #55616c; font-size: 13.5px; }
+  .l { fill: #2459d6; font-size: 14px; font-weight: 650; text-anchor: middle; }
+  .n { fill: #2459d6; font-size: 12.5px; font-weight: 650; text-anchor: middle; }
+  .bad { fill: #fdecea; stroke: #c0392b; stroke-width: 1.5; }
+  .left { text-anchor: start; }
+  .line { fill: none; stroke: #55616c; stroke-width: 1.8; }
+  .dash { stroke-dasharray: 5 4; }
+  .head { fill: #55616c; }
+  .flow { fill: none; stroke: #2459d6; stroke-width: 3.2; }
+  .fhead { fill: #2459d6; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #171b20; } .panel { fill: #1e242b; stroke: #38414b; }
+    .box { fill: #171b20; stroke: #7b8794; } .hub { fill: #1b2840; stroke: #7aa7ff; }
+    .n { fill: #7aa7ff; } .bad { fill: #35191a; stroke: #ff8a80; }
+    .pod { fill: #142a1b; stroke: #56d364; } .soft { stroke: #7b8794; }
+    .t, .h { fill: #e4e7eb; } .s, .hs { fill: #a9b3bd; } .l { fill: #7aa7ff; }
+    .line { stroke: #a9b3bd; } .head { fill: #a9b3bd; }
+    .flow { stroke: #7aa7ff; } .fhead { fill: #7aa7ff; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="fhead" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="bg" width="760" height="814" rx="12"/>
+<rect class="panel" x="16" y="16" width="728" height="146" rx="12"/>
+<text class="h" x="30" y="42">Ingress: 규칙 한 장</text>
+<text class="hs" text-anchor="end" x="730" y="42">22</text>
+<rect class="box" x="30" y="60" width="113" height="84" rx="9"/>
+<text class="t" x="86.5" y="98.5">사용자</text>
+<text class="s" x="86.5" y="117.5">도메인으로</text>
+<path class="line" d="M143 102H184" marker-end="url(#a)" />
+<rect class="pod" x="185" y="60" width="195" height="84" rx="9"/>
+<text class="t" x="282.5" y="98.5">Ingress 컨트롤러</text>
+<text class="s" x="282.5" y="117.5">Traefik · nginx Pod</text>
+<path class="line" d="M380 102H421" marker-end="url(#a)" />
+<rect class="box" x="422" y="60" width="144" height="84" rx="9"/>
+<text class="t" x="494" y="98.5">Service</text>
+<text class="s" x="494" y="117.5">ClusterIP</text>
+<path class="line" d="M566 102H607" marker-end="url(#a)" />
+<rect class="pod" x="608" y="60" width="123" height="84" rx="9"/>
+<text class="t" x="669.5" y="98.5">앱 Pod</text>
+<text class="s" x="669.5" y="117.5">targetPort</text>
+<rect class="panel" x="16" y="178" width="728" height="276" rx="12"/>
+<text class="h" x="30" y="204">Gateway API: 역할별로 나눈 것</text>
+<text class="hs" text-anchor="end" x="730" y="204">23</text>
+<rect class="box" x="30" y="222" width="193" height="84" rx="9"/>
+<text class="t" x="126.5" y="251.5">GatewayClass</text>
+<text class="s" x="126.5" y="270.5">어떤 컨트롤러가</text>
+<text class="n" x="126.5" y="288.5">인프라 담당</text>
+<rect class="box" x="283" y="222" width="193" height="84" rx="9"/>
+<text class="t" x="379.5" y="251.5">Gateway</text>
+<text class="s" x="379.5" y="270.5">포트 · 프로토콜</text>
+<text class="n" x="379.5" y="288.5">운영 담당</text>
+<rect class="box" x="536" y="222" width="193" height="84" rx="9"/>
+<text class="t" x="632.5" y="251.5">HTTPRoute</text>
+<text class="s" x="632.5" y="270.5">경로 · 도메인</text>
+<text class="n" x="632.5" y="288.5">개발 담당</text>
+<path class="line" d="M282 264H225" marker-end="url(#a)" />
+<path class="line" d="M535 264H478" marker-end="url(#a)" />
+<text class="l" x="253" y="255">참조</text>
+<text class="l" x="507" y="255">참조</text>
+<path class="line" d="M633 306V343" marker-end="url(#a)" />
+<text class="l" style="text-anchor:end" x="619" y="330">backendRefs</text>
+<rect class="pod" x="290" y="344" width="190" height="84" rx="9"/>
+<text class="t" x="385" y="392">앱 Pod</text>
+<rect class="box" x="540" y="344" width="190" height="84" rx="9"/>
+<text class="t" x="635" y="373.5">Service</text>
+<text class="s" x="635" y="392.5">ClusterIP</text>
+<text class="n" x="635" y="410.5">22</text>
+<path class="line" d="M540 386H481" marker-end="url(#a)" />
+<rect class="soft" x="30" y="344" width="200" height="84" rx="9"/>
+<text class="t" x="130" y="373.5">다른 네임스페이스면</text>
+<text class="s" x="130" y="392.5">allowedRoutes</text>
+<text class="n" x="130" y="410.5">ReferenceGrant</text>
+<rect class="panel" x="16" y="470" width="728" height="146" rx="12"/>
+<text class="h" x="30" y="496">Service 타입: 어디까지 열까</text>
+<text class="hs" text-anchor="end" x="730" y="496">22</text>
+<rect class="box" x="30" y="514" width="205" height="84" rx="9"/>
+<text class="t" x="132.5" y="552.5">ClusterIP</text>
+<text class="s" x="132.5" y="571.5">클러스터 안에서만</text>
+<path class="line" d="M235 556H276" marker-end="url(#a)" />
+<text class="l" x="256" y="547.0">+</text>
+<rect class="box" x="277" y="514" width="205" height="84" rx="9"/>
+<text class="t" x="379.5" y="552.5">NodePort</text>
+<text class="s" x="379.5" y="571.5">노드IP:30000~32767</text>
+<path class="line" d="M482 556H523" marker-end="url(#a)" />
+<text class="l" x="503" y="547.0">+</text>
+<rect class="box" x="524" y="514" width="205" height="84" rx="9"/>
+<text class="t" x="626.5" y="552.5">LoadBalancer</text>
+<text class="s" x="626.5" y="571.5">바깥 로드밸런서</text>
+<rect class="panel" x="16" y="632" width="728" height="166" rx="12"/>
+<text class="h" x="30" y="658">NetworkPolicy: Pod 앞의 검문소</text>
+<text class="hs" text-anchor="end" x="730" y="658">CNI가 집행 · 15</text>
+<rect class="pod" x="30" y="676" width="198" height="84" rx="9"/>
+<text class="t" x="129" y="714.5">보내는 Pod</text>
+<text class="s" x="129" y="733.5">from · 라벨로 허용</text>
+<path class="line" d="M228 718H269" marker-end="url(#a)" />
+<rect class="hub" x="270" y="676" width="220" height="84" rx="9"/>
+<text class="t" x="380" y="714.5">ingress · egress 규칙</text>
+<text class="s" x="380" y="733.5">적힌 것만 통과</text>
+<path class="line" d="M490 718H531" marker-end="url(#a)" />
+<rect class="pod" x="532" y="676" width="198" height="84" rx="9"/>
+<text class="t" x="631" y="714.5">받는 Pod</text>
+<text class="s" x="631" y="733.5">podSelector</text>
+<text class="l" x="380" y="784">정책이 하나도 없으면 모두 허용. egress를 막으면 DNS(53)도 열어 줘야 한다</text>
+</svg>

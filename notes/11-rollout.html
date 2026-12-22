@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#롤링-업데이트와-롤백-명령어">롤링 업데이트와 롤백 명령어</a></li>
 <li><a href="#안에서는-replicaset이-교체된다">안에서는 ReplicaSet이 교체된다</a></li>
 <li><a href="#헷갈리기-쉬운-부분">헷갈리기 쉬운 부분</a></li>
@@ -43,6 +44,14 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/workload.svg" width="760" height="804" alt="도구가 만든 YAML이 apiserver에 기록되면 controller-manager가 ReplicaSet과 Pod를 만들고, scheduler가 taint, 라벨, requests, 배치 조건으로 노드를 거른다. HPA는 metrics-server의 값을 보고 replicas를 고친다."></div>
+<figcaption>Deployment를 만든 뒤 Pod가 노드에 자리 잡을 때까지. HPA는 replicas만 고치고, Pod를 만드는 건 늘 ReplicaSet이다. 숫자는 노트 번호다. <a href="../assets/workload.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
 <section class="concept" id="롤링-업데이트와-롤백-명령어">
 <h3>롤링 업데이트와 롤백 명령어</h3>
 <div class="code" data-lang="bash"><pre><code><span class="c"># 컨테이너 이름 확인 (create deployment로 만들면 이미지 이름을 따서 정해짐)</span>

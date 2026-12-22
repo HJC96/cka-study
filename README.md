@@ -4,9 +4,154 @@ KodeKloud CKA 실습을 하면서 몰랐던 개념과 직접 푼 실습 문제�
 
 ## 쿠버네티스 아키텍처
 
-![쿠버네티스 클러스터 아키텍처: 모든 구성요소가 kube-apiserver를 거치고, etcd에는 kube-apiserver만 접근한다](assets/architecture.svg)
+노트 32개가 다루는 내용을 한 장에 모은 지도다. 파란 숫자가 노트 번호다.
 
-번호는 `kubectl create deployment`를 쳤을 때의 처리 순서다. 설명과 요청 경로 그림은 `notes/01-architecture.html`에 있다.
+![CKA 노트 전체 지도: 구성요소마다 관련 노트 번호를 적었다](assets/map.svg)
+
+### 영역별 그림
+
+제목을 누르면 펼쳐진다.
+
+<details>
+<summary><b>구성요소와 처리 순서</b></summary>
+
+번호는 `kubectl create deployment`를 쳤을 때의 처리 순서다.
+
+![구성요소와 처리 순서](assets/architecture.svg)
+
+설명: `notes/01-architecture.html`
+
+</details>
+
+<details>
+<summary><b>요청이 Pod까지 가는 길</b></summary>
+
+![요청이 Pod까지 가는 길](assets/traffic.svg)
+
+설명: `notes/01-architecture.html`
+
+</details>
+
+<details>
+<summary><b>노드 네트워크: CNI와 kube-proxy</b></summary>
+
+kube-proxy는 커널에 Service 규칙을, CNI 에이전트는 라우팅을 써 두고, 패킷은 커널이 옮긴다.
+
+![노드 네트워크: CNI와 kube-proxy](assets/node-network.svg)
+
+설명: `notes/01-architecture.html`
+
+</details>
+
+<details>
+<summary><b>인증 · 권한</b></summary>
+
+사람, Pod, kubelet이 같은 문을 지난다. 401이면 ①, 403이면 ②를 본다.
+
+![인증 · 권한](assets/access.svg)
+
+설명: `notes/08-rbac.html`
+
+</details>
+
+<details>
+<summary><b>kubeconfig · Helm · Kustomize · CRD</b></summary>
+
+apiserver에 보낼 접속 정보와 YAML을 다루는 도구들.
+
+![kubeconfig · Helm · Kustomize · CRD](assets/tools.svg)
+
+설명: `notes/09-helm.html`
+
+</details>
+
+<details>
+<summary><b>배포 · 스케줄링</b></summary>
+
+Deployment를 만든 뒤 Pod가 노드에 자리 잡을 때까지. HPA는 replicas만 고치고, Pod를 만드는 건 늘 ReplicaSet이다.
+
+![배포 · 스케줄링](assets/workload.svg)
+
+설명: `notes/11-rollout.html`
+
+</details>
+
+<details>
+<summary><b>Pod 안쪽</b></summary>
+
+설정이 들어가는 길, 컨테이너끼리 나눠 쓰는 것, 로그가 나오는 길.
+
+![Pod 안쪽](assets/pod.svg)
+
+설명: `notes/26-pod-config.html`
+
+</details>
+
+<details>
+<summary><b>스토리지</b></summary>
+
+왼쪽 위에서 시작해 화살표를 따라가면 데이터가 실제로 있는 곳이 나온다.
+
+![스토리지](assets/storage.svg)
+
+설명: `notes/21-storage.html`
+
+</details>
+
+<details>
+<summary><b>IP 대역 · CNI · DNS · 앱 연결</b></summary>
+
+Pod의 IP가 어디서 오고, 이름이 어떻게 IP가 되는지.
+
+![IP 대역 · CNI · DNS · 앱 연결](assets/network.svg)
+
+설명: `notes/14-pod-network.html`
+
+</details>
+
+<details>
+<summary><b>Ingress · Gateway API · NetworkPolicy</b></summary>
+
+오브젝트가 서로 가리키는 순서로 그렸다. 실제 패킷은 많은 컨트롤러가 Service의 Pod 목록만 읽고 Pod IP로 바로 보낸다.
+
+![Ingress · Gateway API · NetworkPolicy](assets/entry.svg)
+
+설명: `notes/22-service-ingress.html`
+
+</details>
+
+<details>
+<summary><b>설치 · HA · 업그레이드 · etcd 백업</b></summary>
+
+클러스터를 만들고, 올리고, 되살리는 순서.
+
+![설치 · HA · 업그레이드 · etcd 백업](assets/lifecycle.svg)
+
+설명: `notes/29-kubeadm-install.html`
+
+</details>
+
+<details>
+<summary><b>노드 안 설정 파일 · 인증서</b></summary>
+
+고칠 파일이 어디 있는지 찾는 지도.
+
+![노드 안 설정 파일 · 인증서](assets/files.svg)
+
+설명: `notes/17-kubelet.html`
+
+</details>
+
+<details>
+<summary><b>장애 찾는 순서</b></summary>
+
+위에서부터 확인하고, 처음으로 "아니오"가 나온 줄에서 멈춘다.
+
+![장애 찾는 순서](assets/troubleshoot.svg)
+
+설명: `notes/25-network-debug.html`
+
+</details>
 
 ## 보는 법
 
@@ -26,11 +171,11 @@ open index.html
 
 | 시험 영역 | 배점 | 노트 |
 |---|---|---|
-| 클러스터 아키텍처 · 설치 · 구성 | 25% | 01 아키텍처, 02 업그레이드, 03 drain·taint, 04 인증서, 05 etcd, 06 CSR, 07 kubeconfig, 08 RBAC, 09 Helm, 10 Kustomize, 13 CRI·CNI |
-| 워크로드 · 스케줄링 | 15% | 11 롤링 업데이트, 12 사이드카·로그, 26 파드 스펙 |
+| 클러스터 아키텍처 · 설치 · 구성 | 25% | 01 아키텍처, 02 업그레이드, 03 drain·taint, 04 인증서, 05 etcd, 06 CSR, 07 kubeconfig, 08 RBAC, 09 Helm, 10 Kustomize, 13 CRI·CNI, 29 kubeadm 설치·HA, 30 CRD·오퍼레이터 |
+| 워크로드 · 스케줄링 | 15% | 11 롤링 업데이트, 12 사이드카·로그, 26 파드 스펙, 27 requests·limits와 HPA, 31 node affinity, 32 Secret |
 | 서비스 · 네트워킹 | 20% | 14 파드 네트워크, 15 CNI·NetworkPolicy, 22 Service·Ingress, 23 Gateway API |
 | 스토리지 | 10% | 21 PV·PVC·StorageClass |
-| 트러블슈팅 | 30% | 16 컨트롤 플레인, 17 kubelet, 18 Pod Pending, 19 kube-proxy, 24 2 tier 앱, 25 네트워킹 |
+| 트러블슈팅 | 30% | 16 컨트롤 플레인, 17 kubelet, 18 Pod Pending, 19 kube-proxy, 24 2 tier 앱, 25 네트워킹, 28 kubectl top·metrics-server |
 | 시험장 | | 20 시험 환경·자주 한 실수 |
 
 ## 저장소 구조
@@ -38,12 +183,12 @@ open index.html
 ```
 cka-study/
 ├── index.html          노트 목록, 시험 직전 체크리스트, 다시 볼 것, 업데이트 기록
-├── notes/              주제별 노트 26개 (01 ~ 26)
+├── notes/              주제별 노트 32개 (01 ~ 32)
 └── assets/
     ├── style.css       공통 스타일 (다크 모드 포함)
     ├── app.js          코드 복사, 정답 가리기, 목차 위치 표시
-    ├── architecture.svg  클러스터 아키텍처 그림
-    └── traffic.svg     요청이 Pod까지 가는 길
+    ├── map.svg        전체 지도
+    └── *.svg          영역별 그림 13장
 ```
 
 새 실습 문제를 추가하는 법과 템플릿은 `index.html`의 "실습 문제 추가하는 법"에 있다.

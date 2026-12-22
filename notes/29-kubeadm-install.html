@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>29. kubeadm 설치 · HA · CKA 오답노트</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/app.js" defer></script>
+</head>
+<body class="note-page">
+<header class="topbar">
+<a class="brand" href="../index.html">CKA 오답노트</a>
+<span class="crumb">29. kubeadm 설치 · HA</span>
+
+</header>
+<div class="layout">
+<nav class="toc" aria-label="이 페이지 목차">
+<details open>
+<summary>이 페이지</summary>
+<ol>
+<li><a href="#concepts">개념</a>
+<ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
+<li><a href="#전체-순서">전체 순서</a></li>
+<li><a href="#노드-준비">노드 준비</a></li>
+<li><a href="#kubeadm-init">kubeadm init</a></li>
+<li><a href="#워커-붙이기">워커 붙이기</a></li>
+<li><a href="#ha-컨트롤-플레인을-여러-대로">HA: 컨트롤 플레인을 여러 대로</a></li>
+</ol>
+</li>
+<li><a href="#labs">🧪 실습 문제</a></li>
+</ol>
+</details>
+</nav>
+<main class="content">
+<header class="page-head">
+<p class="eyebrow">NOTE 29</p>
+<h1>kubeadm 설치 · HA</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>노드 준비(swap·ip_forward·containerd) → <code>kubeadm init</code> → kubeconfig 복사 → <strong>CNI 설치</strong> → 워커에서 <code>kubeadm join</code>.<br>컨트롤 플레인을 늘릴 거면 처음 init할 때 <code>--control-plane-endpoint</code>.</p>
+<p>빈 서버에서 클러스터를 만드는 순서와, 컨트롤 플레인을 여러 대로 만드는 고가용성(HA) 구성이다. 이미 있는 클러스터를 올리는 법은 <a href="02-upgrade.html">02</a>. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령을 실제 클러스터에서 돌려 보지는 않았다.</p>
+</header>
+
+<section class="part concepts" id="concepts">
+<h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/lifecycle.svg" width="760" height="812" alt="노드 준비부터 kubeadm join까지의 설치 순서, 로드밸런서 뒤의 컨트롤 플레인 세 대, 업그레이드 다섯 단계, etcd 스냅샷을 만들고 복구하는 순서."></div>
+<figcaption>클러스터를 만들고, 올리고, 되살리는 순서. 숫자는 노트 번호다. <a href="../assets/lifecycle.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
+<section class="concept" id="전체-순서">
+<h3>전체 순서</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>단계</th><th>어디서</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td>1. 노드 준비</td><td>모든 노드</td><td>swap 끄기, ip_forward 켜기, containerd, kubeadm·kubelet·kubectl 설치</td></tr>
+<tr><td>2. <code>kubeadm init</code></td><td>첫 controlplane</td><td>인증서와 static pod 네 개를 만들고, kube-proxy와 CoreDNS를 올린다</td></tr>
+<tr><td>3. kubeconfig 복사</td><td>첫 controlplane</td><td><code>admin.conf</code>를 <code>~/.kube/config</code>로</td></tr>
+<tr><td>4. CNI 설치</td><td>첫 controlplane</td><td>이때까지 노드는 NotReady, CoreDNS는 Pending이 정상</td></tr>
+<tr><td>5. <code>kubeadm join</code></td><td>나머지 노드</td><td>init이 끝날 때 출력된 명령을 실행</td></tr>
+</tbody>
+</table></div>
+<p>kubeadm이 하지 <strong>않는</strong> 일: containerd와 kubelet 설치, CNI 설치. 그래서 1번과 4번을 직접 한다. 그림에서 각각 어디인지는 → <a href="01-architecture.html#아키텍처-그림">01</a></p>
+</section>
+<section class="concept" id="노드-준비">
+<h3>노드 준비</h3>
+<div class="code" data-lang="bash"><pre><code><span class="c"># swap 끄기. 재부팅 뒤에도 꺼져 있으려면 /etc/fstab의 swap 줄도 주석 처리</span>
+sudo swapoff -a
+
+<span class="c"># 패킷 전달 허용 (재부팅해도 유지)</span>
+cat &lt;&lt;EOF | sudo tee /etc/sysctl.d/k8s.conf
+net.ipv4.ip_forward = 1
+EOF
+sudo sysctl --system
+sysctl net.ipv4.ip_forward          <span class="c"># = 1 인지 확인</span></code></pre></div>
+<ul>
+<li>kubelet은 기본 설정에서 swap이 켜져 있으면 뜨지 않는다.</li>
+<li>컨트롤 플레인은 CPU 2개, 메모리 2GB 이상이 권장이다. CPU가 모자라면 init의 사전 점검(preflight)에서 막힌다.</li>
+<li>containerd의 cgroup 드라이버는 kubelet과 같아야 한다. kubeadm은 kubelet을 <code>systemd</code>로 설정하니 <code>/etc/containerd/config.toml</code>에서 <code>SystemdCgroup = true</code>로 두고 <code>systemctl restart containerd</code>.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead><tr><th>containerd</th><th>config.toml에서 SystemdCgroup이 있는 곳</th></tr></thead>
+<tbody>
+<tr><td>1.x</td><td><code>[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options]</code></td></tr>
+<tr><td>2.x</td><td><code>[plugins.'io.containerd.cri.v1.runtime'.containerd.runtimes.runc.options]</code></td></tr>
+</tbody>
+</table></div>
+<p>kubeadm·kubelet·kubectl 설치 (Ubuntu). 저장소 주소에 마이너 버전이 들어간다 → <a href="02-upgrade.html#pkgsk8sio는-마이너-버전마다-저장소가-따로다">02</a></p>
+<div class="code" data-lang="bash"><pre><code>sudo mkdir -p -m 755 /etc/apt/keyrings
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key \
+  | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' \
+  | sudo tee /etc/apt/sources.list.d/kubernetes.list
+sudo apt-get update
+sudo apt-get install -y kubelet kubeadm kubectl
+sudo apt-mark hold kubelet kubeadm kubectl</code></pre></div>
+<p>이 설치 명령 묶음은 문서 페이지를 끝까지 열지 못해 원문과 한 줄씩 대조하지는 못했다. 쓸 때는 <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/" target="_blank" rel="noopener">Installing kubeadm</a>에서 복사한다.</p>
+</section>
+<section class="concept" id="kubeadm-init">
+<h3>kubeadm init</h3>
+<div class="code" data-lang="bash"><pre><code>sudo kubeadm init \
+  --apiserver-advertise-address=192.168.0.10 \
+  --pod-network-cidr=10.244.0.0/16
+
+<span class="c"># init이 끝나면 화면에 나오는 세 줄</span>
+mkdir -p $HOME/.kube
+sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+sudo chown $(id -u):$(id -g) $HOME/.kube/config
+
+<span class="c"># CNI 설치 후 Ready 확인</span>
+kubectl get nodes</code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>플래그</th><th>뜻</th></tr></thead>
+<tbody>
+<tr><td><code>--pod-network-cidr</code></td><td>파드 IP 대역. CNI 매니페스트의 대역과 맞춘다 → <a href="15-cni-networkpolicy.html#flannel-설치">15</a></td></tr>
+<tr><td><code>--apiserver-advertise-address</code></td><td>apiserver가 알릴 이 노드의 IP. 랜카드가 여러 개일 때 지정</td></tr>
+<tr><td><code>--control-plane-endpoint</code></td><td>여러 컨트롤 플레인이 같이 쓸 주소(로드밸런서). HA에 필요</td></tr>
+<tr><td><code>--kubernetes-version</code></td><td>설치할 버전. 예: <code>v1.37.2</code></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>실패해서 다시 하려면 <code>sudo kubeadm reset</code> 후 init. reset은 그 노드의 클러스터 설정과 etcd 데이터를 지우니 쓰던 클러스터에서는 치지 않는다.</li>
+<li>init이 static pod를 기다리다 멈추면 kubelet부터 본다: <code>journalctl -u kubelet</code> → <a href="17-kubelet.html">17</a></li>
+</ul>
+</section>
+<section class="concept" id="워커-붙이기">
+<h3>워커 붙이기</h3>
+<div class="code" data-lang="bash"><pre><code><span class="c"># controlplane에서: join 명령을 통째로 다시 만든다</span>
+kubeadm token create --print-join-command
+
+<span class="c"># 워커에서: 출력된 줄을 root로 실행</span>
+sudo kubeadm join 192.168.0.10:6443 --token &lt;토큰&gt; \
+  --discovery-token-ca-cert-hash sha256:&lt;해시&gt;
+
+<span class="c"># controlplane에서 확인</span>
+kubectl get nodes</code></pre></div>
+<ul>
+<li class="warn">⚠️ 토큰은 24시간 뒤 만료된다. init 때 받은 줄이 안 되면 위 명령으로 새로 만든다.</li>
+<li>토큰은 "들어와도 되는 노드"임을, CA 해시는 "진짜 그 클러스터"임을 확인하는 값이다.</li>
+</ul>
+</section>
+<section class="concept" id="ha-컨트롤-플레인을-여러-대로">
+<h3>HA: 컨트롤 플레인을 여러 대로</h3>
+<div class="code" data-lang="text"><pre><code>kubectl · kubelet ──▶ 로드밸런서:6443 ──┬──▶ controlplane1  apiserver + etcd
+                                        ├──▶ controlplane2  apiserver + etcd
+                                        └──▶ controlplane3  apiserver + etcd</code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>구성</th><th>etcd 위치</th><th>최소 대수</th></tr></thead>
+<tbody>
+<tr><td>stacked (kubeadm 기본)</td><td>컨트롤 플레인 노드마다 하나씩</td><td>컨트롤 플레인 3대</td></tr>
+<tr><td>external etcd</td><td>별도 서버</td><td>컨트롤 플레인 3대 + etcd 3대</td></tr>
+</tbody>
+</table></div>
+<div class="code" data-lang="bash"><pre><code><span class="c"># 1. 로드밸런서가 첫 노드까지 닿는지. connection refused는 정상, timeout이면 연결 문제</span>
+nc -zv -w 2 &lt;로드밸런서 IP&gt; 6443
+
+<span class="c"># 2. 첫 controlplane</span>
+sudo kubeadm init --control-plane-endpoint "&lt;로드밸런서 DNS&gt;:6443" --upload-certs
+
+<span class="c"># 3. CNI 설치 후, 나머지 controlplane에서</span>
+sudo kubeadm join &lt;로드밸런서 DNS&gt;:6443 --token &lt;토큰&gt; \
+  --discovery-token-ca-cert-hash sha256:&lt;해시&gt; \
+  --control-plane --certificate-key &lt;인증서 키&gt;</code></pre></div>
+<ul>
+<li>워커 join과 다른 점은 <code>--control-plane</code>과 <code>--certificate-key</code> 두 개다.</li>
+<li><code>--upload-certs</code>는 컨트롤 플레인끼리 나눠 쓸 인증서를 클러스터에 잠시 올린다. <strong>2시간 뒤 지워지므로</strong> 늦었으면 <code>sudo kubeadm init phase upload-certs --upload-certs</code>로 새 키를 받는다.</li>
+<li>etcd는 과반수가 살아 있어야 쓰기가 된다. 3대면 1대, 5대면 2대까지 잃어도 된다. 4대는 3대와 똑같이 1대만 버틴다. 그래서 홀수로 둔다.</li>
+<li>apiserver는 모두 동시에 일하고, scheduler와 controller-manager는 한 대만 일하고 나머지는 대기한다(leader election). 누가 맡았는지는 <code>kubectl -n kube-system get lease</code>.</li>
+</ul>
+<p>출처: <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/" target="_blank" rel="noopener">HA 클러스터 만들기</a>, <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/ha-topology/" target="_blank" rel="noopener">HA topology</a>, <a href="https://kubernetes.io/docs/setup/production-environment/container-runtimes/" target="_blank" rel="noopener">Container Runtimes</a></p>
+</section>
+</section>
+
+<section class="part labs" id="labs">
+<h2>🧪 실습 문제</h2>
+<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+</section>
+
+<nav class="pager">
+<a class="prev" href="28-metrics-top.html"><span>← 이전</span>28. kubectl top · metrics-server</a>
+<a class="next" href="30-crd-operator.html"><span>다음 →</span>30. CRD · 오퍼레이터</a>
+</nav>
+</main>
+</div>
+</body>
+</html>

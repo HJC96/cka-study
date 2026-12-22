@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#포트는-앱이-정하고-yaml은-맞춰-준다">포트는 앱이 정하고 YAML은 맞춰 준다</a></li>
 <li><a href="#probe가-실패하면-describe--exec--수정">Probe가 실패하면 describe → exec → 수정</a></li>
 <li><a href="#job과-cronjob-필드는-jobtemplatespec-바로-아래">Job과 CronJob 필드는 jobTemplate.spec 바로 아래</a></li>
@@ -47,6 +48,14 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/pod.svg" width="760" height="668" alt="ConfigMap, Secret, Downward API가 Pod로 들어가고, Pod 안에서 앱 컨테이너와 사이드카가 emptyDir을 나눠 쓴다. kubelet은 probe와 limits를 지켜보고, 표준 출력은 노드의 로그 파일을 거쳐 kubectl logs로 나온다."></div>
+<figcaption>설정이 들어가는 길, 컨테이너끼리 나눠 쓰는 것, 로그가 나오는 길. 숫자는 노트 번호다. <a href="../assets/pod.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
 <section class="concept" id="포트는-앱이-정하고-yaml은-맞춰-준다">
 <h3>포트는 앱이 정하고 YAML은 맞춰 준다</h3>
 <div class="table-wrap"><table>
@@ -152,7 +161,7 @@ kubectl replace --force -f pod.yaml</code></pre></div>
   <span class="k">nodeSelector</span>:               <span class="c"># 꼭 이 노드에 두려면 같이 쓴다</span>
     <span class="k">kubernetes.io/hostname</span>: node01</code></pre></div>
 <ul>
-<li>toleration은 허용일 뿐 강제가 아니다. taint가 없는 다른 노드에도 갈 수 있으니, 특정 노드에 확실히 두려면 <code>nodeSelector</code>(또는 nodeAffinity)를 더한다.</li>
+<li>toleration은 허용일 뿐 강제가 아니다. taint가 없는 다른 노드에도 갈 수 있으니, 특정 노드에 확실히 두려면 <code>nodeSelector</code>(또는 nodeAffinity → <a href="31-affinity.html">31</a>)를 더한다.</li>
 <li>노드에 taint가 여러 개면 파드는 그 전부를 용인해야 그 노드에 갈 수 있다.</li>
 <li>taint는 파드 생성 자체를 막지 않는다. 배치만 영향을 받아 갈 곳이 없으면 Pending이 된다.</li>
 <li>실제로 어느 노드에 떴는지는 <code>kubectl get pod -o wide</code>의 NODE 열로 확인한다. hostPath는 kubectl을 치는 머신이 아니라 파드가 뜬 노드의 경로라서, 이것도 <code>-o wide</code>로 확인한다.</li>
@@ -160,7 +169,7 @@ kubectl replace --force -f pod.yaml</code></pre></div>
 </section>
 <section class="concept" id="configmap을-파드에-넣는-세-가지-방법">
 <h3>ConfigMap을 파드에 넣는 세 가지 방법</h3>
-<p>ConfigMap은 설정값을 이미지와 분리해 key-value로 저장한 것이다.</p>
+<p>ConfigMap은 설정값을 이미지와 분리해 key-value로 저장한 것이다. 비밀번호 같은 값은 Secret에 넣고, 넣는 법은 거의 같다 → <a href="32-secret.html#파드에-넣기">32</a></p>
 <div class="table-wrap"><table>
 <thead><tr><th>방법</th><th>넣는 단위</th><th>어디에 쓰나</th></tr></thead>
 <tbody>
@@ -227,8 +236,8 @@ kubectl get cronjob dice</code></pre></div></li>
 </section>
 
 <nav class="pager">
-<a class="prev" href="24-two-tier-app.html"><span>← 이전</span>24. 2 tier 앱 트러블슈팅</a>
-<a class="next" href="../index.html"><span>다음 →</span>목차로</a>
+<a class="prev" href="25-network-debug.html"><span>← 이전</span>25. 네트워킹 트러블슈팅 전체 그림</a>
+<a class="next" href="27-hpa.html"><span>다음 →</span>27. requests · limits와 HPA</a>
 </nav>
 </main>
 </div>

@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 812" width="760" height="812" role="img" aria-labelledby="ti">
+<title id="ti">설치와 업그레이드, 백업</title>
+<style>
+  svg { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; }
+  .panel { fill: #f3f5f8; stroke: #cdd4dc; }
+  .box { fill: #ffffff; stroke: #8a96a3; stroke-width: 1.5; }
+  .hub { fill: #e9efff; stroke: #2459d6; stroke-width: 2.5; }
+  .pod { fill: #e8f5ec; stroke: #1a7f37; stroke-width: 1.5; }
+  .soft { fill: none; stroke: #8a96a3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .t { fill: #1d2125; font-size: 17px; font-weight: 650; text-anchor: middle; }
+  .s { fill: #55616c; font-size: 13.5px; text-anchor: middle; }
+  .h { fill: #1d2125; font-size: 16px; font-weight: 700; }
+  .hs { fill: #55616c; font-size: 13.5px; }
+  .l { fill: #2459d6; font-size: 14px; font-weight: 650; text-anchor: middle; }
+  .n { fill: #2459d6; font-size: 12.5px; font-weight: 650; text-anchor: middle; }
+  .bad { fill: #fdecea; stroke: #c0392b; stroke-width: 1.5; }
+  .left { text-anchor: start; }
+  .line { fill: none; stroke: #55616c; stroke-width: 1.8; }
+  .dash { stroke-dasharray: 5 4; }
+  .head { fill: #55616c; }
+  .flow { fill: none; stroke: #2459d6; stroke-width: 3.2; }
+  .fhead { fill: #2459d6; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #171b20; } .panel { fill: #1e242b; stroke: #38414b; }
+    .box { fill: #171b20; stroke: #7b8794; } .hub { fill: #1b2840; stroke: #7aa7ff; }
+    .n { fill: #7aa7ff; } .bad { fill: #35191a; stroke: #ff8a80; }
+    .pod { fill: #142a1b; stroke: #56d364; } .soft { stroke: #7b8794; }
+    .t, .h { fill: #e4e7eb; } .s, .hs { fill: #a9b3bd; } .l { fill: #7aa7ff; }
+    .line { stroke: #a9b3bd; } .head { fill: #a9b3bd; }
+    .flow { stroke: #7aa7ff; } .fhead { fill: #7aa7ff; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="fhead" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="bg" width="760" height="812" rx="12"/>
+<rect class="panel" x="16" y="16" width="728" height="146" rx="12"/>
+<text class="h" x="30" y="42">설치</text>
+<text class="hs" text-anchor="end" x="730" y="42">29</text>
+<rect class="box" x="30" y="60" width="152" height="84" rx="9"/>
+<text class="t" x="106" y="98.5">노드 준비</text>
+<text class="s" x="106" y="117.5">swap · containerd</text>
+<path class="line" d="M182 102H211" marker-end="url(#a)" />
+<rect class="box" x="212" y="60" width="152" height="84" rx="9"/>
+<text class="t" x="288" y="98.5">kubeadm init</text>
+<text class="s" x="288" y="117.5">첫 controlplane</text>
+<path class="line" d="M364 102H393" marker-end="url(#a)" />
+<rect class="box" x="394" y="60" width="152" height="84" rx="9"/>
+<text class="t" x="470" y="89.5">CNI 설치</text>
+<text class="s" x="470" y="108.5">그 전엔 NotReady</text>
+<text class="n" x="470" y="126.5">15</text>
+<path class="line" d="M546 102H575" marker-end="url(#a)" />
+<rect class="box" x="576" y="60" width="152" height="84" rx="9"/>
+<text class="t" x="652" y="98.5">kubeadm join</text>
+<text class="s" x="652" y="117.5">워커 추가</text>
+<rect class="panel" x="16" y="178" width="728" height="176" rx="12"/>
+<text class="h" x="30" y="204">컨트롤 플레인 여러 대 (HA)</text>
+<text class="hs" text-anchor="end" x="730" y="204">29</text>
+<rect class="box" x="30" y="234" width="190" height="84" rx="9"/>
+<text class="t" x="125" y="272.5">로드밸런서</text>
+<text class="s" x="125" y="291.5">6443</text>
+<rect class="box" x="290" y="216" width="440" height="36" rx="9"/>
+<text class="t" x="510" y="240">controlplane1: apiserver + etcd</text>
+<rect class="box" x="290" y="260" width="440" height="36" rx="9"/>
+<text class="t" x="510" y="284">controlplane2: apiserver + etcd</text>
+<rect class="box" x="290" y="304" width="440" height="36" rx="9"/>
+<text class="t" x="510" y="328">controlplane3: apiserver + etcd</text>
+<path class="line" d="M220 276H255M255 234V322"/>
+<path class="line" d="M255 234H289" marker-end="url(#a)" />
+<path class="line" d="M255 278H289" marker-end="url(#a)" />
+<path class="line" d="M255 322H289" marker-end="url(#a)" />
+<rect class="panel" x="16" y="370" width="728" height="146" rx="12"/>
+<text class="h" x="30" y="396">업그레이드: 한 노드씩, 마이너 하나씩</text>
+<text class="hs" text-anchor="end" x="730" y="396">02 · 03</text>
+<rect class="box" x="30" y="414" width="121" height="84" rx="9"/>
+<text class="t" x="90.5" y="452.5">kubeadm</text>
+<text class="s" x="90.5" y="471.5">apt로 올림</text>
+<path class="line" d="M151 456H174" marker-end="url(#a)" />
+<rect class="box" x="175" y="414" width="121" height="84" rx="9"/>
+<text class="t" x="235.5" y="452.5">upgrade</text>
+<text class="s" x="235.5" y="471.5">apply 또는 node</text>
+<path class="line" d="M296 456H319" marker-end="url(#a)" />
+<rect class="box" x="320" y="414" width="121" height="84" rx="9"/>
+<text class="t" x="380.5" y="452.5">drain</text>
+<text class="s" x="380.5" y="471.5">Pod 비우기</text>
+<path class="line" d="M441 456H464" marker-end="url(#a)" />
+<rect class="box" x="465" y="414" width="121" height="84" rx="9"/>
+<text class="t" x="525.5" y="452.5">kubelet</text>
+<text class="s" x="525.5" y="471.5">올리고 재시작</text>
+<path class="line" d="M586 456H609" marker-end="url(#a)" />
+<rect class="box" x="610" y="414" width="121" height="84" rx="9"/>
+<text class="t" x="670.5" y="452.5">uncordon</text>
+<text class="s" x="670.5" y="471.5">다시 받기</text>
+<rect class="panel" x="16" y="532" width="728" height="264" rx="12"/>
+<text class="h" x="30" y="558">etcd 백업과 복구</text>
+<text class="hs" text-anchor="end" x="730" y="558">05</text>
+<rect class="box" x="30" y="576" width="189" height="84" rx="9"/>
+<text class="t" x="124.5" y="614.5">etcd</text>
+<text class="s" x="124.5" y="633.5">2379 · 인증서 3개</text>
+<path class="line" d="M219 618H260" marker-end="url(#a)" />
+<rect class="box" x="261" y="576" width="214" height="84" rx="9"/>
+<text class="t" x="368" y="614.5">snapshot save</text>
+<text class="s" x="368" y="633.5">etcdctl</text>
+<path class="line" d="M475 618H516" marker-end="url(#a)" />
+<rect class="box" x="517" y="576" width="214" height="84" rx="9"/>
+<text class="t" x="624" y="614.5">스냅샷 파일</text>
+<text class="s" x="624" y="633.5">모든 기록 · Secret 포함</text>
+<rect class="box" x="30" y="692" width="214" height="84" rx="9"/>
+<text class="t" x="137" y="730.5">snapshot restore</text>
+<text class="s" x="137" y="749.5">etcdutl · 새 폴더로</text>
+<path class="line" d="M244 734H285" marker-end="url(#a)" />
+<rect class="box" x="286" y="692" width="214" height="84" rx="9"/>
+<text class="t" x="393" y="730.5">etcd.yaml</text>
+<text class="s" x="393" y="749.5">hostPath를 새 폴더로</text>
+<path class="line" d="M500 734H541" marker-end="url(#a)" />
+<rect class="box" x="542" y="692" width="189" height="84" rx="9"/>
+<text class="t" x="636.5" y="730.5">etcd 재시작</text>
+<text class="s" x="636.5" y="749.5">kubelet이 띄움</text>
+<path class="line" d="M640 660V676H120V691" marker-end="url(#a)" />
+</svg>

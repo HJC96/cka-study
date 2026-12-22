@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#다섯-부품-중-service만-프로세스가-아니다">다섯 부품 중 Service만 프로세스가 아니다</a></li>
 <li><a href="#이름으로-부르면-dns-질의도-본-요청도-커널-규칙을-지난다">요청이 가는 길</a></li>
 <li><a href="#안쪽파드부터-바깥이름으로-한-칸씩-넓힌다">점검 순서</a></li>
@@ -46,6 +47,14 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/troubleshoot.svg" width="760" height="848" alt="kubectl, 노드, Pod, Pod IP, EndpointSlice, ClusterIP, 이름, 바깥 접속을 차례로 확인하고, 막힌 단계마다 볼 구성요소를 알려 주는 흐름도."></div>
+<figcaption>위에서부터 확인하고, 처음으로 "아니오"가 나온 줄에서 멈춘다. 숫자는 노트 번호다. <a href="../assets/troubleshoot.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
 
 <section class="concept" id="다섯-부품-중-service만-프로세스가-아니다">
 <h3>다섯 부품 중 Service만 프로세스가 아니다</h3>
@@ -60,7 +69,7 @@
 <tr><td>kube-proxy</td><td>Service IP를 파드 IP로 바꾸는 규칙을 노드마다 쓴다</td><td>VIP를 멤버 IP로 바꾸는 NAT 설정 담당자</td><td>파드 IP로는 되는데 ClusterIP로는 안 됨</td></tr>
 </tbody>
 </table></div>
-<p>CNI 구조는 <a href="14-pod-network.html">14</a>와 <a href="13-cri-cni.html#파드가-네트워크를-얻기까지">13. 파드가 네트워크를 얻기까지</a>, kube-proxy 설정 파일 구조는 <a href="19-kube-proxy.html#configmap을-볼륨으로-붙이면-키-하나가-파일-하나">19. ConfigMap 마운트</a>에 있다.</p>
+<p>한 장으로 보려면 → <a href="01-architecture.html#노드-네트워크-cni와-kube-proxy">01의 노드 네트워크 그림</a>. CNI 구조는 <a href="14-pod-network.html">14</a>와 <a href="13-cri-cni.html#파드가-네트워크를-얻기까지">13. 파드가 네트워크를 얻기까지</a>, kube-proxy 설정 파일 구조는 <a href="19-kube-proxy.html#configmap을-볼륨으로-붙이면-키-하나가-파일-하나">19. ConfigMap 마운트</a>에 있다.</p>
 </section>
 
 <section class="concept" id="이름으로-부르면-dns-질의도-본-요청도-커널-규칙을-지난다">
@@ -380,7 +389,7 @@ cat /root/CKA/nginx.svc /root/CKA/nginx.pod</code></pre></div>
 
 <nav class="pager">
 <a class="prev" href="24-two-tier-app.html"><span>← 이전</span>24. 2 tier 앱 트러블슈팅 (웹 + MySQL)</a>
-<a class="next" href="../index.html"><span>다음 →</span>목차로</a>
+<a class="next" href="26-pod-config.html"><span>다음 →</span>26. 파드 스펙 · Probe · Job · env · toleration</a>
 </nav>
 </main>
 </div>

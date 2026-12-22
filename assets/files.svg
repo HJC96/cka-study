@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1004" width="760" height="1004" role="img" aria-labelledby="ti">
+<title id="ti">노드 안 설정 파일과 인증서</title>
+<style>
+  svg { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; }
+  .panel { fill: #f3f5f8; stroke: #cdd4dc; }
+  .box { fill: #ffffff; stroke: #8a96a3; stroke-width: 1.5; }
+  .hub { fill: #e9efff; stroke: #2459d6; stroke-width: 2.5; }
+  .pod { fill: #e8f5ec; stroke: #1a7f37; stroke-width: 1.5; }
+  .soft { fill: none; stroke: #8a96a3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .t { fill: #1d2125; font-size: 17px; font-weight: 650; text-anchor: middle; }
+  .s { fill: #55616c; font-size: 13.5px; text-anchor: middle; }
+  .h { fill: #1d2125; font-size: 16px; font-weight: 700; }
+  .hs { fill: #55616c; font-size: 13.5px; }
+  .l { fill: #2459d6; font-size: 14px; font-weight: 650; text-anchor: middle; }
+  .n { fill: #2459d6; font-size: 12.5px; font-weight: 650; text-anchor: middle; }
+  .bad { fill: #fdecea; stroke: #c0392b; stroke-width: 1.5; }
+  .left { text-anchor: start; }
+  .line { fill: none; stroke: #55616c; stroke-width: 1.8; }
+  .dash { stroke-dasharray: 5 4; }
+  .head { fill: #55616c; }
+  .flow { fill: none; stroke: #2459d6; stroke-width: 3.2; }
+  .fhead { fill: #2459d6; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #171b20; } .panel { fill: #1e242b; stroke: #38414b; }
+    .box { fill: #171b20; stroke: #7b8794; } .hub { fill: #1b2840; stroke: #7aa7ff; }
+    .n { fill: #7aa7ff; } .bad { fill: #35191a; stroke: #ff8a80; }
+    .pod { fill: #142a1b; stroke: #56d364; } .soft { stroke: #7b8794; }
+    .t, .h { fill: #e4e7eb; } .s, .hs { fill: #a9b3bd; } .l { fill: #7aa7ff; }
+    .line { stroke: #a9b3bd; } .head { fill: #a9b3bd; }
+    .flow { stroke: #7aa7ff; } .fhead { fill: #7aa7ff; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="fhead" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="bg" width="760" height="1004" rx="12"/>
+<rect class="panel" x="16" y="16" width="728" height="232" rx="12"/>
+<text class="h" x="30" y="42">kubelet: systemd가 직접 띄운다</text>
+<text class="hs" text-anchor="end" x="730" y="42">17</text>
+<rect class="box" x="230" y="56" width="300" height="66" rx="9"/>
+<text class="t" x="380" y="85.5">10-kubeadm.conf</text>
+<text class="s" x="380" y="104.5">아래 파일들을 옵션으로 넘긴다</text>
+<rect class="box" x="30" y="158" width="223" height="76" rx="9"/>
+<text class="t" x="141.5" y="183.5">config.yaml</text>
+<text class="s" x="141.5" y="202.5">/var/lib/kubelet/</text>
+<text class="n" x="141.5" y="220.5">동작 설정</text>
+<rect class="box" x="269" y="158" width="223" height="76" rx="9"/>
+<text class="t" x="380.5" y="183.5">kubelet.conf</text>
+<text class="s" x="380.5" y="202.5">/etc/kubernetes/</text>
+<text class="n" x="380.5" y="220.5">apiserver 접속 정보</text>
+<rect class="box" x="508" y="158" width="223" height="76" rx="9"/>
+<text class="t" x="619.5" y="183.5">kubeadm-flags.env</text>
+<text class="s" x="619.5" y="202.5">/var/lib/kubelet/</text>
+<text class="n" x="619.5" y="220.5">추가 플래그 · 02</text>
+<path class="line" d="M380 122V140"/>
+<path class="line" d="M380 140H141V157" marker-end="url(#a)" />
+<path class="line" d="M380 140V157" marker-end="url(#a)" />
+<path class="line" d="M380 140H619V157" marker-end="url(#a)" />
+<rect class="panel" x="16" y="264" width="728" height="136" rx="12"/>
+<text class="h" x="30" y="290">static pod: /etc/kubernetes/manifests/</text>
+<text class="hs" text-anchor="end" x="730" y="290">이름.yaml · kubelet이 감시 · 01 · 16</text>
+<rect class="box" x="30" y="306" width="153" height="76" rx="9"/>
+<text class="t" x="106.5" y="340.5">apiserver</text>
+<text class="s" x="106.5" y="359.5">kube-apiserver</text>
+<rect class="box" x="199" y="306" width="153" height="76" rx="9"/>
+<text class="t" x="275.5" y="340.5">etcd</text>
+<text class="s" x="275.5" y="359.5">etcd</text>
+<rect class="box" x="368" y="306" width="192" height="76" rx="9"/>
+<text class="t" x="464" y="340.5">controller</text>
+<text class="s" x="464" y="359.5">kube-controller-manager</text>
+<rect class="box" x="576" y="306" width="153" height="76" rx="9"/>
+<text class="t" x="652.5" y="340.5">scheduler</text>
+<text class="s" x="652.5" y="359.5">kube-scheduler</text>
+<rect class="panel" x="16" y="416" width="728" height="268" rx="12"/>
+<text class="h" x="30" y="442">인증서: /etc/kubernetes/pki/</text>
+<text class="hs" text-anchor="end" x="730" y="442">04</text>
+<rect class="box" x="30" y="458" width="223" height="76" rx="9"/>
+<text class="t" x="141.5" y="492.5">쿠버네티스 CA</text>
+<text class="s" x="141.5" y="511.5">ca.crt</text>
+<rect class="box" x="269" y="458" width="223" height="76" rx="9"/>
+<text class="t" x="380.5" y="492.5">etcd CA</text>
+<text class="s" x="380.5" y="511.5">etcd/ca.crt</text>
+<rect class="box" x="508" y="458" width="223" height="76" rx="9"/>
+<text class="t" x="619.5" y="492.5">front-proxy CA</text>
+<text class="s" x="619.5" y="511.5">front-proxy-ca.crt</text>
+<rect class="box" x="30" y="570" width="223" height="96" rx="9"/>
+<text class="t" x="141.5" y="605.5">apiserver.crt</text>
+<text class="s" x="141.5" y="624.5">SAN에 이름 · IP 목록</text>
+<text class="n" x="141.5" y="642.5">사용자 · kubelet 인증서도</text>
+<rect class="box" x="269" y="570" width="223" height="96" rx="9"/>
+<text class="t" x="380.5" y="605.5">etcd/server.crt</text>
+<text class="s" x="380.5" y="624.5">apiserver-etcd-client.crt</text>
+<text class="n" x="380.5" y="642.5">백업 때 쓰는 출입증</text>
+<rect class="box" x="508" y="570" width="223" height="96" rx="9"/>
+<text class="t" x="619.5" y="605.5">front-proxy-client</text>
+<text class="s" x="619.5" y="624.5">확장 API로 넘길 때</text>
+<text class="n" x="619.5" y="642.5">metrics-server 28</text>
+<path class="line" d="M141 534V569" marker-end="url(#a)" />
+<text class="l left" x="151" y="556">서명</text>
+<path class="line" d="M380 534V569" marker-end="url(#a)" />
+<text class="l left" x="390" y="556">서명</text>
+<path class="line" d="M619 534V569" marker-end="url(#a)" />
+<text class="l left" x="629" y="556">서명</text>
+<rect class="panel" x="16" y="700" width="728" height="136" rx="12"/>
+<text class="h" x="30" y="726">컨테이너 런타임과 CNI</text>
+<text class="hs" text-anchor="end" x="730" y="726">13</text>
+<rect class="box" x="30" y="742" width="205" height="76" rx="9"/>
+<text class="t" x="132.5" y="776.5">containerd.sock</text>
+<text class="s" x="132.5" y="795.5">/run/containerd/</text>
+<path class="line" d="M235 780H276" marker-end="url(#a)" />
+<text class="l" x="256" y="771.0">읽기</text>
+<rect class="box" x="277" y="742" width="205" height="76" rx="9"/>
+<text class="t" x="379.5" y="776.5">/etc/cni/net.d</text>
+<text class="s" x="379.5" y="795.5">설정: 무엇을 쓸지</text>
+<path class="line" d="M482 780H523" marker-end="url(#a)" />
+<text class="l" x="503" y="771.0">실행</text>
+<rect class="box" x="524" y="742" width="205" height="76" rx="9"/>
+<text class="t" x="626.5" y="776.5">/opt/cni/bin</text>
+<text class="s" x="626.5" y="795.5">실행 파일</text>
+<rect class="panel" x="16" y="852" width="728" height="136" rx="12"/>
+<text class="h" x="30" y="878">kube-proxy: 파일이 노드가 아니라 ConfigMap에 있다</text>
+<text class="hs" text-anchor="end" x="730" y="878">19</text>
+<rect class="box" x="30" y="894" width="205" height="76" rx="9"/>
+<text class="t" x="132.5" y="928.5">config.conf</text>
+<text class="s" x="132.5" y="947.5">--config가 가리킴</text>
+<rect class="box" x="277" y="894" width="205" height="76" rx="9"/>
+<text class="t" x="379.5" y="928.5">ConfigMap kube-proxy</text>
+<text class="s" x="379.5" y="947.5">키 하나 = 파일 하나</text>
+<rect class="box" x="524" y="894" width="205" height="76" rx="9"/>
+<text class="t" x="626.5" y="928.5">kubeconfig.conf</text>
+<text class="s" x="626.5" y="947.5">apiserver 접속 정보</text>
+<path class="line" d="M277 932H236" marker-end="url(#a)" />
+<path class="line" d="M482 932H522" marker-end="url(#a)" />
+</svg>

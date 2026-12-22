@@ -58,6 +58,7 @@
 <li><strong>/opt/cni/bin/flannel</strong>: 실제 실행 파일. 런타임이 ADD로 실행한다. 인터페이스 작업은 bridge, IP 할당은 host-local에 넘긴다.</li>
 <li>파드에 인터페이스(veth)와 IP가 붙는다.</li>
 </ol>
+<p>이 과정이 노드의 어디에서 일어나는지는 → <a href="01-architecture.html#노드-네트워크-cni와-kube-proxy">01의 노드 네트워크 그림</a></p>
 <p>flannel은 예시다. 실제로 쓰는 플러그인은 그 클러스터의 net.d 설정에 적힌 type으로 확인한다.</p>
 </section>
 <section class="concept" id="cri-소켓은-kubelet과-런타임-사이의-통로">

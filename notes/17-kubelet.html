@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#한눈에-보는-판단-흐름">한눈에 보는 판단 흐름</a></li>
 <li><a href="#notready는-describe-node부터-노드-재부팅은-금지">NotReady는 describe node부터, 노드 재부팅은 금지</a></li>
 <li><a href="#kubelet-옵션은-10-kubeadmconf가-네-변수로-조립한다">kubelet 옵션은 10-kubeadm.conf가 네 변수로 조립한다</a></li>
@@ -50,6 +51,14 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/files.svg" width="760" height="1004" alt="kubelet이 읽는 세 파일, static pod 매니페스트 네 개, CA 세 개와 그 CA가 서명한 인증서, containerd와 CNI 경로, kube-proxy ConfigMap."></div>
+<figcaption>고칠 파일이 어디 있는지 찾는 지도. 숫자는 노트 번호다. <a href="../assets/files.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
 <section class="concept" id="한눈에-보는-판단-흐름">
 <h3>한눈에 보는 판단 흐름</h3>
 <p>node01이 NotReady면 <code>systemctl status kubelet</code>으로 active (running)이 유지되는지부터 본다.</p>

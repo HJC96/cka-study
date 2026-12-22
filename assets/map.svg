@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1466" width="760" height="1466" role="img" aria-labelledby="ti">
+<title id="ti">CKA 노트 전체 지도</title>
+<style>
+  svg { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; }
+  .panel { fill: #f3f5f8; stroke: #cdd4dc; }
+  .box { fill: #ffffff; stroke: #8a96a3; stroke-width: 1.5; }
+  .hub { fill: #e9efff; stroke: #2459d6; stroke-width: 2.5; }
+  .pod { fill: #e8f5ec; stroke: #1a7f37; stroke-width: 1.5; }
+  .soft { fill: none; stroke: #8a96a3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .t { fill: #1d2125; font-size: 17px; font-weight: 650; text-anchor: middle; }
+  .s { fill: #55616c; font-size: 13.5px; text-anchor: middle; }
+  .h { fill: #1d2125; font-size: 16px; font-weight: 700; }
+  .hs { fill: #55616c; font-size: 13.5px; }
+  .l { fill: #2459d6; font-size: 14px; font-weight: 650; text-anchor: middle; }
+  .n { fill: #2459d6; font-size: 12.5px; font-weight: 650; text-anchor: middle; }
+  .bad { fill: #fdecea; stroke: #c0392b; stroke-width: 1.5; }
+  .left { text-anchor: start; }
+  .line { fill: none; stroke: #55616c; stroke-width: 1.8; }
+  .dash { stroke-dasharray: 5 4; }
+  .head { fill: #55616c; }
+  .flow { fill: none; stroke: #2459d6; stroke-width: 3.2; }
+  .fhead { fill: #2459d6; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #171b20; } .panel { fill: #1e242b; stroke: #38414b; }
+    .box { fill: #171b20; stroke: #7b8794; } .hub { fill: #1b2840; stroke: #7aa7ff; }
+    .n { fill: #7aa7ff; } .bad { fill: #35191a; stroke: #ff8a80; }
+    .pod { fill: #142a1b; stroke: #56d364; } .soft { stroke: #7b8794; }
+    .t, .h { fill: #e4e7eb; } .s, .hs { fill: #a9b3bd; } .l { fill: #7aa7ff; }
+    .line { stroke: #a9b3bd; } .head { fill: #a9b3bd; }
+    .flow { stroke: #7aa7ff; } .fhead { fill: #7aa7ff; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="fhead" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="bg" width="760" height="1466" rx="12"/>
+<rect class="box" x="16" y="16" width="170" height="74" rx="9"/>
+<text class="t" x="101" y="40.5">kubectl</text>
+<text class="s" x="101" y="59.5">kubeconfig로 접속</text>
+<text class="n" x="101" y="77.5">07</text>
+<rect class="box" x="202" y="16" width="170" height="74" rx="9"/>
+<text class="t" x="287" y="40.5">Helm</text>
+<text class="s" x="287" y="59.5">차트로 묶어 설치</text>
+<text class="n" x="287" y="77.5">09</text>
+<rect class="box" x="388" y="16" width="170" height="74" rx="9"/>
+<text class="t" x="473" y="40.5">Kustomize</text>
+<text class="s" x="473" y="59.5">YAML 덧씌우기</text>
+<text class="n" x="473" y="77.5">10</text>
+<rect class="box" x="574" y="16" width="170" height="74" rx="9"/>
+<text class="t" x="659" y="40.5">kubeadm</text>
+<text class="s" x="659" y="59.5">설치 · 업그레이드</text>
+<text class="n" x="659" y="77.5">02 · 29</text>
+<path class="line" d="M101 90V108H473V90M287 90V108"/>
+<path class="line" d="M659 90V129" marker-end="url(#a)" />
+<rect class="panel" x="16" y="130" width="728" height="304" rx="12"/>
+<text class="h" x="30" y="156">컨트롤 플레인</text>
+<text class="hs" text-anchor="end" x="730" y="156">static pod 01 · HA 29</text>
+<path class="line" d="M250 108V185" marker-end="url(#a)" />
+<rect class="hub" x="30" y="186" width="450" height="84" rx="9"/>
+<text class="t" x="255" y="215.5">kube-apiserver</text>
+<text class="s" x="255" y="234.5">인증 04·06 → 인가 08 → admission → 저장</text>
+<text class="n" x="255" y="252.5">01</text>
+<rect class="box" x="550" y="186" width="180" height="84" rx="9"/>
+<text class="t" x="640" y="215.5">etcd</text>
+<text class="s" x="640" y="234.5">기록 저장 · 백업 · 복구</text>
+<text class="n" x="640" y="252.5">05</text>
+<path class="line" d="M480 228H549" marker-end="url(#a)" />
+<text class="l" x="515" y="219">기록</text>
+<rect class="box" x="30" y="322" width="330" height="92" rx="9"/>
+<text class="t" x="195" y="355.5">controller-manager</text>
+<text class="s" x="195" y="374.5">Deployment · Job · PV · HPA</text>
+<text class="n" x="195" y="392.5">11 · 26 · 21 · 27</text>
+<rect class="box" x="400" y="322" width="330" height="92" rx="9"/>
+<text class="t" x="565" y="355.5">kube-scheduler</text>
+<text class="s" x="565" y="374.5">requests · affinity · taint</text>
+<text class="n" x="565" y="392.5">27 · 31 · 03</text>
+<path class="line" d="M195 322V271" marker-end="url(#a)" />
+<path class="line" d="M440 322V271" marker-end="url(#a)" />
+<text class="l left" x="209" y="302">개수 맞춤</text>
+<text class="l left" x="454" y="302">노드 배정</text>
+<rect class="panel" x="16" y="462" width="728" height="488" rx="12"/>
+<text class="h" x="30" y="488">워커 노드 (여러 대)</text>
+<text class="hs" text-anchor="end" x="730" y="488">노드 비우기 03</text>
+<path class="line" d="M184 502V448H600V502"/>
+<path class="line" d="M380 448V271" marker-end="url(#a)" />
+<rect class="box" x="30" y="502" width="160" height="80" rx="9"/>
+<text class="t" x="110" y="529.5">kubelet</text>
+<text class="s" x="110" y="548.5">Pod 실행 · 보고</text>
+<text class="n" x="110" y="566.5">17</text>
+<rect class="box" x="226" y="502" width="150" height="80" rx="9"/>
+<text class="t" x="301" y="529.5">containerd</text>
+<text class="s" x="301" y="548.5">컨테이너 런타임</text>
+<text class="n" x="301" y="566.5">13</text>
+<rect class="box" x="412" y="502" width="150" height="80" rx="9"/>
+<text class="t" x="487" y="529.5">CNI</text>
+<text class="s" x="487" y="548.5">Pod IP · 노드 간 길</text>
+<text class="n" x="487" y="566.5">13 · 14 · 15</text>
+<rect class="box" x="590" y="502" width="140" height="80" rx="9"/>
+<text class="t" x="660" y="529.5">kube-proxy</text>
+<text class="s" x="660" y="548.5">Service 규칙</text>
+<text class="n" x="660" y="566.5">19</text>
+<path class="line" d="M190 542H225" marker-end="url(#a)" />
+<text class="l" x="208" y="533">CRI</text>
+<path class="line" d="M376 542H411" marker-end="url(#a)" />
+<text class="l" x="394" y="533">CNI</text>
+<rect class="soft" x="30" y="624" width="440" height="306" rx="12"/>
+<text class="h" x="44" y="650">Pod</text>
+<path class="line" d="M301 582V623" marker-end="url(#a)" />
+<text class="l left" x="311" y="608">실행</text>
+<path class="line" d="M440 582V623" marker-end="url(#a)" />
+<text class="l left" x="450" y="608">연결</text>
+<path class="line" d="M660 582V623" marker-end="url(#a)" />
+<text class="l left" x="670" y="608">규칙</text>
+<rect class="pod" x="44" y="664" width="200" height="108" rx="9"/>
+<text class="t" x="144" y="705.5">앱 컨테이너</text>
+<text class="s" x="144" y="724.5">probe · requests · limits</text>
+<text class="n" x="144" y="742.5">26 · 27</text>
+<rect class="pod" x="256" y="664" width="200" height="108" rx="9"/>
+<text class="t" x="356" y="705.5">사이드카</text>
+<text class="s" x="356" y="724.5">로그를 따로 내보냄</text>
+<text class="n" x="356" y="742.5">12</text>
+<rect class="box" x="44" y="808" width="200" height="108" rx="9"/>
+<text class="t" x="144" y="849.5">ConfigMap · Secret</text>
+<text class="s" x="144" y="868.5">환경변수나 파일로</text>
+<text class="n" x="144" y="886.5">26 · 32</text>
+<rect class="box" x="256" y="808" width="200" height="108" rx="9"/>
+<text class="t" x="356" y="849.5">볼륨</text>
+<text class="s" x="356" y="868.5">emptyDir · PVC</text>
+<text class="n" x="356" y="886.5">12 · 21</text>
+<path class="line" d="M144 808V773" marker-end="url(#a)" />
+<path class="line" d="M356 808V773" marker-end="url(#a)" />
+<rect class="box" x="510" y="624" width="220" height="66" rx="9"/>
+<text class="t" x="620" y="653.5">리눅스 커널</text>
+<text class="s" x="620" y="672.5">패킷을 실제로 옮김 · 25</text>
+<rect class="pod" x="510" y="704" width="220" height="66" rx="9"/>
+<text class="t" x="620" y="733.5">CoreDNS</text>
+<text class="s" x="620" y="752.5">이름 → Service IP · 25</text>
+<rect class="pod" x="510" y="784" width="220" height="66" rx="9"/>
+<text class="t" x="620" y="813.5">metrics-server</text>
+<text class="s" x="620" y="832.5">top · HPA의 사용량 · 28</text>
+<rect class="pod" x="510" y="864" width="220" height="66" rx="9"/>
+<text class="t" x="620" y="893.5">오퍼레이터</text>
+<text class="s" x="620" y="912.5">CRD로 더한 종류 처리 · 30</text>
+<path class="line" d="M510 657H471" marker-end="url(#a)" />
+<rect class="panel" x="16" y="968" width="728" height="130" rx="12"/>
+<text class="h" x="30" y="994">요청이 들어오는 길</text>
+<rect class="box" x="30" y="1010" width="102" height="74" rx="9"/>
+<text class="t" x="81" y="1043.5">사용자</text>
+<text class="s" x="81" y="1062.5">브라우저</text>
+<path class="line" d="M132 1047H173" marker-end="url(#a)" />
+<rect class="pod" x="174" y="1010" width="185" height="74" rx="9"/>
+<text class="t" x="266.5" y="1034.5">입구 컨트롤러</text>
+<text class="s" x="266.5" y="1053.5">Ingress · Gateway</text>
+<text class="n" x="266.5" y="1071.5">22 · 23</text>
+<path class="line" d="M359 1047H400" marker-end="url(#a)" />
+<rect class="box" x="401" y="1010" width="139" height="74" rx="9"/>
+<text class="t" x="470.5" y="1034.5">Service</text>
+<text class="s" x="470.5" y="1053.5">고정 이름 · IP</text>
+<text class="n" x="470.5" y="1071.5">22</text>
+<path class="line" d="M540 1047H581" marker-end="url(#a)" />
+<rect class="pod" x="582" y="1010" width="148" height="74" rx="9"/>
+<text class="t" x="656" y="1034.5">앱 Pod</text>
+<text class="s" x="656" y="1053.5">NetworkPolicy가 검문</text>
+<text class="n" x="656" y="1071.5">15</text>
+<rect class="panel" x="16" y="1114" width="728" height="130" rx="12"/>
+<text class="h" x="30" y="1140">저장소</text>
+<text class="hs" text-anchor="end" x="730" y="1140">21</text>
+<rect class="box" x="30" y="1156" width="133" height="74" rx="9"/>
+<text class="t" x="96.5" y="1189.5">PVC</text>
+<text class="s" x="96.5" y="1208.5">저장소 요청</text>
+<path class="line" d="M163 1193H204" marker-end="url(#a)" />
+<rect class="box" x="205" y="1156" width="164" height="74" rx="9"/>
+<text class="t" x="287" y="1189.5">StorageClass</text>
+<text class="s" x="287" y="1208.5">자동 생성 규칙</text>
+<path class="line" d="M369 1193H410" marker-end="url(#a)" />
+<rect class="box" x="411" y="1156" width="133" height="74" rx="9"/>
+<text class="t" x="477.5" y="1189.5">PV</text>
+<text class="s" x="477.5" y="1208.5">저장소 기록</text>
+<path class="line" d="M544 1193H585" marker-end="url(#a)" />
+<rect class="box" x="586" y="1156" width="144" height="74" rx="9"/>
+<text class="t" x="658" y="1189.5">실제 디스크</text>
+<text class="s" x="658" y="1208.5">데이터</text>
+<rect class="panel" x="16" y="1260" width="728" height="190" rx="12"/>
+<text class="h" x="30" y="1286">고장 나면 여기부터</text>
+<text class="hs" text-anchor="end" x="730" y="1286">시험 요령 20</text>
+<rect class="box" x="30" y="1300" width="224" height="60" rx="9"/>
+<text class="t" x="142" y="1326.5">kubectl이 안 됨</text>
+<text class="s" x="142" y="1345.5">컨트롤 플레인 · 16</text>
+<rect class="box" x="268" y="1300" width="224" height="60" rx="9"/>
+<text class="t" x="380" y="1326.5">노드 NotReady</text>
+<text class="s" x="380" y="1345.5">kubelet · CNI · 17 · 18</text>
+<rect class="box" x="506" y="1300" width="224" height="60" rx="9"/>
+<text class="t" x="618" y="1326.5">Pod Pending</text>
+<text class="s" x="618" y="1345.5">describe의 Events · 18</text>
+<rect class="box" x="30" y="1370" width="224" height="60" rx="9"/>
+<text class="t" x="142" y="1396.5">Service만 안 됨</text>
+<text class="s" x="142" y="1415.5">kube-proxy · 19 · 25</text>
+<rect class="box" x="268" y="1370" width="224" height="60" rx="9"/>
+<text class="t" x="380" y="1396.5">앱끼리 연결 안 됨</text>
+<text class="s" x="380" y="1415.5">env · Service 이름 · 24</text>
+<rect class="box" x="506" y="1370" width="224" height="60" rx="9"/>
+<text class="t" x="618" y="1396.5">느리거나 자꾸 죽음</text>
+<text class="s" x="618" y="1415.5">top · OOMKilled · 27 · 28</text>
+</svg>

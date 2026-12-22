@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#cni는-규격-flannelcalico는-구현체">CNI는 규격, flannel·Calico는 구현체</a></li>
 <li><a href="#cni-에이전트는-daemonset으로-노드마다-뜬다">CNI 에이전트는 DaemonSet으로 노드마다 뜬다</a></li>
 <li><a href="#ip는-파드마다-하나-cni는-클러스터에-하나">IP는 파드마다 하나, CNI는 클러스터에 하나</a></li>
@@ -43,6 +44,14 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/network.svg" width="760" height="886" alt="노드, 파드, 서비스의 IP 대역 세 가지, Flannel과 Calico와 Cilium 비교, Pod의 이름 질의가 CoreDNS를 거치는 길, 2 tier 앱에서 연결이 끊기는 곳과 에러 문구."></div>
+<figcaption>Pod의 IP가 어디서 오고, 이름이 어떻게 IP가 되는지. 숫자는 노트 번호다. <a href="../assets/network.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
 <section class="concept" id="cni는-규격-flannelcalico는-구현체">
 <h3>CNI는 규격, flannel·Calico는 구현체</h3>
 <p>쿠버네티스는 파드 네트워크를 직접 만들지 않는다. 파드에 인터페이스를 꽂고, IP를 주고, 다른 노드의 파드와도 통신되게 길을 까는 일을 외부 플러그인에 맡기고, 플러그인을 부르는 방식만 약속해 둔다. 그 약속이 CNI(Container Network Interface)다.</p>

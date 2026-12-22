@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 654" width="760" height="654" role="img" aria-labelledby="ti">
+<title id="ti">노드 네트워크: CNI와 kube-proxy가 하는 일</title>
+<style>
+  svg { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; }
+  .panel { fill: #f3f5f8; stroke: #cdd4dc; }
+  .box { fill: #ffffff; stroke: #8a96a3; stroke-width: 1.5; }
+  .hub { fill: #e9efff; stroke: #2459d6; stroke-width: 2.5; }
+  .pod { fill: #e8f5ec; stroke: #1a7f37; stroke-width: 1.5; }
+  .soft { fill: none; stroke: #8a96a3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .t { fill: #1d2125; font-size: 17px; font-weight: 650; text-anchor: middle; }
+  .s { fill: #55616c; font-size: 13.5px; text-anchor: middle; }
+  .h { fill: #1d2125; font-size: 16px; font-weight: 700; }
+  .hs { fill: #55616c; font-size: 13.5px; }
+  .l { fill: #2459d6; font-size: 14px; font-weight: 650; text-anchor: middle; }
+  .left { text-anchor: start; }
+  .line { fill: none; stroke: #55616c; stroke-width: 1.8; }
+  .dash { stroke-dasharray: 5 4; }
+  .head { fill: #55616c; }
+  .flow { fill: none; stroke: #2459d6; stroke-width: 3.2; }
+  .fhead { fill: #2459d6; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #171b20; } .panel { fill: #1e242b; stroke: #38414b; }
+    .box { fill: #171b20; stroke: #7b8794; } .hub { fill: #1b2840; stroke: #7aa7ff; }
+    .pod { fill: #142a1b; stroke: #56d364; } .soft { stroke: #7b8794; }
+    .t, .h { fill: #e4e7eb; } .s, .hs { fill: #a9b3bd; } .l { fill: #7aa7ff; }
+    .line { stroke: #a9b3bd; } .head { fill: #a9b3bd; }
+    .flow { stroke: #7aa7ff; } .fhead { fill: #7aa7ff; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="fhead" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="bg" width="760" height="654" rx="12"/>
+<rect class="hub" x="230" y="16" width="300" height="58" rx="9"/>
+<text class="t" x="380.0" y="41.0">kube-apiserver</text>
+<text class="s" x="380.0" y="62.0">Service · EndpointSlice · Node 기록</text>
+<rect class="panel" x="16" y="116" width="354" height="352" rx="12"/>
+<rect class="panel" x="390" y="116" width="354" height="352" rx="12"/>
+<text class="h" x="30" y="142">node01</text>
+<text class="h" x="404" y="142">node02</text>
+<path class="line" d="M100 160V96H660V160"/>
+<path class="line" d="M284 160V96M476 160V96"/>
+<path class="line" d="M380 96V75" marker-end="url(#a)" />
+<text class="l left" x="394" y="91">기록 감시</text>
+<rect class="box" x="30" y="160" width="140" height="62" rx="9"/>
+<text class="t" x="100.0" y="187.0">kube-proxy</text>
+<text class="s" x="100.0" y="208.0">DaemonSet Pod</text>
+<rect class="box" x="214" y="160" width="140" height="62" rx="9"/>
+<text class="t" x="284.0" y="187.0">CNI 에이전트</text>
+<text class="s" x="284.0" y="208.0">DaemonSet Pod</text>
+<rect class="box" x="406" y="160" width="140" height="62" rx="9"/>
+<text class="t" x="476.0" y="187.0">CNI 에이전트</text>
+<text class="s" x="476.0" y="208.0">DaemonSet Pod</text>
+<rect class="box" x="590" y="160" width="140" height="62" rx="9"/>
+<text class="t" x="660.0" y="187.0">kube-proxy</text>
+<text class="s" x="660.0" y="208.0">DaemonSet Pod</text>
+<rect class="soft" x="22" y="262" width="342" height="98" rx="12"/>
+<text class="hs" x="34" y="281">노드 커널</text>
+<rect class="soft" x="396" y="262" width="342" height="98" rx="12"/>
+<text class="hs" x="408" y="281">노드 커널</text>
+<rect class="box" x="30" y="290" width="140" height="62" rx="9"/>
+<text class="t" x="100.0" y="317.0">Service 규칙</text>
+<text class="s" x="100.0" y="338.0">ClusterIP → Pod IP</text>
+<rect class="box" x="214" y="290" width="140" height="62" rx="9"/>
+<text class="t" x="284.0" y="317.0">라우팅</text>
+<text class="s" x="284.0" y="338.0">다른 노드의 Pod로</text>
+<rect class="box" x="406" y="290" width="140" height="62" rx="9"/>
+<text class="t" x="476.0" y="317.0">라우팅</text>
+<text class="s" x="476.0" y="338.0">이 노드의 Pod로</text>
+<rect class="box" x="590" y="290" width="140" height="62" rx="9"/>
+<text class="t" x="660.0" y="317.0">Service 규칙</text>
+<text class="s" x="660.0" y="338.0">node01과 같은 내용</text>
+<path class="line" d="M100 222V289" marker-end="url(#a)" />
+<text class="l left" x="110" y="248">규칙을 씀</text>
+<path class="line" d="M284 222V289" marker-end="url(#a)" />
+<text class="l left" x="294" y="248">길을 깖</text>
+<path class="line" d="M476 222V289" marker-end="url(#a)" />
+<text class="l left" x="486" y="248">길을 깖</text>
+<path class="line" d="M660 222V289" marker-end="url(#a)" />
+<text class="l left" x="670" y="248">규칙을 씀</text>
+<rect class="pod" x="30" y="392" width="140" height="62" rx="9"/>
+<text class="t" x="100.0" y="419.0">부르는 Pod</text>
+<text class="s" x="100.0" y="440.0">http://web</text>
+<rect class="pod" x="214" y="392" width="140" height="62" rx="9"/>
+<text class="t" x="284.0" y="419.0">CoreDNS Pod</text>
+<text class="s" x="284.0" y="440.0">web → ClusterIP</text>
+<rect class="pod" x="406" y="392" width="140" height="62" rx="9"/>
+<text class="t" x="476.0" y="419.0">web Pod</text>
+<text class="s" x="476.0" y="440.0">Pod IP:8080</text>
+<path class="flow" d="M100 392V353" marker-end="url(#f)"/>
+<text class="l left" x="112" y="379">①</text>
+<path class="flow" d="M170 321H213" marker-end="url(#f)"/>
+<text class="l" x="190" y="312">②</text>
+<path class="flow" d="M354 321H405" marker-end="url(#f)"/>
+<text class="l" x="380" y="312">③</text>
+<path class="flow" d="M476 352V391" marker-end="url(#f)"/>
+<text class="l left" x="488" y="379">④</text>
+<text class="l" x="380" y="496">① ClusterIP로 요청 → ② 목적지를 Pod IP로 바꿈 → ③ 노드 사이를 건넘 → ④ Pod 도착</text>
+<rect class="panel" x="16" y="516" width="728" height="122" rx="12"/>
+<text class="h" x="30" y="542">Pod를 띄울 때 한 번 (노드마다)</text>
+<rect class="box" x="30" y="560" width="136" height="62" rx="9"/>
+<text class="t" x="98.0" y="587.0">kubelet</text>
+<text class="s" x="98.0" y="608.0">systemd 서비스</text>
+<rect class="box" x="217" y="560" width="136" height="62" rx="9"/>
+<text class="t" x="285.0" y="587.0">containerd</text>
+<text class="s" x="285.0" y="608.0">컨테이너 런타임</text>
+<rect class="box" x="404" y="560" width="136" height="62" rx="9"/>
+<text class="t" x="472.0" y="587.0">CNI 플러그인</text>
+<text class="s" x="472.0" y="608.0">/opt/cni/bin 파일</text>
+<rect class="pod" x="591" y="560" width="139" height="62" rx="9"/>
+<text class="t" x="660.5" y="587.0">새 Pod</text>
+<text class="s" x="660.5" y="608.0">랜선(veth) + IP</text>
+<path class="line" d="M166 591H216" marker-end="url(#a)" />
+<text class="l" x="191" y="582">CRI</text>
+<path class="line" d="M353 591H403" marker-end="url(#a)" />
+<text class="l" x="378" y="582">CNI</text>
+<path class="line" d="M540 591H590" marker-end="url(#a)" />
+<text class="l" x="565" y="582">연결</text>
+</svg>

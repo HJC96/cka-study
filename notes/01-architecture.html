@@ -20,9 +20,11 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#전체-지도">전체 지도</a></li>
 <li><a href="#아키텍처-그림">아키텍처 그림</a></li>
 <li><a href="#모든-요청은-kube-apiserver를-거친다">모든 요청은 kube-apiserver를 거친다</a></li>
 <li><a href="#구성요소와-식당-비유">구성요소와 식당 비유</a></li>
+<li><a href="#노드-네트워크-cni와-kube-proxy">노드 네트워크: CNI와 kube-proxy</a></li>
 <li><a href="#static-pod">static pod</a></li>
 <li><a href="#요청이-처리되는-순서">요청이 처리되는 순서</a></li>
 <li><a href="#실제로-도는-것과-기록">실제로 도는 것과 기록</a></li>
@@ -44,16 +46,42 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="전체-지도">
+<h3>전체 지도</h3>
+<p>노트 32개가 다루는 내용을 한 장에 모았다. 파란 숫자가 노트 번호다.</p>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/map.svg" width="760" height="1466" alt="CKA 노트 전체 지도. 위에서부터 kubectl·Helm·Kustomize·kubeadm, 컨트롤 플레인, 워커 노드와 Pod, 요청이 들어오는 길, 저장소, 고장 났을 때 볼 곳을 그리고 구성요소마다 노트 번호를 적었다."></div>
+<figcaption>구성요소를 찾고, 옆의 번호로 노트를 연다. <a href="../assets/map.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>영역마다 더 자세한 그림이 있다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>그림</th><th>관련 노트</th></tr></thead>
+<tbody>
+<tr><td><a href="#아키텍처-그림">구성요소와 처리 순서 · 요청이 Pod까지 가는 길</a></td><td>01 · 22 · 25</td></tr>
+<tr><td><a href="#노드-네트워크-cni와-kube-proxy">노드 네트워크: CNI와 kube-proxy</a></td><td>13 · 14 · 19 · 25</td></tr>
+<tr><td><a href="08-rbac.html#그림으로-보기">인증 · 권한</a></td><td>04 · 06 · 07 · 08</td></tr>
+<tr><td><a href="09-helm.html#그림으로-보기">kubeconfig · Helm · Kustomize · CRD</a></td><td>07 · 09 · 10 · 30</td></tr>
+<tr><td><a href="11-rollout.html#그림으로-보기">배포 · 스케줄링</a></td><td>03 · 11 · 26 · 27 · 28 · 31</td></tr>
+<tr><td><a href="26-pod-config.html#그림으로-보기">Pod 안쪽</a></td><td>12 · 21 · 26 · 27 · 32</td></tr>
+<tr><td><a href="21-storage.html#그림으로-보기">스토리지</a></td><td>21</td></tr>
+<tr><td><a href="14-pod-network.html#그림으로-보기">IP 대역 · CNI · DNS · 앱 연결</a></td><td>14 · 15 · 24 · 25</td></tr>
+<tr><td><a href="22-service-ingress.html#그림으로-보기">Ingress · Gateway API · NetworkPolicy</a></td><td>15 · 22 · 23</td></tr>
+<tr><td><a href="29-kubeadm-install.html#그림으로-보기">설치 · HA · 업그레이드 · etcd 백업</a></td><td>02 · 03 · 05 · 29</td></tr>
+<tr><td><a href="17-kubelet.html#그림으로-보기">노드 안 설정 파일 · 인증서</a></td><td>04 · 13 · 16 · 17 · 19</td></tr>
+<tr><td><a href="25-network-debug.html#그림으로-보기">장애 찾는 순서</a></td><td>16 · 17 · 18 · 19 · 22 · 24 · 25 · 28</td></tr>
+</tbody>
+</table></div>
+</section>
 <section class="concept" id="아키텍처-그림">
 <h3>아키텍처 그림</h3>
 <p>번호는 <code>kubectl create deployment</code>를 쳤을 때 일이 진행되는 순서다. 자세한 설명은 → <a href="#요청이-처리되는-순서">요청이 처리되는 순서</a></p>
 <figure class="diagram">
 <div class="diagram-scroll"><img src="../assets/architecture.svg" width="960" height="744" alt="쿠버네티스 클러스터 아키텍처. kubectl, controller-manager, scheduler, kubelet, kube-proxy가 모두 kube-apiserver에 연결되고, etcd에는 kube-apiserver만 연결된다. 워커 노드에서는 kubelet이 CRI로 containerd를, containerd가 CNI로 플러그인을 불러 Pod를 띄우고, kube-proxy는 커널에 Service 규칙을 쓴다."></div>
-<figcaption>컨트롤 플레인과 노드. 구성요소 사이 화살표는 연결을 거는 쪽에서 받는 쪽으로 향한다. 반대로 <code>kubectl logs</code>와 <code>exec</code>는 apiserver가 kubelet의 10250 포트로 연결한다.</figcaption>
+<figcaption>컨트롤 플레인과 노드. 구성요소 사이 화살표는 연결을 거는 쪽에서 받는 쪽으로 향한다. 반대로 <code>kubectl logs</code>와 <code>exec</code>는 apiserver가 kubelet의 10250 포트로 연결한다. <a href="../assets/architecture.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
 </figure>
 <figure class="diagram">
 <div class="diagram-scroll"><img src="../assets/traffic.svg" width="960" height="330" alt="요청이 Pod까지 가는 길. 밖에서는 노드의 NodePort를 거쳐 Ingress나 Gateway 컨트롤러 Pod로 들어가 앱 Pod로 가고, 안에서는 CoreDNS로 이름을 ClusterIP로 바꾼 뒤 커널 규칙이 ClusterIP를 Pod IP로 바꿔 앱 Pod로 보낸다. 둘 다 EndpointSlice의 Pod 목록을 쓴다."></div>
-<figcaption>띄운 Pod에 요청이 닿는 길. 끊긴 곳을 찾는 순서는 → <a href="25-network-debug.html#안쪽파드부터-바깥이름으로-한-칸씩-넓힌다">25</a>, Ingress는 → <a href="22-service-ingress.html">22</a></figcaption>
+<figcaption>띄운 Pod에 요청이 닿는 길. 끊긴 곳을 찾는 순서는 → <a href="25-network-debug.html#안쪽파드부터-바깥이름으로-한-칸씩-넓힌다">25</a>, Ingress는 → <a href="22-service-ingress.html">22</a> <a href="../assets/traffic.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
 </figure>
 </section>
 <section class="concept" id="모든-요청은-kube-apiserver를-거친다">
@@ -82,6 +110,32 @@ kubelet ─────────────────┘</code></pre></div
 </table></div>
 <p>controlplane 노드에도 kubelet, containerd, CNI, kube-proxy가 있다. 그 kubelet이 control plane 구성요소 네 개를 static pod로 띄운다.</p>
 <p>노드 쪽 구성요소는 따로 자세히 정리했다: kubelet → <a href="17-kubelet.html">17</a>, containerd와 CNI → <a href="13-cri-cni.html">13</a>, kube-proxy → <a href="19-kube-proxy.html">19</a>, Service와 Ingress → <a href="22-service-ingress.html">22</a>.</p>
+</section>
+<section class="concept" id="노드-네트워크-cni와-kube-proxy">
+<h3>노드 네트워크: CNI와 kube-proxy</h3>
+<p>둘 다 네트워크를 맡지만 층이 다르다. <strong>CNI는 Pod IP끼리 통하게</strong> 하고, <strong>kube-proxy는 Service IP를 Pod IP로 바꾸는 규칙</strong>을 쓴다. CNI가 깐 길 위에서 kube-proxy의 규칙이 동작한다.</p>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/node-network.svg" width="760" height="654" alt="노드 네트워크. 노드마다 kube-proxy와 CNI 에이전트가 DaemonSet Pod로 떠서 kube-apiserver의 기록을 보고, kube-proxy는 커널에 Service 규칙을, CNI 에이전트는 라우팅을 써 둔다. Pod가 ClusterIP로 보낸 요청은 커널 규칙이 Pod IP로 바꾸고, 라우팅을 따라 다른 노드의 Pod에 도착한다. Pod를 띄울 때는 kubelet, containerd, CNI 플러그인 순서로 불려 새 Pod에 veth와 IP를 붙인다."></div>
+<figcaption>회색 화살표는 준비하는 일, 파란 화살표는 요청이 실제로 지나가는 길이다. 파란 길 위에는 kube-proxy도 CNI 에이전트도 없다. CoreDNS에 이름을 묻는 과정은 ① 앞에 한 번 더 있다. <a href="../assets/node-network.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<div class="table-wrap"><table>
+<thead><tr><th>구성요소</th><th>실제 모습</th><th>언제 일하나</th><th>고장 나면</th></tr></thead>
+<tbody>
+<tr><td>CNI 플러그인</td><td>노드의 실행 파일 (<code>/opt/cni/bin</code>)</td><td>Pod를 띄우고 지울 때 containerd가 한 번씩 실행. 계속 떠 있지 않다</td><td>새 Pod가 ContainerCreating에 멈춘다 → <a href="13-cri-cni.html#고장-났을-때-보이는-것">13</a></td></tr>
+<tr><td>CNI 에이전트</td><td>DaemonSet Pod (<code>kube-flannel</code>, <code>calico-node</code>)</td><td>노드에 플러그인과 설정을 깔고, 노드 사이 길을 계속 관리</td><td>노드 NotReady, 또는 다른 노드의 Pod와만 안 통한다 → <a href="18-pod-pending.html">18</a></td></tr>
+<tr><td>kube-proxy</td><td>DaemonSet Pod</td><td>Service와 EndpointSlice가 바뀔 때마다 커널 규칙을 고친다</td><td>Pod IP로는 되는데 ClusterIP로는 안 된다. 이미 써 둔 규칙은 남아서, 바뀐 것만 안 될 수도 있다 → <a href="19-kube-proxy.html">19</a></td></tr>
+<tr><td>CoreDNS</td><td>Deployment Pod + Service <code>kube-dns</code></td><td>Pod가 이름을 물을 때마다</td><td>IP로는 되는데 이름으로만 안 된다 → <a href="25-network-debug.html#파드는-kube-dns-service에-묻고-coredns가-corefile대로-답한다">25</a></td></tr>
+<tr><td>커널</td><td>노드의 리눅스</td><td>모든 패킷마다. 규칙과 라우팅대로 실제로 옮긴다</td><td><code>net.ipv4.ip_forward</code>가 0이면 Pod 트래픽을 넘기지 않는다 → <a href="29-kubeadm-install.html#노드-준비">29</a></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>kube-proxy와 CNI 에이전트도 Pod지만 <code>hostNetwork</code>로 떠서 노드의 IP를 쓴다. 그래서 Pod 네트워크가 아직 없어도 뜰 수 있다.</li>
+<li>NetworkPolicy를 막고 여는 것도 CNI다. kube-proxy가 아니다. Flannel은 이 기능이 없다 → <a href="15-cni-networkpolicy.html#flannel과-calico-고르기">15</a></li>
+<li>예외도 있다. Cilium은 kube-proxy를 대신할 수 있어서, 그런 클러스터에는 kube-proxy Pod가 없을 수 있다(<a href="https://kubernetes.io/docs/concepts/cluster-administration/addons/" target="_blank" rel="noopener">애드온 문서</a>). 그림은 가장 흔한 구성이다.</li>
+</ul>
+<div class="code" data-lang="bash"><pre><code>kubectl get ds -A                       <span class="c"># kube-proxy, CNI 에이전트. DESIRED = 노드 수</span>
+kubectl -n kube-system get deploy coredns
+ls /opt/cni/bin /etc/cni/net.d          <span class="c"># 노드에서: 플러그인과 설정</span></code></pre></div>
 </section>
 <section class="concept" id="static-pod">
 <h3>static pod</h3>
@@ -141,6 +195,11 @@ kubelet ─────────────────┘</code></pre></div
 <tr><td>Helm, Kustomize</td><td>1번 단계에 보내는 YAML을 편하게 만드는 도구</td><td><a href="09-helm.html">09</a> · <a href="10-kustomize.html">10</a></td></tr>
 <tr><td>스토리지 (volumes, PV, PVC, StorageClass)</td><td>Pod가 쓰는 저장소. 기록을 PV 컨트롤러와 provisioner가 연결하고 만든다</td><td><a href="21-storage.html">21</a></td></tr>
 <tr><td>Service, Ingress, Gateway API</td><td>Pod 앞의 고정 주소와 밖에서 들어오는 길. 기록을 kube-proxy와 컨트롤러가 읽는다</td><td><a href="22-service-ingress.html">22</a> · <a href="23-gateway-api.html">23</a></td></tr>
+<tr><td>kubeadm 설치, HA</td><td>그림 전체를 처음부터 만들기. HA는 컨트롤 플레인 상자를 여러 개로</td><td><a href="29-kubeadm-install.html">29</a></td></tr>
+<tr><td>metrics-server, HPA</td><td>kubelet에서 사용량을 모으고, controller-manager가 replicas를 고친다</td><td><a href="28-metrics-top.html">28</a> · <a href="27-hpa.html">27</a></td></tr>
+<tr><td>node affinity, 배치 조건</td><td>4번 단계에서 scheduler가 보는 조건</td><td><a href="31-affinity.html">31</a></td></tr>
+<tr><td>CRD, 오퍼레이터</td><td>apiserver에 새 종류를 등록하고, 컨트롤러를 Pod로 추가</td><td><a href="30-crd-operator.html">30</a></td></tr>
+<tr><td>Secret</td><td>etcd에 저장된 값을 kubelet이 Pod에 넣는다</td><td><a href="32-secret.html">32</a></td></tr>
 <tr><td>2 tier 앱 문제</td><td>Service, Deployment, env를 그림과 대조</td><td><a href="24-two-tier-app.html">24</a></td></tr>
 </tbody>
 </table></div>
