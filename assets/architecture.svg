@@ -45,9 +45,13 @@
 <rect class="box" x="40" y="280" width="200" height="80" rx="9"/>
 <text class="t" x="140.0" y="316.0">kube-scheduler</text>
 <text class="s" x="140.0" y="337.0">Pod를 둘 노드 결정</text>
-<rect class="soft" x="650" y="280" width="270" height="80" rx="9"/>
-<text class="s" x="785" y="314">kubelet · containerd · CNI · kube-proxy</text>
-<text class="s" x="785" y="336">이 노드에도 똑같이 있다</text>
+<rect class="box" x="532" y="280" width="190" height="80" rx="9"/>
+<text class="t" x="627" y="316">kubelet</text>
+<text class="s" x="627" y="337">네 구성요소를 띄움</text>
+<rect class="soft" x="738" y="280" width="182" height="80" rx="9"/>
+<text class="s" x="829" y="305">containerd · CNI</text>
+<text class="s" x="829" y="325">kube-proxy</text>
+<text class="s" x="829" y="345">이 노드에도 있다</text>
 <path class="line" d="M480 72V163" marker-end="url(#a)" />
 <text class="l left" x="494" y="96">① 요청</text>
 <path class="line" d="M610 204H729" marker-end="url(#a)" />

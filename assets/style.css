@@ -499,6 +499,10 @@ body.quiz .lab li:focus-visible { outline: 2px solid var(--accent); outline-offs
 .node h4 { margin: 0; font-size: 15.5px; line-height: 1.4; }
 .node p { margin: 2px 0 10px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
 .node.plain p { margin-bottom: 0; }
+.node .paths { list-style: none; margin: -2px 0 10px; padding: 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.node .paths li { margin: 3px 0; }
+.node .paths code { padding: 0; background: none; color: var(--note); font-size: 12.5px; word-break: normal; overflow-wrap: anywhere; }
+.r4 .paths span + code { display: block; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 
 .flow { margin: 0; text-align: center; font-size: 14px; font-weight: 600; color: var(--muted); }
@@ -520,13 +524,14 @@ body.quiz .lab li:focus-visible { outline: 2px solid var(--accent); outline-offs
 
 @media (max-width: 760px) {
   .r4, .r3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .r-api, .r-pod { grid-template-columns: minmax(0, 1fr); }
+  .r-api, .r-pod, .zone > .r2, .chain { grid-template-columns: minmax(0, 1fr); }
   .zone { padding: 12px; }
   .chip { padding: 8px 10px; }
   /* 길은 위에서 아래로 */
   .path { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .path .node:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -19px; transform: translateX(-50%); }
-  .chain .node:nth-child(2)::after { content: none; }
+  .chain { gap: 20px; }
+  .chain .node:nth-child(-n+2)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -19px; transform: translateX(-50%); }
 }
 
 .route-next { margin-top: 72px; padding: 18px 20px 20px; border-radius: 14px; background: var(--accent-soft); }
@@ -691,3 +696,9 @@ button.start:disabled { opacity: .45; cursor: default; }
   #question { font-size: 19.5px; }
 }
 @media (hover: none) { .q-keys { display: none; } }
+
+@media (max-width: 420px) {
+  .home-page .topbar { gap: 8px; padding: 10px 14px; }
+  .topnav { gap: 0; }
+  .topnav a { padding: 6px 7px; font-size: 14px; }
+}

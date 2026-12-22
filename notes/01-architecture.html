@@ -22,6 +22,7 @@
 <li><a href="#concepts">개념</a>
 <ol>
 <li><a href="#전체-지도">전체 지도</a></li>
+<li><a href="#파일이-있는-곳">파일이 있는 곳</a></li>
 <li><a href="#아키텍처-그림">아키텍처 그림</a></li>
 <li><a href="#모든-요청은-kube-apiserver를-거친다">모든 요청은 kube-apiserver를 거친다</a></li>
 <li><a href="#구성요소와-식당-비유">구성요소와 식당 비유</a></li>
@@ -47,9 +48,9 @@
 <h2>개념</h2>
 <section class="concept" id="전체-지도">
 <h3>전체 지도</h3>
-<p>노트 33개가 다루는 내용을 한 장에 모았다. 파란 숫자가 노트 번호다.</p>
+<p>노트 33개가 다루는 내용을 한 장에 모았다. 파란 숫자가 노트 번호, 갈색 글씨가 파일이 있는 곳이다.</p>
 <figure class="diagram">
-<div class="diagram-scroll"><img src="../assets/map.svg" width="760" height="1466" alt="CKA 노트 전체 지도. 위에서부터 kubectl·Helm·Kustomize·kubeadm, 컨트롤 플레인, 워커 노드와 Pod, 요청이 들어오는 길, 저장소, 고장 났을 때 볼 곳을 그리고 구성요소마다 노트 번호를 적었다."></div>
+<div class="diagram-scroll"><img src="../assets/map.svg" width="760" height="1718" alt="CKA 노트 전체 지도. 위에서부터 kubectl·Helm·Kustomize·kubeadm, 컨트롤 플레인 노드(kubelet 포함), 워커 노드와 Pod, 요청이 들어오는 길, 저장소, 고장 났을 때 볼 곳을 그리고 구성요소마다 파일 경로와 노트 번호를 적었다."></div>
 <figcaption>구성요소를 찾고, 옆의 번호로 노트를 연다. 눌러서 바로 가려면 <a href="../index.html#구조-지도">첫 화면의 지도</a>. <a href="../assets/map.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
 </figure>
 <p>영역마다 더 자세한 그림이 있다.</p>
@@ -70,6 +71,38 @@
 <tr><td><a href="25-network-debug.html#그림으로-보기">장애 찾는 순서</a></td><td>16 · 17 · 18 · 19 · 22 · 24 · 25 · 28</td></tr>
 </tbody>
 </table></div>
+</section>
+<section class="concept" id="파일이-있는-곳">
+<h3>파일이 있는 곳</h3>
+<p>kubeadm으로 만든 클러스터의 기본 경로다. 매니페스트와 <code>controller-manager.conf</code>, <code>scheduler.conf</code>, etcd 데이터는 컨트롤 플레인 노드에만 있고, kubelet·containerd·CNI의 파일은 모든 노드에 있다. 설정을 바꾼 클러스터라면 다를 수 있으니 매니페스트의 값으로 확인한다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>무엇</th><th>경로</th><th>노트</th></tr></thead>
+<tbody>
+<tr><td><strong>kubectl</strong><br>접속 정보</td><td><code>~/<wbr>.kube/<wbr>config</code></td><td><a href="07-kubeconfig.html">07</a></td></tr>
+<tr><td><strong>관리자 kubeconfig</strong><br>kubeadm이 만든 원본. 컨트롤 플레인 노드에만</td><td><code>/<wbr>etc/<wbr>kubernetes/<wbr>admin.conf</code></td><td><a href="07-kubeconfig.html">07</a></td></tr>
+<tr><td><strong>kube-apiserver</strong><br>매니페스트</td><td><code>/<wbr>etc/<wbr>kubernetes/<wbr>manifests/<wbr>kube-apiserver.yaml</code></td><td><a href="16-control-plane.html">16</a></td></tr>
+<tr><td><strong>etcd</strong><br>매니페스트</td><td><code>/<wbr>etc/<wbr>kubernetes/<wbr>manifests/<wbr>etcd.yaml</code></td><td><a href="05-etcd.html">05</a></td></tr>
+<tr><td><strong>etcd</strong><br>데이터</td><td><code>/<wbr>var/<wbr>lib/<wbr>etcd/<wbr></code></td><td><a href="05-etcd.html">05</a></td></tr>
+<tr><td><strong>controller-manager</strong><br>매니페스트</td><td><code>/<wbr>etc/<wbr>kubernetes/<wbr>manifests/<wbr>kube-controller-manager.yaml</code></td><td><a href="16-control-plane.html">16</a></td></tr>
+<tr><td><strong>controller-manager</strong><br>접속 정보</td><td><code>/<wbr>etc/<wbr>kubernetes/<wbr>controller-manager.conf</code></td><td><a href="16-control-plane.html">16</a></td></tr>
+<tr><td><strong>kube-scheduler</strong><br>매니페스트</td><td><code>/<wbr>etc/<wbr>kubernetes/<wbr>manifests/<wbr>kube-scheduler.yaml</code></td><td><a href="16-control-plane.html">16</a></td></tr>
+<tr><td><strong>kube-scheduler</strong><br>접속 정보</td><td><code>/<wbr>etc/<wbr>kubernetes/<wbr>scheduler.conf</code></td><td><a href="16-control-plane.html">16</a></td></tr>
+<tr><td><strong>인증서</strong><br>쿠버네티스 CA와 apiserver</td><td><code>/<wbr>etc/<wbr>kubernetes/<wbr>pki/<wbr></code></td><td><a href="04-pki.html">04</a></td></tr>
+<tr><td><strong>인증서</strong><br>etcd</td><td><code>/<wbr>etc/<wbr>kubernetes/<wbr>pki/<wbr>etcd/<wbr></code></td><td><a href="04-pki.html">04</a></td></tr>
+<tr><td><strong>kubelet</strong><br>동작 설정</td><td><code>/<wbr>var/<wbr>lib/<wbr>kubelet/<wbr>config.yaml</code></td><td><a href="17-kubelet.html">17</a></td></tr>
+<tr><td><strong>kubelet</strong><br>접속 정보</td><td><code>/<wbr>etc/<wbr>kubernetes/<wbr>kubelet.conf</code></td><td><a href="17-kubelet.html">17</a></td></tr>
+<tr><td><strong>kubelet</strong><br>추가 옵션</td><td><code>/<wbr>var/<wbr>lib/<wbr>kubelet/<wbr>kubeadm-flags.env</code></td><td><a href="17-kubelet.html">17</a></td></tr>
+<tr><td><strong>kubelet</strong><br>위 파일들을 옵션으로 넘기는 systemd 설정</td><td><code>/<wbr>usr/<wbr>lib/<wbr>systemd/<wbr>system/<wbr>kubelet.service.d/<wbr>10-kubeadm.conf</code></td><td><a href="17-kubelet.html">17</a></td></tr>
+<tr><td><strong>containerd</strong><br>설정</td><td><code>/<wbr>etc/<wbr>containerd/<wbr>config.toml</code></td><td><a href="13-cri-cni.html">13</a></td></tr>
+<tr><td><strong>containerd</strong><br>소켓</td><td><code>/<wbr>run/<wbr>containerd/<wbr>containerd.sock</code></td><td><a href="13-cri-cni.html">13</a></td></tr>
+<tr><td><strong>CNI</strong><br>설정</td><td><code>/<wbr>etc/<wbr>cni/<wbr>net.d/<wbr></code></td><td><a href="13-cri-cni.html">13</a></td></tr>
+<tr><td><strong>CNI</strong><br>실행 파일</td><td><code>/<wbr>opt/<wbr>cni/<wbr>bin/<wbr></code></td><td><a href="13-cri-cni.html">13</a></td></tr>
+<tr><td><strong>Pod</strong><br>컨테이너 로그</td><td><code>/<wbr>var/<wbr>log/<wbr>pods/<wbr></code></td><td><a href="12-sidecar.html">12</a></td></tr>
+<tr><td><strong>Pod</strong><br>emptyDir 같은 볼륨</td><td><code>/<wbr>var/<wbr>lib/<wbr>kubelet/<wbr>pods/<wbr>&lt;UID&gt;/<wbr>volumes/<wbr></code></td><td><a href="21-storage.html">21</a></td></tr>
+</tbody>
+</table></div>
+<p>kube-proxy와 CoreDNS는 노드에 설정 파일이 없다. <code>kube-system</code> 네임스페이스의 ConfigMap <code>kube-proxy</code>와 <code>coredns</code>를 고친다 → <a href="19-kube-proxy.html">19</a> · <a href="25-network-debug.html">25</a></p>
+<p>확인한 곳: <a href="https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/">kubeadm 구현 설명</a>, <a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/kubelet-integration/">kubeadm의 kubelet 설정</a></p>
 </section>
 <section class="concept" id="아키텍처-그림">
 <h3>아키텍처 그림</h3>
