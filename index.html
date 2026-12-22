@@ -68,46 +68,50 @@
 </div>
 <div class="map-col" id="구조-지도">
 <h2>지도에서 골라 보기</h2>
-<p class="muted">상자를 누르면 그 부분을 설명하는 노트로 간다. 파란 테두리는 펼친 단계에서 배우는 곳이다.</p>
+<p class="muted">상자를 누르면 그 부분을 설명하는 노트로 간다. 파란 테두리는 펼친 단계에서 배우는 곳이다. 경로는 kubeadm으로 만든 클러스터의 기본값이고, <a href="notes/01-architecture.html#파일이-있는-곳">표로 모아 보기</a>도 있다.</p>
 <div class="kmap">
 <section class="zone"><header><h3>내가 쓰는 도구</h3><p>명령을 치는 자리</p></header>
 <div class="row r4">
-<div class="node"><h4>kubectl</h4><p>클러스터에 명령을 보낸다</p><div class="chips"><a class="chip" data-note="07" href="notes/07-kubeconfig.html"><b>07</b> kubeconfig</a></div></div>
-<div class="node"><h4>Helm</h4><p>앱을 묶음으로 설치한다</p><div class="chips"><a class="chip" data-note="09" href="notes/09-helm.html"><b>09</b> Helm</a></div></div>
-<div class="node"><h4>Kustomize</h4><p>YAML을 환경별로 바꾼다</p><div class="chips"><a class="chip" data-note="10" href="notes/10-kustomize.html"><b>10</b> Kustomize</a></div></div>
-<div class="node"><h4>kubeadm</h4><p>클러스터를 만들고 올린다</p><div class="chips"><a class="chip" data-note="29" href="notes/29-kubeadm-install.html"><b>29</b> kubeadm 설치 · HA</a><a class="chip" data-note="02" href="notes/02-upgrade.html"><b>02</b> 업그레이드</a></div></div>
+<div class="node"><h4>kubectl</h4><p>클러스터에 명령을 보낸다</p><ul class="paths"><li><span>접속 정보</span> <code>~/<wbr>.kube/<wbr>config</code></li></ul><div class="chips"><a class="chip" data-note="07" href="notes/07-kubeconfig.html"><b>07</b> kubeconfig</a></div></div>
+<div class="node"><h4>Helm</h4><p>앱을 묶음으로 설치한다</p><ul class="paths"><li>설치 기록은 클러스터의 Secret</li></ul><div class="chips"><a class="chip" data-note="09" href="notes/09-helm.html"><b>09</b> Helm</a></div></div>
+<div class="node"><h4>Kustomize</h4><p>YAML을 환경별로 바꾼다</p><ul class="paths"><li><span>내 폴더의</span> <code>kustomization<wbr>.yaml</code></li></ul><div class="chips"><a class="chip" data-note="10" href="notes/10-kustomize.html"><b>10</b> Kustomize</a></div></div>
+<div class="node"><h4>kubeadm</h4><p>클러스터를 만들고 올린다</p><ul class="paths"><li><span>만드는 곳</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr></code></li></ul><div class="chips"><a class="chip" data-note="29" href="notes/29-kubeadm-install.html"><b>29</b> kubeadm 설치 · HA</a><a class="chip" data-note="02" href="notes/02-upgrade.html"><b>02</b> 업그레이드</a></div></div>
 </div>
 </section>
 <p class="flow">명령은 모두 kube-apiserver로 간다</p>
-<section class="zone"><header><h3>컨트롤 플레인</h3><p>클러스터의 두뇌</p></header>
+<section class="zone"><header><h3>컨트롤 플레인 노드</h3><p>클러스터의 두뇌가 도는 서버</p></header>
 <div class="row r-api">
-<div class="node hub"><h4>kube-apiserver</h4><p>모든 요청이 거치는 문. 누구인지, 해도 되는지 확인한다</p><div class="chips"><a class="chip" data-note="01" href="notes/01-architecture.html"><b>01</b> 아키텍처 큰 그림</a><a class="chip" data-note="04" href="notes/04-pki.html"><b>04</b> 인증서</a><a class="chip" data-note="06" href="notes/06-csr.html"><b>06</b> CSR</a><a class="chip" data-note="08" href="notes/08-rbac.html"><b>08</b> RBAC</a></div></div>
-<div class="node"><h4>etcd</h4><p>클러스터의 모든 기록을 저장한다</p><div class="chips"><a class="chip" data-note="05" href="notes/05-etcd.html"><b>05</b> etcd 백업 · 복구</a></div></div>
+<div class="node hub"><h4>kube-apiserver</h4><p>모든 요청이 거치는 문. 누구인지, 해도 되는지 확인한다</p><ul class="paths"><li><span>매니페스트</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr>manifests/<wbr>kube-apiserver.yaml</code></li><li><span>인증서</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr>pki/<wbr></code></li></ul><div class="chips"><a class="chip" data-note="01" href="notes/01-architecture.html"><b>01</b> 아키텍처 큰 그림</a><a class="chip" data-note="04" href="notes/04-pki.html"><b>04</b> 인증서</a><a class="chip" data-note="06" href="notes/06-csr.html"><b>06</b> CSR</a><a class="chip" data-note="08" href="notes/08-rbac.html"><b>08</b> RBAC</a></div></div>
+<div class="node"><h4>etcd</h4><p>클러스터의 모든 기록을 저장한다</p><ul class="paths"><li><span>매니페스트</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr>manifests/<wbr>etcd.yaml</code></li><li><span>데이터</span> <code>/<wbr>var/<wbr>lib/<wbr>etcd/<wbr></code></li><li><span>인증서</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr>pki/<wbr>etcd/<wbr></code></li></ul><div class="chips"><a class="chip" data-note="05" href="notes/05-etcd.html"><b>05</b> etcd 백업 · 복구</a></div></div>
 </div>
 <div class="row r2">
-<div class="node"><h4>controller-manager</h4><p>적어 둔 개수와 상태가 되도록 맞춘다</p><div class="chips"><a class="chip" data-note="11" href="notes/11-rollout.html"><b>11</b> 롤링 업데이트 · 롤백</a><a class="chip" data-note="33" href="notes/33-statefulset-daemonset.html"><b>33</b> StatefulSet · DaemonSet</a></div></div>
-<div class="node"><h4>kube-scheduler</h4><p>Pod를 어느 노드에 띄울지 정한다</p><div class="chips"><a class="chip" data-note="31" href="notes/31-affinity.html"><b>31</b> node affinity</a><a class="chip" data-note="03" href="notes/03-drain-taint.html"><b>03</b> drain · taint</a></div></div>
+<div class="node"><h4>controller-manager</h4><p>적어 둔 개수와 상태가 되도록 맞춘다</p><ul class="paths"><li><span>매니페스트</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr>manifests/<wbr>kube-controller-manager.yaml</code></li><li><span>접속 정보</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr>controller-manager.conf</code></li></ul><div class="chips"><a class="chip" data-note="11" href="notes/11-rollout.html"><b>11</b> 롤링 업데이트 · 롤백</a><a class="chip" data-note="33" href="notes/33-statefulset-daemonset.html"><b>33</b> StatefulSet · DaemonSet</a></div></div>
+<div class="node"><h4>kube-scheduler</h4><p>Pod를 어느 노드에 띄울지 정한다</p><ul class="paths"><li><span>매니페스트</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr>manifests/<wbr>kube-scheduler.yaml</code></li><li><span>접속 정보</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr>scheduler.conf</code></li></ul><div class="chips"><a class="chip" data-note="31" href="notes/31-affinity.html"><b>31</b> node affinity</a><a class="chip" data-note="03" href="notes/03-drain-taint.html"><b>03</b> drain · taint</a></div></div>
+</div>
+<div class="row r2">
+<div class="node"><h4>kubelet</h4><p>이 노드에도 있다. 위의 네 개를 static pod로 띄운다</p><ul class="paths"><li><span>지켜보는 폴더</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr>manifests/<wbr></code></li></ul><div class="chips"><a class="chip" data-note="01" href="notes/01-architecture.html"><b>01</b> 아키텍처 큰 그림</a><a class="chip" data-note="17" href="notes/17-kubelet.html"><b>17</b> kubelet 고장</a></div></div>
+<div class="node"><h4>containerd · CNI · kube-proxy</h4><p>워커 노드와 똑같이 이 노드에도 있다</p><ul class="paths"><li>경로는 아래 워커 노드와 같다</li></ul><div class="chips"><a class="chip" data-note="13" href="notes/13-cri-cni.html"><b>13</b> CRI · CNI</a><a class="chip" data-note="19" href="notes/19-kube-proxy.html"><b>19</b> kube-proxy 고장</a></div></div>
 </div>
 </section>
-<p class="flow">노드의 kubelet이 apiserver에서 할 일을 받아 간다</p>
+<p class="flow">노드마다 있는 kubelet이 apiserver에서 할 일을 받아 간다</p>
 <section class="zone"><header><h3>워커 노드</h3><p>앱이 실제로 도는 서버. 보통 여러 대</p></header>
 <div class="row r4 chain">
-<div class="node"><h4>kubelet</h4><p>노드에서 Pod를 띄우고 상태를 알린다</p><div class="chips"><a class="chip" data-note="17" href="notes/17-kubelet.html"><b>17</b> kubelet 고장</a></div></div>
-<div class="node"><h4>containerd</h4><p>컨테이너를 실행한다</p><div class="chips"><a class="chip" data-note="13" href="notes/13-cri-cni.html"><b>13</b> CRI · CNI</a></div></div>
-<div class="node"><h4>CNI</h4><p>Pod에 IP를 주고 노드 사이를 잇는다</p><div class="chips"><a class="chip" data-note="14" href="notes/14-pod-network.html"><b>14</b> 파드 네트워크</a><a class="chip" data-note="15" href="notes/15-cni-networkpolicy.html"><b>15</b> CNI 설치 · NetworkPolicy</a></div></div>
-<div class="node"><h4>kube-proxy</h4><p>Service로 온 요청이 Pod로 가게 규칙을 쓴다</p><div class="chips"><a class="chip" data-note="19" href="notes/19-kube-proxy.html"><b>19</b> kube-proxy 고장</a></div></div>
+<div class="node"><h4>kubelet</h4><p>노드에서 Pod를 띄우고 상태를 알린다</p><ul class="paths"><li><span>동작 설정</span> <code>/<wbr>var/<wbr>lib/<wbr>kubelet/<wbr>config.yaml</code></li><li><span>접속 정보</span> <code>/<wbr>etc/<wbr>kubernetes/<wbr>kubelet.conf</code></li><li><span>추가 옵션</span> <code>/<wbr>var/<wbr>lib/<wbr>kubelet/<wbr>kubeadm-flags.env</code></li></ul><div class="chips"><a class="chip" data-note="17" href="notes/17-kubelet.html"><b>17</b> kubelet 고장</a></div></div>
+<div class="node"><h4>containerd</h4><p>컨테이너를 실행한다</p><ul class="paths"><li><span>설정</span> <code>/<wbr>etc/<wbr>containerd/<wbr>config.toml</code></li><li><span>소켓</span> <code>/<wbr>run/<wbr>containerd/<wbr>containerd.sock</code></li></ul><div class="chips"><a class="chip" data-note="13" href="notes/13-cri-cni.html"><b>13</b> CRI · CNI</a></div></div>
+<div class="node"><h4>CNI</h4><p>Pod에 IP를 주고 노드 사이를 잇는다</p><ul class="paths"><li><span>설정</span> <code>/<wbr>etc/<wbr>cni/<wbr>net.d/<wbr></code></li><li><span>실행 파일</span> <code>/<wbr>opt/<wbr>cni/<wbr>bin/<wbr></code></li></ul><div class="chips"><a class="chip" data-note="14" href="notes/14-pod-network.html"><b>14</b> 파드 네트워크</a><a class="chip" data-note="15" href="notes/15-cni-networkpolicy.html"><b>15</b> CNI 설치 · NetworkPolicy</a></div></div>
+<div class="node"><h4>kube-proxy</h4><p>Service로 온 요청이 Pod로 가게 규칙을 쓴다</p><ul class="paths"><li>노드에 설정 파일이 없다. <code>kube-system</code>의 ConfigMap <code>kube-proxy</code></li></ul><div class="chips"><a class="chip" data-note="19" href="notes/19-kube-proxy.html"><b>19</b> kube-proxy 고장</a></div></div>
 </div>
 <div class="row r-pod">
 <section class="pod"><header><h3>Pod</h3><p>앱이 들어 있는 가장 작은 단위</p></header>
 <div class="row r2">
-<div class="node"><h4>앱 컨테이너</h4><p>내 프로그램. 자원과 상태 검사를 정한다</p><div class="chips"><a class="chip" data-note="26" href="notes/26-pod-config.html"><b>26</b> 파드 스펙</a><a class="chip" data-note="27" href="notes/27-hpa.html"><b>27</b> requests · HPA</a></div></div>
+<div class="node"><h4>앱 컨테이너</h4><p>내 프로그램. 자원과 상태 검사를 정한다</p><ul class="paths"><li><span>로그</span> <code>/<wbr>var/<wbr>log/<wbr>pods/<wbr></code></li></ul><div class="chips"><a class="chip" data-note="26" href="notes/26-pod-config.html"><b>26</b> 파드 스펙</a><a class="chip" data-note="27" href="notes/27-hpa.html"><b>27</b> requests · HPA</a></div></div>
 <div class="node"><h4>사이드카</h4><p>옆에서 로그 같은 일을 돕는다</p><div class="chips"><a class="chip" data-note="12" href="notes/12-sidecar.html"><b>12</b> 사이드카 · 로그</a></div></div>
 <div class="node"><h4>ConfigMap · Secret</h4><p>설정과 비밀번호를 넣는다</p><div class="chips"><a class="chip" data-note="26" href="notes/26-pod-config.html"><b>26</b> 파드 스펙</a><a class="chip" data-note="32" href="notes/32-secret.html"><b>32</b> Secret</a></div></div>
-<div class="node"><h4>볼륨</h4><p>컨테이너가 쓰는 저장 공간</p><div class="chips"><a class="chip" data-note="21" href="notes/21-storage.html"><b>21</b> PV · PVC</a></div></div>
+<div class="node"><h4>볼륨</h4><p>컨테이너가 쓰는 저장 공간</p><ul class="paths"><li><span>emptyDir</span> <code>/<wbr>var/<wbr>lib/<wbr>kubelet/<wbr>pods/<wbr>&lt;UID&gt;/<wbr>volumes/<wbr></code></li></ul><div class="chips"><a class="chip" data-note="21" href="notes/21-storage.html"><b>21</b> PV · PVC</a></div></div>
 </div>
 </section>
 <div class="side">
-<div class="node"><h4>CoreDNS</h4><p>Service 이름을 IP로 바꿔 준다</p><div class="chips"><a class="chip" data-note="25" href="notes/25-network-debug.html"><b>25</b> 네트워크 고장</a></div></div>
+<div class="node"><h4>CoreDNS</h4><p>Service 이름을 IP로 바꿔 준다</p><ul class="paths"><li><code>kube-system</code>의 ConfigMap <code>coredns</code></li></ul><div class="chips"><a class="chip" data-note="25" href="notes/25-network-debug.html"><b>25</b> 네트워크 고장</a></div></div>
 <div class="node"><h4>metrics-server</h4><p>CPU와 메모리 사용량을 모은다</p><div class="chips"><a class="chip" data-note="28" href="notes/28-metrics-top.html"><b>28</b> kubectl top</a></div></div>
 <div class="node"><h4>오퍼레이터</h4><p>새로 추가한 종류를 처리한다</p><div class="chips"><a class="chip" data-note="30" href="notes/30-crd-operator.html"><b>30</b> CRD · 오퍼레이터</a></div></div>
 </div>
@@ -429,6 +433,7 @@
 <section id="업데이트-기록">
 <h2>업데이트 기록</h2>
 <ul class="history">
+<li><strong>2026-12-23</strong>: 지도에서 빠져 있던 컨트롤 플레인 노드의 kubelet을 넣고, 구성요소마다 파일 경로를 적음. 경로 표는 <a href="notes/01-architecture.html#파일이-있는-곳">01</a>에 있음.</li>
 <li><strong>2026-12-23</strong>: <a href="quiz.html">퀴즈</a>를 483문제에서 157문제로 줄임. 드문 옵션, 외울 필요 없는 숫자, 겹치는 문제를 빼고 개념과 원인 찾기, 자주 치는 명령만 남김.</li>
 <li><strong>2026-12-23</strong>: 노트 내용으로 만든 <a href="quiz.html">4지선다 퀴즈</a> 483문제를 추가함. 단계나 노트를 골라 풀고, 틀린 문제만 다시 풀 수 있음. 노트 끝에도 그 노트의 퀴즈로 가는 링크를 넣음.</li>
 <li><strong>2026-12-23</strong>: 첫 화면을 누를 수 있는 학습 지도로 바꿈. 처음 보는 사람이 따라갈 9단계 순서를 정하고, 노트 끝에서 다음 노트로 이어지게 함.</li>
