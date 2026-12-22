@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#인증과-인가">인증과 인가</a></li>
 <li><a href="#authorization-mode">authorization-mode</a></li>
 <li><a href="#role-읽는-법">Role 읽는 법</a></li>
@@ -43,6 +44,14 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/access.svg" width="760" height="794" alt="요청이 kube-apiserver에서 인증, 인가, admission을 차례로 지나 etcd에 저장된다. 인증 신분증은 CSR로 발급하고, 인가는 RoleBinding이 Subject와 Role을 이어 정한다."></div>
+<figcaption>사람, Pod, kubelet이 같은 문을 지난다. 401이면 ①, 403이면 ②를 본다. 숫자는 노트 번호다. <a href="../assets/access.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
 <section class="concept" id="인증과-인가">
 <h3>인증과 인가</h3>
 <div class="table-wrap"><table>

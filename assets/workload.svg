@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 804" width="760" height="804" role="img" aria-labelledby="ti">
+<title id="ti">배포와 스케줄링</title>
+<style>
+  svg { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; }
+  .panel { fill: #f3f5f8; stroke: #cdd4dc; }
+  .box { fill: #ffffff; stroke: #8a96a3; stroke-width: 1.5; }
+  .hub { fill: #e9efff; stroke: #2459d6; stroke-width: 2.5; }
+  .pod { fill: #e8f5ec; stroke: #1a7f37; stroke-width: 1.5; }
+  .soft { fill: none; stroke: #8a96a3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .t { fill: #1d2125; font-size: 17px; font-weight: 650; text-anchor: middle; }
+  .s { fill: #55616c; font-size: 13.5px; text-anchor: middle; }
+  .h { fill: #1d2125; font-size: 16px; font-weight: 700; }
+  .hs { fill: #55616c; font-size: 13.5px; }
+  .l { fill: #2459d6; font-size: 14px; font-weight: 650; text-anchor: middle; }
+  .n { fill: #2459d6; font-size: 12.5px; font-weight: 650; text-anchor: middle; }
+  .bad { fill: #fdecea; stroke: #c0392b; stroke-width: 1.5; }
+  .left { text-anchor: start; }
+  .line { fill: none; stroke: #55616c; stroke-width: 1.8; }
+  .dash { stroke-dasharray: 5 4; }
+  .head { fill: #55616c; }
+  .flow { fill: none; stroke: #2459d6; stroke-width: 3.2; }
+  .fhead { fill: #2459d6; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #171b20; } .panel { fill: #1e242b; stroke: #38414b; }
+    .box { fill: #171b20; stroke: #7b8794; } .hub { fill: #1b2840; stroke: #7aa7ff; }
+    .n { fill: #7aa7ff; } .bad { fill: #35191a; stroke: #ff8a80; }
+    .pod { fill: #142a1b; stroke: #56d364; } .soft { stroke: #7b8794; }
+    .t, .h { fill: #e4e7eb; } .s, .hs { fill: #a9b3bd; } .l { fill: #7aa7ff; }
+    .line { stroke: #a9b3bd; } .head { fill: #a9b3bd; }
+    .flow { stroke: #7aa7ff; } .fhead { fill: #7aa7ff; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="fhead" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="bg" width="760" height="804" rx="12"/>
+<rect class="panel" x="16" y="16" width="728" height="130" rx="12"/>
+<text class="h" x="30" y="42">YAML을 만드는 도구</text>
+<rect class="box" x="30" y="58" width="163" height="74" rx="9"/>
+<text class="t" x="111.5" y="82.5">kubectl create</text>
+<text class="s" x="111.5" y="101.5">--dry-run=client</text>
+<text class="n" x="111.5" y="119.5">20</text>
+<rect class="box" x="209" y="58" width="163" height="74" rx="9"/>
+<text class="t" x="290.5" y="82.5">Helm</text>
+<text class="s" x="290.5" y="101.5">차트 + values</text>
+<text class="n" x="290.5" y="119.5">09</text>
+<rect class="box" x="388" y="58" width="163" height="74" rx="9"/>
+<text class="t" x="469.5" y="82.5">Kustomize</text>
+<text class="s" x="469.5" y="101.5">base + overlay</text>
+<text class="n" x="469.5" y="119.5">10</text>
+<rect class="box" x="567" y="58" width="163" height="74" rx="9"/>
+<text class="t" x="648.5" y="82.5">CRD의 CR</text>
+<text class="s" x="648.5" y="101.5">오퍼레이터가 처리</text>
+<text class="n" x="648.5" y="119.5">30</text>
+<path class="line" d="M380 146V179" marker-end="url(#a)" />
+<text class="l left" x="394" y="168">apiserver에 기록</text>
+<rect class="panel" x="16" y="180" width="728" height="330" rx="12"/>
+<text class="h" x="30" y="206">controller-manager가 Pod 개수를 맞춘다</text>
+<rect class="box" x="30" y="222" width="190" height="84" rx="9"/>
+<text class="t" x="125" y="251.5">Deployment</text>
+<text class="s" x="125" y="270.5">replicas · template</text>
+<text class="n" x="125" y="288.5">11</text>
+<rect class="box" x="290" y="222" width="200" height="84" rx="9"/>
+<text class="t" x="390" y="251.5">새 ReplicaSet</text>
+<text class="s" x="390" y="270.5">늘린다 (maxSurge)</text>
+<text class="n" x="390" y="288.5">11</text>
+<rect class="pod" x="560" y="222" width="170" height="84" rx="9"/>
+<text class="t" x="645" y="260.5">Pod</text>
+<text class="s" x="645" y="279.5">노드가 아직 없음</text>
+<path class="line" d="M220 264H289" marker-end="url(#a)" />
+<text class="l" x="255" y="255">새 버전</text>
+<path class="line" d="M490 264H559" marker-end="url(#a)" />
+<text class="l" x="525" y="255">생성</text>
+<rect class="box" x="290" y="322" width="200" height="70" rx="9"/>
+<text class="t" x="390" y="353.5">옛 ReplicaSet</text>
+<text class="s" x="390" y="372.5">0개로 남김 · undo용</text>
+<path class="line" d="M125 306V357H289" marker-end="url(#a)" />
+<rect class="box" x="30" y="412" width="190" height="80" rx="9"/>
+<text class="t" x="125" y="439.5">HPA</text>
+<text class="s" x="125" y="458.5">replicas를 고친다</text>
+<text class="n" x="125" y="476.5">27</text>
+<path class="line" d="M60 412V307" marker-end="url(#a)" />
+<rect class="pod" x="290" y="412" width="200" height="80" rx="9"/>
+<text class="t" x="390" y="439.5">metrics-server</text>
+<text class="s" x="390" y="458.5">Pod 사용량</text>
+<text class="n" x="390" y="476.5">28</text>
+<path class="line" d="M220 452H289" marker-end="url(#a)" />
+<text class="l" x="255" y="443">조회</text>
+<rect class="box" x="560" y="412" width="170" height="80" rx="9"/>
+<text class="t" x="645" y="439.5">Job · CronJob</text>
+<text class="s" x="645" y="458.5">끝나면 멈춤</text>
+<text class="n" x="645" y="476.5">26</text>
+<path class="line" d="M645 412V307" marker-end="url(#a)" />
+<text class="l left" x="655" y="364">생성</text>
+<path class="line" d="M730 264H752V530H380V549" marker-end="url(#a)" />
+<rect class="panel" x="16" y="550" width="728" height="238" rx="12"/>
+<text class="h" x="30" y="576">kube-scheduler가 노드를 고른다</text>
+<text class="hs" text-anchor="end" x="730" y="576">조건에 안 맞는 노드를 뺀다</text>
+<rect class="box" x="30" y="592" width="138" height="84" rx="9"/>
+<text class="t" x="99" y="621.5">taint</text>
+<text class="s" x="99" y="640.5">toleration이 있나</text>
+<text class="n" x="99" y="658.5">03 · 26</text>
+<path class="line" d="M168 634H209" marker-end="url(#a)" />
+<rect class="box" x="210" y="592" width="159" height="84" rx="9"/>
+<text class="t" x="289.5" y="621.5">라벨</text>
+<text class="s" x="289.5" y="640.5">selector · affinity</text>
+<text class="n" x="289.5" y="658.5">31</text>
+<path class="line" d="M369 634H410" marker-end="url(#a)" />
+<rect class="box" x="411" y="592" width="138" height="84" rx="9"/>
+<text class="t" x="480" y="621.5">자리</text>
+<text class="s" x="480" y="640.5">requests 합</text>
+<text class="n" x="480" y="658.5">27</text>
+<path class="line" d="M549 634H590" marker-end="url(#a)" />
+<rect class="box" x="591" y="592" width="138" height="84" rx="9"/>
+<text class="t" x="660" y="621.5">Pod 배치</text>
+<text class="s" x="660" y="640.5">떨어뜨리기 · 고르게</text>
+<text class="n" x="660" y="658.5">31</text>
+<path class="line" d="M380 676V690"/>
+<path class="line" d="M380 690H195V703" marker-end="url(#a)" />
+<path class="line" d="M380 690H565V703" marker-end="url(#a)" />
+<rect class="pod" x="30" y="704" width="330" height="66" rx="9"/>
+<text class="t" x="195" y="733.5">남은 노드 중 점수가 높은 곳</text>
+<text class="s" x="195" y="752.5">kubelet이 Pod를 띄운다 · 17</text>
+<rect class="bad" x="400" y="704" width="330" height="66" rx="9"/>
+<text class="t" x="565" y="733.5">남은 노드가 없으면 Pending</text>
+<text class="s" x="565" y="752.5">Events에 이유 18 · 우선순위로 밀어내기 31</text>
+</svg>

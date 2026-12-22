@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#service는-pod-앞의-고정-주소다">Service는 Pod 앞의 고정 주소다</a></li>
 <li><a href="#라벨과-selector">라벨과 selector</a></li>
 <li><a href="#타입-어디까지-공개할지">타입: 어디까지 공개할지</a></li>
@@ -49,6 +50,14 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/entry.svg" width="760" height="814" alt="Ingress 컨트롤러와 Gateway API의 세 오브젝트가 Service를 거쳐 앱 Pod로 이어지는 길, Service 타입 세 가지, NetworkPolicy가 Pod 앞에서 검사하는 모습."></div>
+<figcaption>오브젝트가 서로 가리키는 순서로 그렸다. 실제 패킷은 많은 컨트롤러가 Service의 Pod 목록만 읽고 Pod IP로 바로 보낸다. 숫자는 노트 번호다. <a href="../assets/entry.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
 <section class="concept" id="service는-pod-앞의-고정-주소다">
 <h3>Service는 Pod 앞의 고정 주소다</h3>
 <p>Service는 <strong>Pod 묶음에 붙이는 고정된 이름과 주소(대표번호)</strong>다. Pod IP는 죽고 뜨는 동안 바뀌지만, Service는 selector로 지금 살아 있는 Pod 목록(endpoints)을 계속 갱신한다.</p>

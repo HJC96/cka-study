@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#전체-순서">전체 순서</a></li>
 <li><a href="#노드-준비">노드 준비</a></li>
 <li><a href="#kubeadm-init">kubeadm init</a></li>
@@ -41,6 +42,14 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/lifecycle.svg" width="760" height="812" alt="노드 준비부터 kubeadm join까지의 설치 순서, 로드밸런서 뒤의 컨트롤 플레인 세 대, 업그레이드 다섯 단계, etcd 스냅샷을 만들고 복구하는 순서."></div>
+<figcaption>클러스터를 만들고, 올리고, 되살리는 순서. 숫자는 노트 번호다. <a href="../assets/lifecycle.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
 <section class="concept" id="전체-순서">
 <h3>전체 순서</h3>
 <div class="table-wrap"><table>

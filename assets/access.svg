@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 794" width="760" height="794" role="img" aria-labelledby="ti">
+<title id="ti">인증과 권한</title>
+<style>
+  svg { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; }
+  .panel { fill: #f3f5f8; stroke: #cdd4dc; }
+  .box { fill: #ffffff; stroke: #8a96a3; stroke-width: 1.5; }
+  .hub { fill: #e9efff; stroke: #2459d6; stroke-width: 2.5; }
+  .pod { fill: #e8f5ec; stroke: #1a7f37; stroke-width: 1.5; }
+  .soft { fill: none; stroke: #8a96a3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .t { fill: #1d2125; font-size: 17px; font-weight: 650; text-anchor: middle; }
+  .s { fill: #55616c; font-size: 13.5px; text-anchor: middle; }
+  .h { fill: #1d2125; font-size: 16px; font-weight: 700; }
+  .hs { fill: #55616c; font-size: 13.5px; }
+  .l { fill: #2459d6; font-size: 14px; font-weight: 650; text-anchor: middle; }
+  .n { fill: #2459d6; font-size: 12.5px; font-weight: 650; text-anchor: middle; }
+  .bad { fill: #fdecea; stroke: #c0392b; stroke-width: 1.5; }
+  .left { text-anchor: start; }
+  .line { fill: none; stroke: #55616c; stroke-width: 1.8; }
+  .dash { stroke-dasharray: 5 4; }
+  .head { fill: #55616c; }
+  .flow { fill: none; stroke: #2459d6; stroke-width: 3.2; }
+  .fhead { fill: #2459d6; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #171b20; } .panel { fill: #1e242b; stroke: #38414b; }
+    .box { fill: #171b20; stroke: #7b8794; } .hub { fill: #1b2840; stroke: #7aa7ff; }
+    .n { fill: #7aa7ff; } .bad { fill: #35191a; stroke: #ff8a80; }
+    .pod { fill: #142a1b; stroke: #56d364; } .soft { stroke: #7b8794; }
+    .t, .h { fill: #e4e7eb; } .s, .hs { fill: #a9b3bd; } .l { fill: #7aa7ff; }
+    .line { stroke: #a9b3bd; } .head { fill: #a9b3bd; }
+    .flow { stroke: #7aa7ff; } .fhead { fill: #7aa7ff; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="fhead" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="bg" width="760" height="794" rx="12"/>
+<rect class="box" x="16" y="16" width="226" height="72" rx="9"/>
+<text class="t" x="129" y="39.5">사람 (kubectl)</text>
+<text class="s" x="129" y="58.5">kubeconfig의 인증서</text>
+<text class="n" x="129" y="76.5">07</text>
+<rect class="box" x="267" y="16" width="226" height="72" rx="9"/>
+<text class="t" x="380" y="39.5">Pod</text>
+<text class="s" x="380" y="58.5">ServiceAccount 토큰</text>
+<text class="n" x="380" y="76.5">08</text>
+<rect class="box" x="518" y="16" width="226" height="72" rx="9"/>
+<text class="t" x="631" y="39.5">kubelet</text>
+<text class="s" x="631" y="58.5">kubelet.conf의 인증서</text>
+<text class="n" x="631" y="76.5">17</text>
+<path class="line" d="M129 88V106H631V88M380 88V106"/>
+<path class="line" d="M380 106V123" marker-end="url(#a)" />
+<rect class="panel" x="16" y="124" width="728" height="196" rx="12"/>
+<text class="h" x="30" y="150">kube-apiserver가 요청마다 하는 일</text>
+<text class="hs" text-anchor="end" x="730" y="150">6443 · TLS 04</text>
+<rect class="hub" x="30" y="166" width="151" height="84" rx="9"/>
+<text class="t" x="105.5" y="195.5">① 인증</text>
+<text class="s" x="105.5" y="214.5">누구냐</text>
+<text class="n" x="105.5" y="232.5">04 · 06</text>
+<path class="line" d="M181 208H222" marker-end="url(#a)" />
+<rect class="hub" x="223" y="166" width="151" height="84" rx="9"/>
+<text class="t" x="298.5" y="195.5">② 인가</text>
+<text class="s" x="298.5" y="214.5">해도 되냐 (RBAC)</text>
+<text class="n" x="298.5" y="232.5">08</text>
+<path class="line" d="M374 208H415" marker-end="url(#a)" />
+<rect class="hub" x="416" y="166" width="151" height="84" rx="9"/>
+<text class="t" x="491.5" y="195.5">③ admission</text>
+<text class="s" x="491.5" y="214.5">값 채우기 · 검사</text>
+<text class="n" x="491.5" y="232.5">27</text>
+<path class="line" d="M567 208H608" marker-end="url(#a)" />
+<rect class="box" x="609" y="166" width="121" height="84" rx="9"/>
+<text class="t" x="669.5" y="195.5">④ etcd</text>
+<text class="s" x="669.5" y="214.5">저장</text>
+<text class="n" x="669.5" y="232.5">05</text>
+<text class="n" x="110" y="274">실패: 401</text>
+<text class="s" x="110" y="293">Unauthorized</text>
+<text class="n" x="302" y="274">실패: 403</text>
+<text class="s" x="302" y="293">Forbidden</text>
+<text class="n" x="494" y="274">예: LimitRange</text>
+<text class="s" x="494" y="293">ResourceQuota</text>
+<rect class="panel" x="16" y="340" width="728" height="150" rx="12"/>
+<text class="h" x="30" y="366">①의 신분증 만들기: CSR</text>
+<text class="hs" text-anchor="end" x="730" y="366">06</text>
+<rect class="box" x="30" y="384" width="132" height="84" rx="9"/>
+<text class="t" x="96" y="422.5">개인키</text>
+<text class="s" x="96" y="441.5">openssl</text>
+<path class="line" d="M162 426H203" marker-end="url(#a)" />
+<rect class="box" x="204" y="384" width="155" height="84" rx="9"/>
+<text class="t" x="281.5" y="422.5">CSR 오브젝트</text>
+<text class="s" x="281.5" y="441.5">base64로 넣기</text>
+<path class="line" d="M359 426H400" marker-end="url(#a)" />
+<rect class="box" x="401" y="384" width="144" height="84" rx="9"/>
+<text class="t" x="473" y="422.5">승인</text>
+<text class="s" x="473" y="441.5">certificate approve</text>
+<path class="line" d="M545 426H586" marker-end="url(#a)" />
+<rect class="box" x="587" y="384" width="144" height="84" rx="9"/>
+<text class="t" x="659" y="422.5">인증서</text>
+<text class="s" x="659" y="441.5">CN=이름 · O=그룹</text>
+<rect class="panel" x="16" y="510" width="728" height="268" rx="12"/>
+<text class="h" x="30" y="536">②의 권한표: RBAC</text>
+<text class="hs" text-anchor="end" x="730" y="536">08</text>
+<rect class="box" x="30" y="554" width="184" height="84" rx="9"/>
+<text class="t" x="122" y="592.5">Subject</text>
+<text class="s" x="122" y="611.5">User · Group · SA</text>
+<rect class="box" x="256" y="554" width="216" height="84" rx="9"/>
+<text class="t" x="364" y="592.5">RoleBinding</text>
+<text class="s" x="364" y="611.5">누구에게 무엇을 줄지</text>
+<rect class="box" x="514" y="554" width="216" height="84" rx="9"/>
+<text class="t" x="622" y="592.5">Role</text>
+<text class="s" x="622" y="611.5">리소스 + verb</text>
+<path class="line" d="M256 596H215" marker-end="url(#a)" />
+<path class="line" d="M472 596H513" marker-end="url(#a)" />
+<rect class="box" x="30" y="676" width="184" height="84" rx="9"/>
+<text class="t" x="122" y="714.5">Subject</text>
+<text class="s" x="122" y="733.5">User · Group · SA</text>
+<rect class="box" x="256" y="676" width="216" height="84" rx="9"/>
+<text class="t" x="364" y="714.5">ClusterRoleBinding</text>
+<text class="s" x="364" y="733.5">모든 네임스페이스</text>
+<rect class="box" x="514" y="676" width="216" height="84" rx="9"/>
+<text class="t" x="622" y="714.5">ClusterRole</text>
+<text class="s" x="622" y="733.5">PV · Node도 가능</text>
+<path class="line" d="M256 718H215" marker-end="url(#a)" />
+<path class="line" d="M472 718H513" marker-end="url(#a)" />
+<text class="l" x="380" y="662">위는 한 네임스페이스, 아래는 클러스터 전체. RoleBinding으로 ClusterRole을 줄 수도 있다</text>
+</svg>

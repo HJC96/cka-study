@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 668" width="760" height="668" role="img" aria-labelledby="ti">
+<title id="ti">Pod 안쪽</title>
+<style>
+  svg { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; }
+  .panel { fill: #f3f5f8; stroke: #cdd4dc; }
+  .box { fill: #ffffff; stroke: #8a96a3; stroke-width: 1.5; }
+  .hub { fill: #e9efff; stroke: #2459d6; stroke-width: 2.5; }
+  .pod { fill: #e8f5ec; stroke: #1a7f37; stroke-width: 1.5; }
+  .soft { fill: none; stroke: #8a96a3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .t { fill: #1d2125; font-size: 17px; font-weight: 650; text-anchor: middle; }
+  .s { fill: #55616c; font-size: 13.5px; text-anchor: middle; }
+  .h { fill: #1d2125; font-size: 16px; font-weight: 700; }
+  .hs { fill: #55616c; font-size: 13.5px; }
+  .l { fill: #2459d6; font-size: 14px; font-weight: 650; text-anchor: middle; }
+  .n { fill: #2459d6; font-size: 12.5px; font-weight: 650; text-anchor: middle; }
+  .bad { fill: #fdecea; stroke: #c0392b; stroke-width: 1.5; }
+  .left { text-anchor: start; }
+  .line { fill: none; stroke: #55616c; stroke-width: 1.8; }
+  .dash { stroke-dasharray: 5 4; }
+  .head { fill: #55616c; }
+  .flow { fill: none; stroke: #2459d6; stroke-width: 3.2; }
+  .fhead { fill: #2459d6; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #171b20; } .panel { fill: #1e242b; stroke: #38414b; }
+    .box { fill: #171b20; stroke: #7b8794; } .hub { fill: #1b2840; stroke: #7aa7ff; }
+    .n { fill: #7aa7ff; } .bad { fill: #35191a; stroke: #ff8a80; }
+    .pod { fill: #142a1b; stroke: #56d364; } .soft { stroke: #7b8794; }
+    .t, .h { fill: #e4e7eb; } .s, .hs { fill: #a9b3bd; } .l { fill: #7aa7ff; }
+    .line { stroke: #a9b3bd; } .head { fill: #a9b3bd; }
+    .flow { stroke: #7aa7ff; } .fhead { fill: #7aa7ff; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="fhead" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="bg" width="760" height="668" rx="12"/>
+<rect class="box" x="16" y="16" width="226" height="72" rx="9"/>
+<text class="t" x="129" y="39.5">ConfigMap</text>
+<text class="s" x="129" y="58.5">설정값</text>
+<text class="n" x="129" y="76.5">26</text>
+<rect class="box" x="267" y="16" width="226" height="72" rx="9"/>
+<text class="t" x="380" y="39.5">Secret</text>
+<text class="s" x="380" y="58.5">비밀번호 · 인증서</text>
+<text class="n" x="380" y="76.5">32</text>
+<rect class="box" x="518" y="16" width="226" height="72" rx="9"/>
+<text class="t" x="631" y="39.5">Downward API</text>
+<text class="s" x="631" y="58.5">Pod 이름 · 노드 이름</text>
+<text class="n" x="631" y="76.5">26</text>
+<path class="line" d="M129 88V106H631V88M380 88V106"/>
+<path class="line" d="M380 106V139" marker-end="url(#a)" />
+<text class="l left" x="394" y="128">env · envFrom · 볼륨 파일</text>
+<rect class="panel" x="16" y="140" width="728" height="404" rx="12"/>
+<text class="h" x="30" y="166">Pod: IP 하나를 같이 쓴다</text>
+<text class="hs" text-anchor="end" x="730" y="166">파일시스템은 컨테이너마다 따로</text>
+<rect class="box" x="30" y="184" width="200" height="84" rx="9"/>
+<text class="t" x="130" y="222.5">init 컨테이너</text>
+<text class="s" x="130" y="241.5">먼저 끝나야 다음으로</text>
+<path class="line" d="M230 226H279" marker-end="url(#a)" />
+<rect class="pod" x="280" y="184" width="210" height="84" rx="9"/>
+<text class="t" x="385" y="213.5">앱 컨테이너</text>
+<text class="s" x="385" y="232.5">포트는 앱이 정한다</text>
+<text class="n" x="385" y="250.5">26</text>
+<rect class="pod" x="540" y="184" width="190" height="84" rx="9"/>
+<text class="t" x="635" y="213.5">사이드카</text>
+<text class="s" x="635" y="232.5">로그 파일을 읽어 출력</text>
+<text class="n" x="635" y="250.5">12</text>
+<rect class="box" x="280" y="312" width="450" height="66" rx="9"/>
+<text class="t" x="505" y="341.5">emptyDir 볼륨</text>
+<text class="s" x="505" y="360.5">같은 Pod의 컨테이너가 파일을 나눠 쓴다 · 12</text>
+<path class="line" d="M385 268V311" marker-end="url(#a)" />
+<text class="l left" x="395" y="296">로그 쓰기</text>
+<path class="line" d="M635 311V269" marker-end="url(#a)" />
+<text class="l left" x="645" y="296">읽기</text>
+<rect class="box" x="30" y="312" width="200" height="66" rx="9"/>
+<text class="t" x="130" y="341.5">PVC 볼륨</text>
+<text class="s" x="130" y="360.5">Pod가 바뀌어도 남는다 · 21</text>
+<path class="line" d="M320 268V290H130V311" marker-end="url(#a)" />
+<rect class="box" x="30" y="420" width="223" height="104" rx="9"/>
+<text class="t" x="141.5" y="459.5">readinessProbe</text>
+<text class="s" x="141.5" y="478.5">실패하면 Service에서 빠짐</text>
+<text class="n" x="141.5" y="496.5">26</text>
+<rect class="box" x="269" y="420" width="223" height="104" rx="9"/>
+<text class="t" x="380.5" y="459.5">livenessProbe</text>
+<text class="s" x="380.5" y="478.5">실패하면 재시작</text>
+<text class="n" x="380.5" y="496.5">26</text>
+<rect class="box" x="508" y="420" width="223" height="104" rx="9"/>
+<text class="t" x="619.5" y="459.5">limits</text>
+<text class="s" x="619.5" y="478.5">메모리 넘으면 OOMKilled</text>
+<text class="n" x="619.5" y="496.5">27</text>
+<text class="l" x="380" y="408">kubelet이 지켜보는 것</text>
+<path class="line" d="M380 544V577" marker-end="url(#a)" />
+<text class="l left" x="394" y="566">stdout</text>
+<rect class="box" x="30" y="578" width="329" height="74" rx="9"/>
+<text class="t" x="194.5" y="602.5">/var/log/pods/</text>
+<text class="s" x="194.5" y="621.5">노드에 저장되는 로그</text>
+<text class="n" x="194.5" y="639.5">16</text>
+<path class="line" d="M359 615H400" marker-end="url(#a)" />
+<rect class="box" x="401" y="578" width="329" height="74" rx="9"/>
+<text class="t" x="565.5" y="602.5">kubectl logs</text>
+<text class="s" x="565.5" y="621.5">-c 컨테이너 · --previous</text>
+<text class="n" x="565.5" y="639.5">12</text>
+</svg>

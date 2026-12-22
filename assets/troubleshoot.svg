@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 848" width="760" height="848" role="img" aria-labelledby="ti">
+<title id="ti">장애 찾는 순서</title>
+<style>
+  svg { font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, "Noto Sans KR", "Noto Sans CJK KR", "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; }
+  .panel { fill: #f3f5f8; stroke: #cdd4dc; }
+  .box { fill: #ffffff; stroke: #8a96a3; stroke-width: 1.5; }
+  .hub { fill: #e9efff; stroke: #2459d6; stroke-width: 2.5; }
+  .pod { fill: #e8f5ec; stroke: #1a7f37; stroke-width: 1.5; }
+  .soft { fill: none; stroke: #8a96a3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .t { fill: #1d2125; font-size: 17px; font-weight: 650; text-anchor: middle; }
+  .s { fill: #55616c; font-size: 13.5px; text-anchor: middle; }
+  .h { fill: #1d2125; font-size: 16px; font-weight: 700; }
+  .hs { fill: #55616c; font-size: 13.5px; }
+  .l { fill: #2459d6; font-size: 14px; font-weight: 650; text-anchor: middle; }
+  .n { fill: #2459d6; font-size: 12.5px; font-weight: 650; text-anchor: middle; }
+  .bad { fill: #fdecea; stroke: #c0392b; stroke-width: 1.5; }
+  .left { text-anchor: start; }
+  .line { fill: none; stroke: #55616c; stroke-width: 1.8; }
+  .dash { stroke-dasharray: 5 4; }
+  .head { fill: #55616c; }
+  .flow { fill: none; stroke: #2459d6; stroke-width: 3.2; }
+  .fhead { fill: #2459d6; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #171b20; } .panel { fill: #1e242b; stroke: #38414b; }
+    .box { fill: #171b20; stroke: #7b8794; } .hub { fill: #1b2840; stroke: #7aa7ff; }
+    .n { fill: #7aa7ff; } .bad { fill: #35191a; stroke: #ff8a80; }
+    .pod { fill: #142a1b; stroke: #56d364; } .soft { stroke: #7b8794; }
+    .t, .h { fill: #e4e7eb; } .s, .hs { fill: #a9b3bd; } .l { fill: #7aa7ff; }
+    .line { stroke: #a9b3bd; } .head { fill: #a9b3bd; }
+    .flow { stroke: #7aa7ff; } .fhead { fill: #7aa7ff; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0 10 5 0 10z"/></marker><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="fhead" d="M0 0 10 5 0 10z"/></marker></defs>
+<rect class="bg" width="760" height="848" rx="12"/>
+<rect class="hub" x="16" y="16" width="290" height="64" rx="9"/>
+<text class="t" x="161" y="44.5">kubectl이 되나?</text>
+<text class="s" x="161" y="63.5">kubectl get nodes</text>
+<rect class="bad" x="400" y="16" width="344" height="64" rx="9"/>
+<text class="t" x="572" y="44.5">컨트롤 플레인</text>
+<text class="s" x="572" y="63.5">crictl ps -a · manifests · 16</text>
+<path class="line" d="M306 48H399" marker-end="url(#a)" />
+<text class="l" x="352" y="39">아니오</text>
+<path class="line" d="M161 80V109" marker-end="url(#a)" />
+<text class="l left" x="173" y="100">예</text>
+<rect class="hub" x="16" y="110" width="290" height="64" rx="9"/>
+<text class="t" x="161" y="138.5">노드가 Ready인가?</text>
+<text class="s" x="161" y="157.5">kubectl get nodes</text>
+<rect class="bad" x="400" y="110" width="344" height="64" rx="9"/>
+<text class="t" x="572" y="138.5">kubelet 또는 CNI</text>
+<text class="s" x="572" y="157.5">journalctl -u kubelet · 17 · 18</text>
+<path class="line" d="M306 142H399" marker-end="url(#a)" />
+<text class="l" x="352" y="133">아니오</text>
+<path class="line" d="M161 174V203" marker-end="url(#a)" />
+<text class="l left" x="173" y="194">예</text>
+<rect class="hub" x="16" y="204" width="290" height="64" rx="9"/>
+<text class="t" x="161" y="232.5">Pod가 Running인가?</text>
+<text class="s" x="161" y="251.5">kubectl get pods -o wide</text>
+<rect class="bad" x="400" y="204" width="344" height="64" rx="9"/>
+<text class="t" x="572" y="232.5">Pending · ImagePull · Crash</text>
+<text class="s" x="572" y="251.5">describe → logs --previous · 18 · 26</text>
+<path class="line" d="M306 236H399" marker-end="url(#a)" />
+<text class="l" x="352" y="227">아니오</text>
+<path class="line" d="M161 268V297" marker-end="url(#a)" />
+<text class="l left" x="173" y="288">예</text>
+<rect class="hub" x="16" y="298" width="290" height="64" rx="9"/>
+<text class="t" x="161" y="326.5">Pod IP로 되나?</text>
+<text class="s" x="161" y="345.5">curl PodIP:포트</text>
+<rect class="bad" x="400" y="298" width="344" height="64" rx="9"/>
+<text class="t" x="572" y="326.5">앱 포트 또는 CNI</text>
+<text class="s" x="572" y="345.5">다른 노드만 안 되면 CNI · 25</text>
+<path class="line" d="M306 330H399" marker-end="url(#a)" />
+<text class="l" x="352" y="321">아니오</text>
+<path class="line" d="M161 362V391" marker-end="url(#a)" />
+<text class="l left" x="173" y="382">예</text>
+<rect class="hub" x="16" y="392" width="290" height="64" rx="9"/>
+<text class="t" x="161" y="420.5">Service가 Pod를 찾았나?</text>
+<text class="s" x="161" y="439.5">get endpointslices</text>
+<rect class="bad" x="400" y="392" width="344" height="64" rx="9"/>
+<text class="t" x="572" y="420.5">selector · 라벨 · readiness</text>
+<text class="s" x="572" y="439.5">describe svc · 22 · 24</text>
+<path class="line" d="M306 424H399" marker-end="url(#a)" />
+<text class="l" x="352" y="415">아니오</text>
+<path class="line" d="M161 456V485" marker-end="url(#a)" />
+<text class="l left" x="173" y="476">예</text>
+<rect class="hub" x="16" y="486" width="290" height="64" rx="9"/>
+<text class="t" x="161" y="514.5">ClusterIP로 되나?</text>
+<text class="s" x="161" y="533.5">curl ClusterIP:포트</text>
+<rect class="bad" x="400" y="486" width="344" height="64" rx="9"/>
+<text class="t" x="572" y="514.5">kube-proxy · NetworkPolicy</text>
+<text class="s" x="572" y="533.5">규칙 · DaemonSet · 19 · 15</text>
+<path class="line" d="M306 518H399" marker-end="url(#a)" />
+<text class="l" x="352" y="509">아니오</text>
+<path class="line" d="M161 550V579" marker-end="url(#a)" />
+<text class="l left" x="173" y="570">예</text>
+<rect class="hub" x="16" y="580" width="290" height="64" rx="9"/>
+<text class="t" x="161" y="608.5">이름으로 되나?</text>
+<text class="s" x="161" y="627.5">nslookup 이름</text>
+<rect class="bad" x="400" y="580" width="344" height="64" rx="9"/>
+<text class="t" x="572" y="608.5">CoreDNS</text>
+<text class="s" x="572" y="627.5">kube-dns · Corefile · 25</text>
+<path class="line" d="M306 612H399" marker-end="url(#a)" />
+<text class="l" x="352" y="603">아니오</text>
+<path class="line" d="M161 644V673" marker-end="url(#a)" />
+<text class="l left" x="173" y="664">예</text>
+<rect class="hub" x="16" y="674" width="290" height="64" rx="9"/>
+<text class="t" x="161" y="702.5">밖에서 되나?</text>
+<text class="s" x="161" y="721.5">curl 노드IP:nodePort</text>
+<rect class="bad" x="400" y="674" width="344" height="64" rx="9"/>
+<text class="t" x="572" y="702.5">Ingress · Gateway</text>
+<text class="s" x="572" y="721.5">컨트롤러 · 규칙 · host · 22 · 23</text>
+<path class="line" d="M306 706H399" marker-end="url(#a)" />
+<text class="l" x="352" y="697">아니오</text>
+<path class="line" d="M161 738V767" marker-end="url(#a)" />
+<text class="l left" x="173" y="758">예</text>
+<rect class="pod" x="16" y="768" width="290" height="64" rx="9"/>
+<text class="t" x="161" y="796.5">앱 설정을 본다</text>
+<text class="s" x="161" y="815.5">env · DB 주소 · 비밀번호 · 24</text>
+<rect class="box" x="400" y="768" width="344" height="64" rx="9"/>
+<text class="t" x="572" y="796.5">느리거나 자꾸 죽으면</text>
+<text class="s" x="572" y="815.5">kubectl top · OOMKilled · 27 · 28</text>
+</svg>

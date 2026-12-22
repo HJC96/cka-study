@@ -20,6 +20,7 @@
 <ol>
 <li><a href="#concepts">개념</a>
 <ol>
+<li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#포트는-앱이-정하고-yaml은-맞춰-준다">포트는 앱이 정하고 YAML은 맞춰 준다</a></li>
 <li><a href="#probe가-실패하면-describe--exec--수정">Probe가 실패하면 describe → exec → 수정</a></li>
 <li><a href="#job과-cronjob-필드는-jobtemplatespec-바로-아래">Job과 CronJob 필드는 jobTemplate.spec 바로 아래</a></li>
@@ -47,6 +48,14 @@
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
+<section class="concept" id="그림으로-보기">
+<h3>그림으로 보기</h3>
+<figure class="diagram">
+<div class="diagram-scroll"><img src="../assets/pod.svg" width="760" height="668" alt="ConfigMap, Secret, Downward API가 Pod로 들어가고, Pod 안에서 앱 컨테이너와 사이드카가 emptyDir을 나눠 쓴다. kubelet은 probe와 limits를 지켜보고, 표준 출력은 노드의 로그 파일을 거쳐 kubectl logs로 나온다."></div>
+<figcaption>설정이 들어가는 길, 컨테이너끼리 나눠 쓰는 것, 로그가 나오는 길. 숫자는 노트 번호다. <a href="../assets/pod.svg" target="_blank" rel="noopener">그림만 크게 보기</a></figcaption>
+</figure>
+<p>다른 그림은 → <a href="01-architecture.html#전체-지도">01의 전체 지도</a></p>
+</section>
 <section class="concept" id="포트는-앱이-정하고-yaml은-맞춰-준다">
 <h3>포트는 앱이 정하고 YAML은 맞춰 준다</h3>
 <div class="table-wrap"><table>
