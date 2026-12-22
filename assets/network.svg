@@ -93,24 +93,24 @@
 <text class="hs" text-anchor="end" x="730" y="656">24</text>
 <rect class="pod" x="30" y="674" width="205" height="84" rx="9"/>
 <text class="t" x="132.5" y="712.5">웹 Pod</text>
-<text class="s" x="132.5" y="731.5">env DB_Host 등</text>
+<text class="s" x="132.5" y="731.5">env DB_HOST 등</text>
 <path class="line" d="M235 716H276" marker-end="url(#a)" />
 <text class="l" x="256" y="707.0">이름</text>
 <rect class="box" x="277" y="674" width="205" height="84" rx="9"/>
-<text class="t" x="379.5" y="712.5">Service mysql</text>
+<text class="t" x="379.5" y="712.5">Service shop-db</text>
 <text class="s" x="379.5" y="731.5">selector · port</text>
 <path class="line" d="M482 716H523" marker-end="url(#a)" />
 <text class="l" x="503" y="707.0">라벨</text>
 <rect class="pod" x="524" y="674" width="205" height="84" rx="9"/>
-<text class="t" x="626.5" y="712.5">MySQL Pod</text>
+<text class="t" x="626.5" y="712.5">DB Pod</text>
 <text class="s" x="626.5" y="731.5">비밀번호</text>
 <rect class="bad" x="30" y="774" width="205" height="80" rx="9"/>
-<text class="t" x="132.5" y="810.5">Unknown host</text>
+<text class="t" x="132.5" y="810.5">이름을 못 찾음</text>
 <text class="s" x="132.5" y="829.5">Service 이름과 env 비교</text>
 <rect class="bad" x="277" y="774" width="205" height="80" rx="9"/>
 <text class="t" x="379.5" y="810.5">Connection refused</text>
 <text class="s" x="379.5" y="829.5">포트 · endpoints</text>
 <rect class="bad" x="524" y="774" width="205" height="80" rx="9"/>
-<text class="t" x="626.5" y="810.5">Access denied</text>
+<text class="t" x="626.5" y="810.5">인증 실패</text>
 <text class="s" x="626.5" y="829.5">사용자 · 비밀번호 env</text>
 </svg>

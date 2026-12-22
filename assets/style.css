@@ -317,7 +317,7 @@ td code, th code { font-size: .86em; }
   white-space: nowrap;
 }
 
-/* ---------- 실습 카드 ---------- */
+/* ---------- "알게 된 것" 카드 ---------- */
 
 .part.labs > p { color: var(--muted); }
 

@@ -12,6 +12,7 @@
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">04. 인증서 · PKI 기초</span>
 
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -25,9 +26,13 @@
 <li><a href="#ca는-두-개">CA는 두 개를 구분한다</a></li>
 <li><a href="#apiserver-인증서의-san">apiserver 인증서의 SAN</a></li>
 <li><a href="#crt와-key가-한-쌍인지-확인-rsa-키">crt와 key가 한 쌍인지 확인 (RSA 키)</a></li>
+<li><a href="#만료일-확인과-갱신">만료일 확인과 갱신</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
+<ol>
+<li><a href="#인증서-이름이-비슷한-apiserver-인증서-두-개"><span class="tag">인증서</span> 이름이 비슷한 apiserver 인증서 두 개</a></li>
+</ol>
 </li>
 </ol>
 </details>
@@ -68,7 +73,7 @@ openssl x509 -in &lt;파일.crt&gt; -text -noout | grep -A1 "Alternative"</code>
 <div class="table-wrap"><table>
 <thead><tr><th>항목</th><th>의미</th></tr></thead>
 <tbody>
-<tr><td>Subject (CN)</td><td>이 인증서의 주인. CN을 묻는 문제는 이것</td></tr>
+<tr><td>Subject (CN)</td><td>이 인증서의 주인. "누구 인증서인가"는 이것</td></tr>
 <tr><td>Issuer</td><td>발급자(CA)</td></tr>
 <tr><td>Validity</td><td>유효기간. Not After가 만료일</td></tr>
 <tr><td>Subject Alternative Name</td><td>이 인증서로 증명할 수 있는 이름과 IP</td></tr>
@@ -76,8 +81,8 @@ openssl x509 -in &lt;파일.crt&gt; -text -noout | grep -A1 "Alternative"</code>
 </tbody>
 </table></div>
 <ul>
-<li class="warn">⚠️ 실습의 apiserver.crt는 Subject가 <code>CN = kube-apiserver</code>, Issuer가 <code>CN = kubernetes</code>였다. Issuer를 고르면 틀린다.</li>
-<li>문제의 <code>file-path.crt</code>는 자리 표시다. 실제 경로를 넣는다.</li>
+<li class="warn">⚠️ kubeadm이 만든 apiserver.crt는 Subject가 <code>CN = kube-apiserver</code>, Issuer가 <code>CN = kubernetes</code>다. 주인을 찾을 때 Issuer를 보면 안 된다.</li>
+<li>경로는 직접 찾는다. <code>/etc/kubernetes/manifests/kube-apiserver.yaml</code>의 <code>--tls-cert-file</code>에 적혀 있다.</li>
 </ul>
 </section>
 <section class="concept" id="ca는-두-개">
@@ -99,18 +104,46 @@ openssl x509 -in &lt;파일.crt&gt; -text -noout | grep -A1 "Alternative"</code>
 <section class="concept" id="apiserver-인증서의-san">
 <h3>apiserver 인증서의 SAN</h3>
 <p>kubeadm이 만드는 apiserver 인증서에는 kubernetes, kubernetes.default, kubernetes.default.svc, kubernetes.default.svc.cluster.local, 노드 이름, <code>kubernetes</code> Service의 ClusterIP, 노드 IP가 들어 있다. 목록에 없는 이름으로 접속하면 <code>x509: certificate is valid for ..., not ...</code> 에러가 난다.</p>
-<p class="warn">⚠️ 설정되지 않은 이름을 고르는 문제는 이 목록과 대조하면 된다. 실습의 kube-master처럼 옛 강의에 나오는 이름이 함정이다.</p>
+<p class="warn">⚠️ 접속하려는 이름이 이 목록에 없으면 x509 에러가 난다. 로드밸런서나 별도 도메인으로 접속하려면 그 이름을 SAN에 넣어 다시 발급해야 한다.</p>
 </section>
 <section class="concept" id="crt와-key가-한-쌍인지-확인-rsa-키">
 <h3>crt와 key가 한 쌍인지 확인 (RSA 키)</h3>
 <div class="code" data-lang="bash"><pre><code>openssl x509 -in server.crt -noout -modulus | md5sum
 openssl rsa  -in server.key -noout -modulus | md5sum    <span class="c"># 두 값이 같으면 한 쌍</span></code></pre></div>
 </section>
+<section class="concept" id="만료일-확인과-갱신">
+<h3>만료일 확인과 갱신</h3>
+<p>kubeadm이 만든 인증서는 1년, CA는 10년짜리다. 만료되면 kubectl이 <code>certificate has expired</code>로 실패한다.</p>
+<div class="code" data-lang="bash"><pre><code>sudo kubeadm certs check-expiration          <span class="c"># 전체 목록과 남은 기간</span>
+sudo kubeadm certs renew apiserver           <span class="c"># 하나만 갱신</span>
+sudo kubeadm certs renew all                 <span class="c"># 전부 갱신</span>
+sudo openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -enddate</code></pre></div>
+<ul>
+<li class="warn">⚠️ 갱신하면 파일만 바뀐다. apiserver, controller-manager, scheduler, etcd를 다시 띄워야 새 인증서를 읽는다. static pod라서 manifest를 폴더 밖으로 잠깐 뺐다가 되돌리면 된다 → <a href="16-control-plane.html">16</a></li>
+<li><code>renew all</code>은 <code>admin.conf</code> 안의 인증서도 바꾼다. <code>~/.kube/config</code>는 복사본이라 다시 복사해야 한다.</li>
+<li><code>kubeadm upgrade</code>를 하면 인증서도 같이 갱신된다. 1년에 한 번 이상 업그레이드하면 따로 챙길 일이 드물다 → <a href="02-upgrade.html">02</a></li>
+<li>kubelet의 클라이언트 인증서는 이 목록에 없다. kubelet이 스스로 갱신한다.</li>
+</ul>
+</section>
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="인증서-이름이-비슷한-apiserver-인증서-두-개">
+<h3><span class="tag">인증서</span> 이름이 비슷한 apiserver 인증서 두 개</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>apiserver.crt</code>와 <code>apiserver-kubelet-client.crt</code>를 같은 용도로 생각했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>방향이 반대다. 앞의 것은 apiserver가 <strong>서버</strong>로서 보여 주는 인증서고, 뒤의 것은 apiserver가 kubelet에 접속할 때 내미는 <strong>클라이언트</strong> 인증서다.</p>
+<div class="code" data-lang="bash"><pre><code>cd /etc/kubernetes/pki
+for f in apiserver apiserver-kubelet-client; do
+  echo "== $f"; openssl x509 -in $f.crt -noout -subject -enddate -ext extendedKeyUsage
+done</code></pre></div>
+<ul>
+<li><code>TLS Web Server Authentication</code>이면 서버용, <code>TLS Web Client Authentication</code>이면 클라이언트용이다.</li>
+</ul></li>
+</ul>
+</article>
 </section>
 
 <nav class="pager">

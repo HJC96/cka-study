@@ -12,6 +12,7 @@
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">03. drain · cordon · uncordon · taint</span>
 
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -27,7 +28,10 @@
 <li><a href="#taint-effect는-세-가지">taint effect는 세 가지</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
+<ol>
+<li><a href="#drain-uncordon하면-pod가-돌아오는-줄-알았다"><span class="tag">drain</span> uncordon하면 Pod가 돌아오는 줄 알았다</a></li>
+</ol>
 </li>
 </ol>
 </details>
@@ -74,18 +78,18 @@
 <section class="concept" id="uncordon해도-pod는-돌아오지-않는다">
 <h3>uncordon해도 Pod는 돌아오지 않는다</h3>
 <p>drain은 노드를 cordon(스케줄 금지)한 뒤 Pod를 내보낸다. Deployment Pod는 스케줄 가능한 다른 노드에 다시 만들어진다. 쿠버네티스는 이미 떠 있는 Pod를 자동으로 재배치하지 않으므로, uncordon해도 Pod는 원래 노드로 돌아가지 않는다. 새로 생기는 Pod부터 다시 배치된다.</p>
-<p>업그레이드 실습에서 drain 순서에 따라 gold-nginx가 옮겨 간 길:</p>
+<p>노드가 두 대일 때 Deployment <code>web</code>의 Pod가 옮겨 간 길:</p>
 <ol>
-<li><code>kubectl drain controlplane</code> → gold-nginx가 node01로 이동</li>
+<li><code>kubectl drain controlplane</code> → web가 node01로 이동</li>
 <li>controlplane 업그레이드 후 <code>kubectl uncordon controlplane</code></li>
-<li><code>kubectl drain node01</code> → gold-nginx가 controlplane으로 이동</li>
-<li>node01 업그레이드 후 <code>kubectl uncordon node01</code> → gold-nginx는 controlplane에 남는다. uncordon해도 자동으로 돌아가지 않는다.</li>
+<li><code>kubectl drain node01</code> → web가 controlplane으로 이동</li>
+<li>node01 업그레이드 후 <code>kubectl uncordon node01</code> → web는 controlplane에 남는다. uncordon해도 자동으로 돌아가지 않는다.</li>
 </ol>
 <ul>
 <li>노드가 하나만 남으면 옮겨 간 Pod가 그 노드(예: controlplane)로 몰린다. 그러려면 그 노드에 taint가 없어야 한다.</li>
-<li class="warn">⚠️ controlplane에 <code>node-role.kubernetes.io/control-plane:NoSchedule</code> taint가 있으면 node01을 drain했을 때 Pod가 갈 곳이 없어 Pending이 된다. 문제에서 controlplane에서 돌아야 한다고 했으니, taint가 있으면 지운다.</li>
+<li class="warn">⚠️ controlplane에 <code>node-role.kubernetes.io/control-plane:NoSchedule</code> taint가 있으면 node01을 drain했을 때 Pod가 갈 곳이 없어 Pending이 된다. controlplane에서도 돌리기로 했다면 taint를 먼저 지운다.</li>
 </ul>
-<div class="code" data-lang="bash"><pre><code>kubectl get pods -o wide | grep gold-nginx
+<div class="code" data-lang="bash"><pre><code>kubectl get pods -o wide | grep web
 kubectl describe node controlplane | grep -i taints
 <span class="c"># taint가 있을 때만</span>
 kubectl taint node controlplane node-role.kubernetes.io/control-plane:NoSchedule-</code></pre></div>
@@ -94,8 +98,8 @@ kubectl taint node controlplane node-role.kubernetes.io/control-plane:NoSchedule
 <h3>taint와 workload를 host할 수 있는 노드</h3>
 <p>host workloads는 일반 앱 Pod를 받아서 실행할 수 있다는 뜻이다. taint 없는 노드를 세면 된다.</p>
 <ul>
-<li>kubeadm은 controlplane에 <code>node-role.kubernetes.io/control-plane:NoSchedule</code>을 붙인다. 실습 환경에서는 지워 두기도 하니 꼭 확인한다.</li>
-<li>노드가 NotReady면 <code>node.kubernetes.io/not-ready:NoSchedule</code>이 자동으로 붙는다. 노드가 Ready가 되면 자동으로 빠진다. 이 taint 때문에 새 Pod가 Pending이 된 실습 → <a href="18-pod-pending.html">18</a></li>
+<li>kubeadm은 controlplane에 <code>node-role.kubernetes.io/control-plane:NoSchedule</code>을 붙인다. 연습용 클러스터에서는 지워 두기도 하니 꼭 확인한다.</li>
+<li>노드가 NotReady면 <code>node.kubernetes.io/not-ready:NoSchedule</code>이 자동으로 붙는다. 노드가 Ready가 되면 자동으로 빠진다. 이 taint 때문에 새 Pod가 Pending이 되는 과정 → <a href="18-pod-pending.html">18</a></li>
 </ul>
 <div class="code" data-lang="bash"><pre><code>kubectl describe nodes | grep -i taint       <span class="c"># Taints: &lt;none&gt; 이면 워크로드를 받을 수 있음</span>
 kubectl get pods -o wide                     <span class="c"># Pod가 실제로 어느 노드에 있는지</span>
@@ -122,8 +126,21 @@ kubectl taint nodes &lt;노드&gt; &lt;key&gt;:&lt;effect&gt;-   <span class="c"
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. drain 순서가 채점 조건이었던 업그레이드 실습은 <a href="02-upgrade.html#업그레이드-q1--136--137-업그레이드">02의 실습 문제</a>에 있다. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="drain-uncordon하면-pod가-돌아오는-줄-알았다">
+<h3><span class="tag">drain</span> uncordon하면 Pod가 돌아오는 줄 알았다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 점검이 끝나고 uncordon을 했는데 그 노드가 계속 비어 있었다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>uncordon은 "이제 새 Pod를 받아도 된다"는 표시일 뿐이다. 이미 다른 노드에서 도는 Pod는 옮기지 않는다. 다시 나누고 싶으면 새로 만들게 한다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl uncordon node01
+kubectl rollout restart deployment web      <span class="c"># 새 Pod를 만들면서 두 노드에 다시 배치</span>
+kubectl get pods -o wide</code></pre></div>
+<ul>
+<li>관련: <a href="#uncordon해도-pod는-돌아오지-않는다">uncordon해도 Pod는 돌아오지 않는다</a></li>
+</ul></li>
+</ul>
+</article>
 </section>
 
 <nav class="pager">

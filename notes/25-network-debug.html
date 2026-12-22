@@ -11,7 +11,7 @@
 <header class="topbar">
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">25. 네트워킹 트러블슈팅 전체 그림</span>
-<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -22,18 +22,23 @@
 <ol>
 <li><a href="#그림으로-보기">그림으로 보기</a></li>
 <li><a href="#다섯-부품-중-service만-프로세스가-아니다">다섯 부품 중 Service만 프로세스가 아니다</a></li>
-<li><a href="#이름으로-부르면-dns-질의도-본-요청도-커널-규칙을-지난다">요청이 가는 길</a></li>
-<li><a href="#안쪽파드부터-바깥이름으로-한-칸씩-넓힌다">점검 순서</a></li>
-<li><a href="#service는-selector로-파드를-찾고-찾은-결과가-endpointslice다">Service · EndpointSlice</a></li>
-<li><a href="#파드는-kube-dns-service에-묻고-coredns가-corefile대로-답한다">CoreDNS</a></li>
-<li><a href="#kube-proxy는-규칙을-쓰고-패킷은-커널이-바꾼다">kube-proxy</a></li>
-<li><a href="#cni가-없으면-파드에-ip가-없고-고장-나면-노드-사이가-끊긴다">CNI</a></li>
-<li><a href="#자막에서-잘못-들린-명령어와-낡은-설명">자막 정정</a></li>
+<li><a href="#이름으로-부르면-dns-질의도-본-요청도-커널-규칙을-지난다">이름으로 부르면 DNS 질의도 본 요청도 커널 규칙을 지난다</a></li>
+<li><a href="#안쪽파드부터-바깥이름으로-한-칸씩-넓힌다">안쪽(파드)부터 바깥(이름)으로 한 칸씩 넓힌다</a></li>
+<li><a href="#service는-selector로-파드를-찾고-찾은-결과가-endpointslice다">Service는 selector로 파드를 찾고, 찾은 결과가 EndpointSlice다</a></li>
+<li><a href="#파드는-kube-dns-service에-묻고-coredns가-corefile대로-답한다">파드는 kube-dns Service에 묻고, CoreDNS가 Corefile대로 답한다</a></li>
+<li><a href="#coredns-설정을-바꿀-때">CoreDNS 설정을 바꿀 때</a></li>
+<li><a href="#kube-proxy는-규칙을-쓰고-패킷은-커널이-바꾼다">kube-proxy는 규칙을 쓰고, 패킷은 커널이 바꾼다</a></li>
+<li><a href="#cni가-없으면-파드에-ip가-없고-고장-나면-노드-사이가-끊긴다">CNI가 없으면 파드에 IP가 없고, 고장 나면 노드 사이가 끊긴다</a></li>
 <li><a href="#명령어-모음">명령어 모음</a></li>
-<li><a href="#시험-메모-공식-문서-두-페이지에-흐름이-다-있다">시험 메모</a></li>
+<li><a href="#공식-문서-두-페이지에-흐름이-다-있다">공식 문서 두 페이지에 흐름이 다 있다</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a></li>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
+<ol>
+<li><a href="#dns-coredns는-멀쩡한데-이름이-안-풀린다"><span class="tag">DNS</span> CoreDNS는 멀쩡한데 이름이 안 풀린다</a></li>
+<li><a href="#cni-설정-파일은-kubelet이-고르는-게-아니다"><span class="tag">CNI</span> 설정 파일은 kubelet이 고르는 게 아니다</a></li>
+</ol>
+</li>
 </ol>
 </details>
 </nav>
@@ -42,7 +47,7 @@
 <p class="eyebrow">NOTE 25</p>
 <h1>네트워킹 트러블슈팅 전체 그림</h1>
 <p class="tldr"><span class="label">외울 한 줄</span>파드 Running → 파드 IP 직접 → EndpointSlice → ClusterIP → 이름(nslookup). 끊긴 층이 파드·selector·kube-proxy·CoreDNS 중 어디인지 가른다. IP가 없거나 다른 노드와만 불통이면 CNI.</p>
-<p>앱에 접속이 안 되면 요청이 지나가는 층을 안쪽부터 하나씩 확인한다. 강의 정리를 공식 문서(Debug Services, Debugging DNS Resolution)와 소스 코드로 대조했다. 예시 값은 공식 문서의 <code>hostnames</code> 예제(파드 포트 9376, Service 포트 80)이고, IP는 예시다.</p>
+<p>앱에 접속이 안 되면 요청이 지나가는 층을 안쪽부터 하나씩 확인한다. 내용은 공식 문서(Debug Services, Debugging DNS Resolution)와 소스 코드로 대조했다. 예시 값은 공식 문서의 <code>hostnames</code> 예제(파드 포트 9376, Service 포트 80)이고, IP는 예시다.</p>
 </header>
 
 <section class="part concepts" id="concepts">
@@ -58,7 +63,7 @@
 
 <section class="concept" id="다섯-부품-중-service만-프로세스가-아니다">
 <h3>다섯 부품 중 Service만 프로세스가 아니다</h3>
-<p>강의가 말하는 부품은 파드, Service, CoreDNS, CNI, kube-proxy 다섯이다. 이 중 넷은 노드 위에서 실제로 도는 프로세스이고, Service는 API 서버에 저장된 약속일 뿐이다. 그 약속을 노드마다 커널 규칙으로 바꿔 놓는 것이 kube-proxy다. kube-proxy와 CoreDNS는 API 서버를 지켜보다가 Service·EndpointSlice가 바뀌면 규칙과 DNS 응답을 고친다.</p>
+<p>클러스터 네트워크를 이루는 부품은 파드, Service, CoreDNS, CNI, kube-proxy 다섯이다. 이 중 넷은 노드 위에서 실제로 도는 프로세스이고, Service는 API 서버에 저장된 약속일 뿐이다. 그 약속을 노드마다 커널 규칙으로 바꿔 놓는 것이 kube-proxy다. kube-proxy와 CoreDNS는 API 서버를 지켜보다가 Service·EndpointSlice가 바뀌면 규칙과 DNS 응답을 고친다.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>부품</th><th>하는 일</th><th>백엔드로 비유하면</th><th>고장 나면 보이는 것</th></tr></thead>
 <tbody>
@@ -105,7 +110,7 @@
 <tr><td>6. 그래도</td><td>다섯 단계가 다 되는데 앱만 안 된다</td><td>앱이 접속하는 주소·포트·네임스페이스 설정(<a href="24-two-tier-app.html">24</a>). NetworkPolicy가 막는지(<a href="15-cni-networkpolicy.html#정책이-안-먹으면-cni부터-확인한다">15</a>)</td></tr>
 </tbody>
 </table></div>
-<p>강의는 Service 다음에 DNS를 보고 CNI·kube-proxy를 마지막에 본다. 공식 문서(Debug Services)는 바깥에서 들어온다: Service 존재 → NetworkPolicy → DNS 이름 → IP → Service 정의 → EndpointSlice → 파드 → kube-proxy. 순서는 달라도 한 번에 한 층씩 빼 보는 원리는 같다. 이 노트는 ClusterIP 확인(4)을 DNS(5) 앞에 두었다. kube-proxy가 고장 나면 DNS도 같이 실패할 수 있는데, IP로 먼저 보면 둘을 한 번에 가를 수 있다.</p>
+<p>공식 문서(Debug Services)는 바깥에서 들어온다: Service 존재 → NetworkPolicy → DNS 이름 → IP → Service 정의 → EndpointSlice → 파드 → kube-proxy. 순서는 달라도 한 번에 한 층씩 빼 보는 원리는 같다. 이 노트는 ClusterIP 확인(4)을 DNS(5) 앞에 두었다. kube-proxy가 고장 나면 DNS도 같이 실패할 수 있는데, IP로 먼저 보면 둘을 한 번에 가를 수 있다.</p>
 </section>
 
 <section class="concept" id="service는-selector로-파드를-찾고-찾은-결과가-endpointslice다">
@@ -122,7 +127,7 @@
 </tbody>
 </table></div>
 <ul>
-<li><strong>ENDPOINTS가 <code>&lt;unset&gt;</code></strong>: selector에 맞고 IP를 가진 파드가 하나도 없다. 라벨부터 비교한다. 공식 문서와 강의는 이 상태를 <code>&lt;none&gt;</code>이라고 적지만, kubectl 소스(<a href="https://github.com/kubernetes/kubernetes/blob/master/pkg/printers/internalversion/printers.go" target="_blank" rel="noopener">printers.go</a>)를 보면 EndpointSlice가 비면 <code>&lt;unset&gt;</code>, 예전 Endpoints가 비면 <code>&lt;none&gt;</code>으로 찍는다.</li>
+<li><strong>ENDPOINTS가 <code>&lt;unset&gt;</code></strong>: selector에 맞고 IP를 가진 파드가 하나도 없다. 라벨부터 비교한다. 공식 문서는 이 상태를 <code>&lt;none&gt;</code>이라고 적지만, kubectl 소스(<a href="https://github.com/kubernetes/kubernetes/blob/master/pkg/printers/internalversion/printers.go" target="_blank" rel="noopener">printers.go</a>)를 보면 EndpointSlice가 비면 <code>&lt;unset&gt;</code>, 예전 Endpoints가 비면 <code>&lt;none&gt;</code>으로 찍는다.</li>
 <li><strong>주소가 보여도 다 받는 건 아니다</strong>: EndpointSlice 컨트롤러는 IP가 있는 파드를 Ready가 아니어도 넣고 <code>conditions.ready: false</code>로 표시한다. 표 출력은 이를 구분하지 않으니 <code>-o yaml</code>로 본다. kube-proxy는 ready인 주소로 보낸다.</li>
 <li class="warn">⚠️ <code>kubectl get endpoints</code>는 낡은 방법이다. v1 Endpoints API는 v1.33부터 deprecated라 조회하면 경고가 뜬다. EndpointSlice로 본다.</li>
 </ul>
@@ -148,7 +153,7 @@ kubectl get endpointslices -l kubernetes.io/service-name=hostnames \
 <tr><td>ClusterRole·Binding</td><td><code>system:coredns</code></td><td>Service, Pod, Namespace, EndpointSlice 등을 list·watch</td></tr>
 </tbody>
 </table></div>
-<p>강의는 kube-dns용 클러스터 롤도 있다고 했지만, kubeadm 매니페스트에 있는 롤은 <code>system:coredns</code> 하나다. 다른 설치 도구는 다를 수 있다.</p>
+<p>이름이 kube-dns인 롤을 찾기 쉬운데, kubeadm 매니페스트에 있는 롤은 <code>system:coredns</code> 하나다. 다른 설치 도구는 다를 수 있다.</p>
 <p>kubeadm이 만드는 기본 Corefile (cluster.local 기준, kubeadm 소스에서 확인):</p>
 <div class="code" data-lang="text"><pre><code>.:53 {
     errors
@@ -197,13 +202,13 @@ kubectl get endpointslices -l kubernetes.io/service-name=hostnames \
 </tbody>
 </table></div>
 
-<p><strong>파드 이름은 DNS 레코드가 아니다.</strong> 강의는 CoreDNS가 파드 이름도 IP로 바꾼다고 했지만, 파드의 기본 레코드는 IP로 만든다. IP가 10.244.2.5인 default 네임스페이스 파드는 <code>10-244-2-5.default.pod.cluster.local</code>이다. 파드를 이름으로 찾으려면 hostname·subdomain을 주고 subdomain과 같은 이름의 headless Service(<code>clusterIP: None</code>)를 만들어야 한다. StatefulSet 파드가 <code>web-0.nginx.default.svc.cluster.local</code>처럼 찾히는 이유다.</p>
+<p><strong>파드 이름은 DNS 레코드가 아니다.</strong> 파드 이름으로 바로 찾을 수 있다고 생각하기 쉬운데, 파드의 기본 레코드는 IP로 만든다. IP가 10.244.2.5인 default 네임스페이스 파드는 <code>10-244-2-5.default.pod.cluster.local</code>이다. 파드를 이름으로 찾으려면 hostname·subdomain을 주고 subdomain과 같은 이름의 headless Service(<code>clusterIP: None</code>)를 만들어야 한다. StatefulSet 파드가 <code>web-0.nginx.default.svc.cluster.local</code>처럼 찾히는 이유다.</p>
 
 <p><strong>CoreDNS 점검 순서</strong></p>
 <div class="table-wrap"><table>
 <thead><tr><th>단계</th><th>명령</th><th>보이는 것과 뜻</th></tr></thead>
 <tbody>
-<tr><td>1. CoreDNS 파드</td><td><code>kubectl get pods -n kube-system -l k8s-app=kube-dns</code></td><td>Pending·ContainerCreating이면 CNI(<a href="18-pod-pending.html">18</a> 랩에서는 ContainerCreating이었다). CrashLoopBackOff면 로그</td></tr>
+<tr><td>1. CoreDNS 파드</td><td><code>kubectl get pods -n kube-system -l k8s-app=kube-dns</code></td><td>Pending·ContainerCreating이면 CNI(<a href="18-pod-pending.html">18</a>). CrashLoopBackOff면 로그</td></tr>
 <tr><td>2. kube-dns 엔드포인트</td><td><code>kubectl get endpointslices -n kube-system -l kubernetes.io/service-name=kube-dns</code></td><td><code>&lt;unset&gt;</code>이면 CoreDNS 파드가 없거나 라벨이 selector와 다르다</td></tr>
 <tr><td>3. 파드의 resolv.conf</td><td><code>kubectl exec -it &lt;파드&gt; -- cat /etc/resolv.conf</code></td><td>nameserver가 kube-dns ClusterIP와 같아야 한다. 다르면 kubelet config.yaml의 clusterDNS</td></tr>
 <tr><td>4. 기준 이름</td><td><code>nslookup kubernetes.default</code></td><td>어느 클러스터에나 있는 이름이라 기준점. 이건 되는데 hostnames만 안 되면 이름·네임스페이스 문제</td></tr>
@@ -213,7 +218,22 @@ kubectl get endpointslices -l kubernetes.io/service-name=hostnames \
 </table></div>
 <ul>
 <li><strong>CrashLoopBackOff면 loop부터 의심한다.</strong> Ubuntu처럼 systemd-resolved를 쓰는 노드는 /etc/resolv.conf가 127.0.0.53(로컬 스텁)을 가리킨다. CoreDNS가 이 파일을 물려받으면 forward가 파드 안의 127.0.0.53, 즉 CoreDNS 자신으로 돌아와 루프가 생기고 loop 플러그인이 CoreDNS를 멈춘다. 공식 문서는 kubelet의 resolvConf를 <code>/run/systemd/resolve/resolv.conf</code>로 지정하라고 안내하고, kubeadm은 systemd-resolved를 감지해 이 값을 자동으로 맞춘다.</li>
-<li><strong>테스트 파드는 busybox:1.28이나 공식 dnsutils.</strong> busybox 1.29 이후 이미지의 nslookup은 정상 클러스터에서도 실패처럼 보이는 출력을 낸다는 보고가 많다(커뮤니티 보고이고 공식 문서 내용은 아니다). 그래서 KodeKloud 모의고사도 busybox:1.28을 지정한다. 공식 문서는 Debug Services에서 <code>registry.k8s.io/busybox:1.27.2</code>를, DNS 디버깅에서는 dnsutils 파드(agnhost 이미지)를 쓴다.</li>
+<li><strong>테스트 파드는 busybox:1.28이나 공식 dnsutils.</strong> busybox 1.29 이후 이미지의 nslookup은 정상 클러스터에서도 실패처럼 보이는 출력을 낸다는 보고가 많다(커뮤니티 보고이고 공식 문서 내용은 아니다). 공식 문서는 Debug Services에서 <code>registry.k8s.io/busybox:1.27.2</code>를, DNS 디버깅에서는 dnsutils 파드(agnhost 이미지)를 쓴다.</li>
+</ul>
+</section>
+<section class="concept" id="coredns-설정을-바꿀-때">
+<h3>CoreDNS 설정을 바꿀 때</h3>
+<p>되돌릴 수 있게 원본부터 남긴다. 예를 들어 <code>cluster.local</code>에 더해 <code>corp.internal</code>이라는 이름으로도 Service를 찾게 하려면 <code>kubernetes</code> 줄에 도메인을 더한다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl -n kube-system get cm coredns -o yaml &gt; coredns-backup.yaml
+kubectl -n kube-system edit cm coredns
+<span class="c">#   kubernetes cluster.local corp.internal in-addr.arpa ip6.arpa {</span>
+kubectl -n kube-system rollout restart deploy coredns      <span class="c"># 자동 반영을 기다리지 않을 때</span>
+kubectl run t --rm -it --restart=Never --image=busybox:1.28 -- nslookup kubernetes.default.svc.corp.internal</code></pre></div>
+<ul>
+<li class="warn">⚠️ <code>cluster.local</code>을 지우고 바꾸는 게 아니라 <strong>옆에 더한다</strong>. 지우면 기존 이름이 모두 안 풀린다.</li>
+<li>IP로 이름을 찾는 역방향 조회는 맨 앞에 적은 도메인으로 답한다. 그래서 <code>cluster.local</code>을 앞에 둔다.</li>
+<li>되돌릴 때는 백업 파일의 <code>resourceVersion</code>과 <code>uid</code>를 지우고 <code>kubectl replace -f</code>를 쓴다.</li>
+<li>바깥 도메인을 다른 DNS 서버로 보내려면 <code>corp.example:53 { forward . 10.0.0.53 }</code>처럼 블록을 따로 만든다.</li>
 </ul>
 </section>
 
@@ -243,7 +263,7 @@ curl -s localhost:10249/proxyMode; echo</code></pre></div>
 <p><strong>점검 순서</strong></p>
 <ol>
 <li><strong>파드</strong>: <code>kubectl -n kube-system get pods -l k8s-app=kube-proxy -o wide</code>. DaemonSet이라 노드마다 하나씩 Running이어야 한다.</li>
-<li><strong>로그</strong>: <code>kubectl -n kube-system logs &lt;파드&gt;</code>. 재시작을 반복하면 <code>--previous</code>. 설정 파일을 못 찾는 에러는 <a href="19-kube-proxy.html#설정-경로와-configmap-키를-비교해-고친다">19</a>에서 직접 겪은 사례다.</li>
+<li><strong>로그</strong>: <code>kubectl -n kube-system logs &lt;파드&gt;</code>. 재시작을 반복하면 <code>--previous</code>. 설정 파일을 못 찾는 에러는 <a href="19-kube-proxy.html#설정-경로와-configmap-키를-비교해-고친다">19</a>에 찾는 법이 있다.</li>
 <li><strong>설정</strong>: ConfigMap의 <code>mode</code>와 <code>clusterCIDR</code>(파드 CIDR. 트래픽이 클러스터 안 파드에서 왔는지 가를 때 쓴다), DaemonSet의 <code>--config</code> 경로.</li>
 <li><strong>규칙</strong>: 노드에서 모드에 맞는 명령으로 Service IP가 규칙에 있는지 본다. <code>iptables-save | grep 10.96.0.50</code>처럼 ClusterIP로 찾으면 빠르다.</li>
 </ol>
@@ -251,7 +271,7 @@ curl -s localhost:10249/proxyMode; echo</code></pre></div>
 
 <section class="concept" id="cni가-없으면-파드에-ip가-없고-고장-나면-노드-사이가-끊긴다">
 <h3>CNI가 없으면 파드에 IP가 없고, 고장 나면 노드 사이가 끊긴다</h3>
-<p>CNI의 동작 순서와 두 경로는 <a href="13-cri-cni.html">13</a>에 있다. 여기서는 강의에 나온 두 플러그인 비교와 증상만 본다.</p>
+<p>CNI의 동작 순서와 두 경로는 <a href="13-cri-cni.html">13</a>에 있다. 여기서는 두 플러그인 비교와 증상만 본다.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>항목</th><th>Flannel</th><th>Calico</th></tr></thead>
 <tbody>
@@ -262,7 +282,7 @@ curl -s localhost:10249/proxyMode; echo</code></pre></div>
 <tr><td>설치</td><td>매니페스트 하나를 <code>kubectl apply</code> (<a href="18-pod-pending.html#flannel-network는-클러스터-파드-cidr과-같아야-한다">18</a>)</td><td>Tigera Operator 3단계, create로 (<a href="15-cni-networkpolicy.html#calico는-tigera-operator로-세-단계">15</a>)</td></tr>
 </tbody>
 </table></div>
-<p><strong>설정 파일을 고르는 건 kubelet이 아니라 런타임이다.</strong> 강의는 net.d에 설정 파일이 여러 개면 kubelet이 이름순 첫 파일을 고른다고 했다. v1.24 전에는 kubelet이 CNI를 직접 다뤘지만, 이때 관련 플래그가 제거되면서 CNI 관리는 kubelet의 일이 아니게 됐다(공식 문서). 지금은 컨테이너 런타임이 고른다. containerd는 기본으로 설정 파일 하나만 읽는데(<code>max_conf_num = 1</code>), 파일 이름을 정렬해 첫 번째를 쓴다. "이름순 첫 파일"이라는 결과는 같고 주체만 바뀌었다.</p>
+<p><strong>설정 파일을 고르는 건 kubelet이 아니라 런타임이다.</strong> 옛 자료에는 kubelet이 고른다고 나온다. v1.24 전에는 kubelet이 CNI를 직접 다뤘지만, 이때 관련 플래그가 제거되면서 CNI 관리는 kubelet의 일이 아니게 됐다(공식 문서). 지금은 컨테이너 런타임이 고른다. containerd는 기본으로 설정 파일 하나만 읽는데(<code>max_conf_num = 1</code>), 파일 이름을 정렬해 첫 번째를 쓴다. "이름순 첫 파일"이라는 결과는 같고 주체만 바뀌었다.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>증상</th><th>의심할 곳</th><th>자세히</th></tr></thead>
 <tbody>
@@ -278,26 +298,6 @@ ls /etc/cni/net.d                                <span class="c"># 노드에서:
 ls /opt/cni/bin                                  <span class="c"># 노드에서: 플러그인 실행 파일</span></code></pre></div>
 </section>
 
-<section class="concept" id="자막에서-잘못-들린-명령어와-낡은-설명">
-<h3>자막에서 잘못 들린 명령어와 낡은 설명</h3>
-<p>강의 자막(음성 인식)에서 틀리게 적힌 부분과, 지금 버전과 맞지 않는 설명이다.</p>
-<div class="table-wrap"><table>
-<thead><tr><th>자막</th><th>바로잡은 내용</th><th>근거</th></tr></thead>
-<tbody>
-<tr><td>adjacent path output</td><td><code>-o jsonpath='{.items[*].status.podIP}'</code></td><td>공식 문서는 같은 값을 <code>-o go-template</code>으로 뽑는다</td></tr>
-<tr><td>10.2 44.0.7</td><td>10.244.0.7</td><td>공식 문서 예시 IP</td></tr>
-<tr><td>-image=busybox</td><td><code>--image=busybox</code> (공식 문서는 <code>registry.k8s.io/busybox:1.27.2</code>)</td><td><a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/" target="_blank" rel="noopener">Debug Services</a></td></tr>
-<tr><td>resolved dot-com file</td><td><code>/etc/resolv.conf</code></td><td></td></tr>
-<tr><td>exec with the IT flags</td><td><code>kubectl exec -it &lt;파드&gt; -- cat /etc/resolv.conf</code></td><td></td></tr>
-<tr><td>kube Flannel, Calico system</td><td>네임스페이스 <code>kube-flannel</code>, <code>calico-system</code></td><td></td></tr>
-<tr><td>end points column shows none</td><td>endpointslices 출력에서는 <code>&lt;unset&gt;</code>. <code>&lt;none&gt;</code>은 예전 endpoints 출력</td><td><a href="https://github.com/kubernetes/kubernetes/blob/master/pkg/printers/internalversion/printers.go" target="_blank" rel="noopener">kubectl 출력 코드</a></td></tr>
-<tr><td>kubelet will always pick the one that comes first alphabetically</td><td>v1.24부터 kubelet은 CNI를 관리하지 않는다. 컨테이너 런타임이 이름순 첫 파일을 고른다</td><td><a href="https://kubernetes.io/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins/" target="_blank" rel="noopener">Network Plugins</a>, <a href="https://github.com/containerd/containerd/blob/main/docs/cri/config.md" target="_blank" rel="noopener">containerd 설정 문서</a></td></tr>
-<tr><td>resolve … pod names to IPs</td><td>파드 레코드는 IP 기반이다. 이름으로 찾으려면 hostname·subdomain과 headless Service</td><td><a href="https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/" target="_blank" rel="noopener">DNS for Services and Pods</a></td></tr>
-<tr><td>CoreDNS and kube-dns cluster roles</td><td>kubeadm 매니페스트의 롤은 <code>system:coredns</code> 하나</td><td>kubeadm 소스</td></tr>
-<tr><td>IPVS를 일반 모드로 소개</td><td>v1.35부터 deprecated, nftables로 옮겨 가는 중</td><td><a href="https://kubernetes.io/docs/reference/networking/virtual-ips/" target="_blank" rel="noopener">Virtual IPs and Service Proxies</a></td></tr>
-</tbody>
-</table></div>
-</section>
 
 <section class="concept" id="명령어-모음">
 <h3>명령어 모음</h3>
@@ -369,26 +369,44 @@ kubectl -n kube-system scale deploy coredns --replicas=0
 kubectl -n kube-system scale deploy coredns --replicas=2                     <span class="c"># kubeadm 기본값으로 되돌리기</span></code></pre></div>
 </section>
 
-<section class="concept" id="시험-메모-공식-문서-두-페이지에-흐름이-다-있다">
-<h3>시험 메모: 공식 문서 두 페이지에 흐름이 다 있다</h3>
-<ul>
-<li><strong>허용 문서</strong>: kubernetes.io 문서는 시험 중에 볼 수 있다(<a href="20-exam.html#시험-중-볼-수-있는-자료">20</a>). 이 장의 흐름은 "Debug Services"와 "Debugging DNS Resolution" 두 페이지에 명령과 함께 있다. 문서 검색에서 debug service, dns debugging으로 찾는다.</li>
-<li><strong>nslookup 결과 저장</strong>: KodeKloud 모의고사에는 busybox:1.28로 Service 이름과 파드 DNS 이름을 nslookup해 결과를 파일로 저장하는 문제가 있다(커뮤니티 질문 기준). 파드 이름은 IP의 점을 대시로 바꿔 쓴다.</li>
-</ul>
-<div class="code" data-lang="bash"><pre><code><span class="c"># 파드 IP가 10.244.1.9인 예</span>
-kubectl run test-nslookup --image=busybox:1.28 --rm -it --restart=Never -- nslookup nginx-resolver-service &gt; /root/CKA/nginx.svc
-kubectl run test-nslookup --image=busybox:1.28 --rm -it --restart=Never -- nslookup 10-244-1-9.default.pod.cluster.local &gt; /root/CKA/nginx.pod
-cat /root/CKA/nginx.svc /root/CKA/nginx.pod</code></pre></div>
+<section class="concept" id="공식-문서-두-페이지에-흐름이-다-있다">
+<h3>공식 문서 두 페이지에 흐름이 다 있다</h3>
+<p>kubernetes.io의 <a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/" target="_blank" rel="noopener">Debug Services</a>와 <a href="https://kubernetes.io/docs/tasks/administer-cluster/dns-debugging-resolution/" target="_blank" rel="noopener">Debugging DNS Resolution</a>에 순서와 명령이 있다. 문서 검색에서 debug service, dns debugging으로 찾는다.</p>
+<p>이름 조회 결과를 파일로 남겨 두면 고치기 전과 후를 비교하기 쉽다. 파드 이름은 IP의 점을 대시로 바꿔 쓴다.</p>
+<div class="code" data-lang="bash"><pre><code>IP=$(kubectl get pod web-0 -n shop -o jsonpath='{.status.podIP}')
+kubectl run dns1 --rm -i --restart=Never --image=busybox:1.28 -- nslookup web.shop &gt; before.txt
+kubectl run dns2 --rm -i --restart=Never --image=busybox:1.28 -- nslookup "${IP//./-}.shop.pod.cluster.local"</code></pre></div>
 </section>
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 이 장의 흐름을 쓴 실습은 <a href="18-pod-pending.html#labs">18. CNI 미설치</a>, <a href="19-kube-proxy.html#labs">19. kube-proxy</a>, <a href="24-two-tier-app.html">24. 2 tier 앱</a>에 있다. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="dns-coredns는-멀쩡한데-이름이-안-풀린다">
+<h3><span class="tag">DNS</span> CoreDNS는 멀쩡한데 이름이 안 풀린다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 이름만 안 되니 CoreDNS만 계속 다시 띄웠다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>DNS 질의도 kube-dns라는 <strong>Service</strong>를 거친다. kube-proxy 규칙이 없으면 DNS도 같이 실패한다. CoreDNS Pod에 직접 물어보면 갈린다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get pods -n kube-system -l k8s-app=kube-dns -o wide     <span class="c"># Pod IP 확인</span>
+kubectl run t --rm -it --restart=Never --image=busybox:1.28 -- nslookup kubernetes.default &lt;CoreDNS Pod IP&gt;</code></pre></div>
+<ul>
+<li>Pod IP로는 되고 그냥 물으면 안 되면 CoreDNS가 아니라 kube-proxy 쪽이다 → <a href="19-kube-proxy.html">19</a></li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="cni-설정-파일은-kubelet이-고르는-게-아니다">
+<h3><span class="tag">CNI</span> 설정 파일은 kubelet이 고르는 게 아니다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>/etc/cni/net.d</code>를 바꾸고 kubelet만 다시 켰다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>v1.24부터 CNI는 컨테이너 런타임이 맡는다. 읽는 쪽은 containerd다. 문제가 있으면 containerd 로그도 본다.</p>
+<div class="code" data-lang="bash"><pre><code>journalctl -u containerd --since "10 min ago" --no-pager | grep -i cni | tail</code></pre></div></li>
+</ul>
+</article>
 </section>
 
 <nav class="pager">
-<a class="prev" href="24-two-tier-app.html"><span>← 이전</span>24. 2 tier 앱 트러블슈팅 (웹 + MySQL)</a>
+<a class="prev" href="24-two-tier-app.html"><span>← 이전</span>24. 2 tier 앱 트러블슈팅</a>
 <a class="next" href="26-pod-config.html"><span>다음 →</span>26. 파드 스펙 · Probe · Job · env · toleration</a>
 </nav>
 </main>

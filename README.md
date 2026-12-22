@@ -1,10 +1,10 @@
 # CKA 오답노트
 
-KodeKloud CKA 실습을 하면서 몰랐던 개념과 직접 푼 실습 문제를 정리한 노트다. 노트는 HTML로 되어 있고, 빌드 없이 브라우저로 바로 연다.
+CKA를 공부하면서 몰랐다가 알게 된 것을 내 말로 정리한 노트다. 노트는 HTML로 되어 있고, 빌드 없이 브라우저로 바로 연다.
 
 ## 쿠버네티스 아키텍처
 
-노트 32개가 다루는 내용을 한 장에 모은 지도다. 파란 숫자가 노트 번호다.
+노트 33개가 다루는 내용을 한 장에 모은 지도다. 파란 숫자가 노트 번호다.
 
 ![CKA 노트 전체 지도: 구성요소마다 관련 노트 번호를 적었다](assets/map.svg)
 
@@ -172,7 +172,7 @@ open index.html
 | 시험 영역 | 배점 | 노트 |
 |---|---|---|
 | 클러스터 아키텍처 · 설치 · 구성 | 25% | 01 아키텍처, 02 업그레이드, 03 drain·taint, 04 인증서, 05 etcd, 06 CSR, 07 kubeconfig, 08 RBAC, 09 Helm, 10 Kustomize, 13 CRI·CNI, 29 kubeadm 설치·HA, 30 CRD·오퍼레이터 |
-| 워크로드 · 스케줄링 | 15% | 11 롤링 업데이트, 12 사이드카·로그, 26 파드 스펙, 27 requests·limits와 HPA, 31 node affinity, 32 Secret |
+| 워크로드 · 스케줄링 | 15% | 11 롤링 업데이트, 12 사이드카·로그, 26 파드 스펙, 27 requests·limits와 HPA, 31 node affinity, 32 Secret, 33 StatefulSet·DaemonSet |
 | 서비스 · 네트워킹 | 20% | 14 파드 네트워크, 15 CNI·NetworkPolicy, 22 Service·Ingress, 23 Gateway API |
 | 스토리지 | 10% | 21 PV·PVC·StorageClass |
 | 트러블슈팅 | 30% | 16 컨트롤 플레인, 17 kubelet, 18 Pod Pending, 19 kube-proxy, 24 2 tier 앱, 25 네트워킹, 28 kubectl top·metrics-server |
@@ -183,12 +183,21 @@ open index.html
 ```
 cka-study/
 ├── index.html          노트 목록, 시험 직전 체크리스트, 다시 볼 것, 업데이트 기록
-├── notes/              주제별 노트 32개 (01 ~ 32)
+├── notes/              주제별 노트 33개 (01 ~ 33)
 └── assets/
     ├── style.css       공통 스타일 (다크 모드 포함)
     ├── app.js          코드 복사, 정답 가리기, 목차 위치 표시
-    ├── map.svg        전체 지도
-    └── *.svg          영역별 그림 13장
+    ├── map.svg         전체 지도
+    └── *.svg           영역별 그림 13장
 ```
 
-새 실습 문제를 추가하는 법과 템플릿은 `index.html`의 "실습 문제 추가하는 법"에 있다.
+새로 배운 것을 추가하는 법과 템플릿은 `index.html`의 "배운 것 추가하는 법"에 있다.
+
+## 출처와 저작권
+
+- 설명은 직접 쓴 것이고, 예제의 이름·IP·도메인과 "몰랐던 것"의 상황은 설명하려고 만든 것이다.
+- 실제 시험 문제, 유료 강의·모의시험의 문제와 해설은 싣지 않는다. 그런 내용이 남아 있으면 이슈로 알려 주면 지운다.
+- 사실 확인에는 공식 문서와 공개 소스를 썼고, 확인한 곳은 각 노트에 링크했다.
+- 일부 예제는 [Kubernetes 문서](https://kubernetes.io/docs/)에서 가져와 설명을 붙이거나 고쳤다(25의 `hostnames`, 27의 `php-apache`, 30의 `CronTab`). Kubernetes 문서는 [CC BY 4.0](https://github.com/kubernetes/website/blob/main/LICENSE)이고 저작권은 The Kubernetes Authors에게 있다.
+- 25의 기본 Corefile은 [kubeadm 소스](https://github.com/kubernetes/kubernetes/blob/master/cmd/kubeadm/app/phases/addons/dns/manifests.go)(Apache License 2.0)의 값이다.
+- Kubernetes, CKA는 The Linux Foundation의 상표다. 이 저장소는 The Linux Foundation, CNCF와 관련이 없는 개인 공부 노트다.

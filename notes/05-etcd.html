@@ -24,9 +24,8 @@
 <li><a href="#백업">백업</a></li>
 <li><a href="#스냅샷에-들어가는-것">스냅샷에 들어가는 것</a></li>
 <li><a href="#복구">복구</a></li>
+<li><a href="#etcd가-건강한지-보기">etcd가 건강한지 보기</a></li>
 </ol>
-</li>
-<li><a href="#labs">🧪 실습 문제</a>
 </li>
 </ol>
 </details>
@@ -64,13 +63,13 @@
 </section>
 <section class="concept" id="백업">
 <h3>백업</h3>
-<div class="code" data-lang="bash"><pre><code>ETCDCTL_API=3 etcdctl snapshot save /opt/snapshot-pre-boot.db \
+<div class="code" data-lang="bash"><pre><code>ETCDCTL_API=3 etcdctl snapshot save /backup/etcd.db \
   --endpoints=https://127.0.0.1:2379 \
   --cacert=/etc/kubernetes/pki/etcd/ca.crt \
   --cert=/etc/kubernetes/pki/etcd/server.crt \
   --key=/etc/kubernetes/pki/etcd/server.key
 
-etcdutl snapshot status /opt/snapshot-pre-boot.db -w table    <span class="c"># 확인</span></code></pre></div>
+etcdutl snapshot status /backup/etcd.db -w table    <span class="c"># 확인</span></code></pre></div>
 <ul>
 <li>성공하면 <code>Snapshot saved at ...</code>이 나온다.</li>
 <li>값 찾기: <code>grep -E "trusted-ca-file|cert-file|key-file|listen-client" /etc/kubernetes/manifests/etcd.yaml</code>에서 <code>peer-</code>가 없는 줄을 고른다.</li>
@@ -91,7 +90,7 @@ etcdutl snapshot status /opt/snapshot-pre-boot.db -w table    <span class="c"># 
 <section class="concept" id="복구">
 <h3>복구</h3>
 <div class="code" data-lang="bash"><pre><code><span class="c"># 1. 새 폴더에 풀기 (파일 작업이라 인증서 옵션 불필요)</span>
-etcdutl snapshot restore /opt/snapshot-pre-boot.db --data-dir /var/lib/etcd-from-backup
+etcdutl snapshot restore /backup/etcd.db --data-dir /var/lib/etcd-from-backup
 
 <span class="c"># 2. etcd.yaml의 volumes에서 etcd-data의 hostPath만 변경</span>
 vi /etc/kubernetes/manifests/etcd.yaml
@@ -104,19 +103,29 @@ vi /etc/kubernetes/manifests/etcd.yaml
 watch crictl ps
 kubectl get deploy,svc,po</code></pre></div>
 <ul>
-<li>위 순서는 단일 컨트롤 플레인 실습 기준이다. 운영에서는 apiserver가 떠 있는 채로 복구하지 않고, 컨트롤 플레인 static pod를 멈춘 뒤 복구하고 다시 띄우는 것이 안전하다(이 권고 문구는 2026-12-21에 공식 문서에서 다시 확인하지 못했다).</li>
+<li>위 순서는 컨트롤 플레인이 한 대인 연습용 클러스터 기준이다. 운영에서는 apiserver를 멈춘 뒤에 복구한다. 공식 문서에 "API 서버가 하나라도 떠 있으면 etcd를 복구하지 말라"는 문장이 있다고 하는데, 원문은 열어 보지 못했고 <a href="https://dev.to/cheedge_lee/etcd-backup-and-restore-2-28aa" target="_blank" rel="noopener">그 문장을 인용한 글</a>에서만 확인했다.</li>
 <li class="warn">⚠️ restore만 하면 반영되지 않는다. etcd가 새 폴더를 보도록 바꿔야 한다.</li>
 <li><code>--data-dir=/var/lib/etcd</code>와 <code>mountPath</code>는 컨테이너 안쪽 경로라 그대로 둔다. hostPath는 노드의 어느 폴더를 그 경로에 연결할지 정한다.</li>
 <li>apiserver가 꼬이면 manifest를 <code>/tmp</code>로 옮겼다가 20초 뒤 되돌려서 재시작한다 → <a href="16-control-plane.html#그래도-안-될-때">16</a></li>
 <li>백업은 데이터가 멀쩡할 때 떠야 한다. 이미 사라진 뒤에 뜬 스냅샷으로는 복구가 안 된다.</li>
 </ul>
 </section>
+<section class="concept" id="etcd가-건강한지-보기">
+<h3>etcd가 건강한지 보기</h3>
+<p>백업 전이나 복구 뒤에 확인한다. 인증서 세 개는 백업할 때와 같다.</p>
+<div class="code" data-lang="bash"><pre><code>export ETCDCTL_API=3
+E="--endpoints=https://127.0.0.1:2379 --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/server.crt --key=/etc/kubernetes/pki/etcd/server.key"
+sudo etcdctl $E endpoint health
+sudo etcdctl $E endpoint status -w table     <span class="c"># 리더인지, DB 크기, 리비전</span>
+sudo etcdctl $E member list -w table         <span class="c"># 멤버가 몇 대인지</span></code></pre></div>
+<ul>
+<li><code>endpoint health</code>는 응답하는지, <code>endpoint status</code>는 누가 리더이고 얼마나 큰지, <code>member list</code>는 누가 가입돼 있는지를 알려 준다.</li>
+<li>노드에 <code>etcdctl</code>이 없으면 etcd Pod 안의 것을 쓴다: <code>kubectl -n kube-system exec etcd-controlplane -- etcdctl ...</code></li>
+</ul>
+</section>
 </section>
 
-<section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
-</section>
 
 <nav class="pager">
 <a class="prev" href="04-pki.html"><span>← 이전</span>04. 인증서 · PKI 기초</a>

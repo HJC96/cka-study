@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>24. 2 tier 앱 트러블슈팅 (웹 + MySQL) · CKA 오답노트</title>
+<title>24. 2 tier 앱 트러블슈팅 · CKA 오답노트</title>
 <link rel="stylesheet" href="../assets/style.css">
 <script src="../assets/app.js" defer></script>
 </head>
 <body class="note-page">
 <header class="topbar">
 <a class="brand" href="../index.html">CKA 오답노트</a>
-<span class="crumb">24. 2 tier 앱 트러블슈팅 (웹 + MySQL)</span>
+<span class="crumb">24. 2 tier 앱 트러블슈팅</span>
 
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -24,11 +25,15 @@
 <li><a href="#먼저-app-화면의-에러부터">먼저 App 화면의 에러부터</a></li>
 <li><a href="#대조할-것">대조할 것</a></li>
 <li><a href="#env를-고칠-때-deployment-소속인지부터">env를 고칠 때: Deployment 소속인지부터</a></li>
-<li><a href="#service-이름을-맞출-때">Service 이름을 맞출 때</a></li>
-<li><a href="#같은-앱이-다른-원인으로-실패한-사례">같은 앱이 다른 원인으로 실패한 사례</a></li>
+<li><a href="#service-이름을-바꿔야-할-때">Service 이름을 바꿔야 할 때</a></li>
+<li><a href="#앱은-맞는데-클러스터가-문제일-때">앱은 맞는데 클러스터가 문제일 때</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
+<ol>
+<li><a href="#웹--db-pod를-고쳤는데-값이-돌아온다"><span class="tag">웹 + DB</span> Pod를 고쳤는데 값이 돌아온다</a></li>
+<li><a href="#웹--db-에러가-바뀐-것은-좋은-신호다"><span class="tag">웹 + DB</span> 에러가 바뀐 것은 좋은 신호다</a></li>
+</ol>
 </li>
 </ol>
 </details>
@@ -36,95 +41,123 @@
 <main class="content">
 <header class="page-head">
 <p class="eyebrow">NOTE 24</p>
-<h1>2 tier 앱 트러블슈팅 (웹 + MySQL)</h1>
-<p class="tldr"><span class="label">외울 한 줄</span>App 화면의 에러를 먼저 읽고, 이름·포트·selector·계정을 그림과 대조한다.<br>Pod가 ReplicaSet 소속이면 Pod가 아니라 Deployment를 고친다.</p>
-<p>2 tier 앱 문제의 그림은 <strong>정답 설계</strong>다. 실제 클러스터에서 그림과 다른 <strong>이름·포트·selector·계정</strong>을 찾아 맞추는 문제이고, Pod → Service → Pod 구조 자체는 정상이다.</p>
-<div class="code"><pre><code>사용자 → 노드:30081 → web-service(NodePort) → webapp-mysql Pod:8080
-                                                  │ DB_Host=mysql-service
-                                                  ▼
-                                  mysql-service:3306 → mysql Pod:3306</code></pre></div>
+<h1>2 tier 앱 트러블슈팅</h1>
+<p class="tldr"><span class="label">외울 한 줄</span>앱이 남긴 에러를 먼저 읽고, 이름 · 포트 · selector · 계정을 차례로 대조한다.<br>Pod가 ReplicaSet 소속이면 Pod가 아니라 Deployment를 고친다.</p>
+<p>웹앱이 데이터베이스를 쓰는 가장 흔한 구성이다. 고장은 거의 <strong>두 조각이 서로를 부르는 이름과 값</strong>에서 난다. 아래 예는 설명하려고 만든 것이다.</p>
+<div class="code"><pre><code>브라우저 → 노드:31000 → Service shop-web → shop-web Pod:3000
+                                              │ DB_HOST=shop-db
+                                              ▼
+                            Service shop-db:5432 → shop-db Pod:5432 (PostgreSQL)</code></pre></div>
 </header>
 
 <section class="part concepts" id="concepts">
 <h2>개념</h2>
 <section class="concept" id="환경변수는-누가-넣나">
 <h3>환경변수는 누가 넣나</h3>
-<div class="code"><pre><code>우리가 Deployment에 env 작성 → ReplicaSet → Pod 스펙 → kubelet이 컨테이너 시작 때 주입 → 앱이 읽음</code></pre></div>
+<div class="code"><pre><code>Deployment의 env → ReplicaSet → Pod 스펙 → kubelet이 컨테이너를 켤 때 넣음 → 앱이 읽음</code></pre></div>
 <ul>
-<li><strong>키</strong>(<code>DB_Host</code>)는 앱 코드가 찾는 이름이라 철자까지 정확해야 한다. <strong>값</strong>(<code>mysql-service</code>)은 우리가 채운다.</li>
-<li>env는 컨테이너가 시작할 때 한 번 들어간다. 바꾸려면 Deployment를 고쳐서 Pod를 새로 띄운다.</li>
-<li><code>describe pod</code>의 <code>Environment:</code>는 그 컨테이너가 <strong>받은</strong> 값이다. 컨테이너가 남에게 주는 값이 아니다.</li>
+<li><strong>키</strong>(<code>DB_HOST</code>)는 앱 코드가 찾는 이름이라 대소문자까지 같아야 한다. <strong>값</strong>(<code>shop-db</code>)은 우리가 정한다.</li>
+<li>컨테이너가 시작할 때 한 번만 들어간다. 바꾸려면 Deployment를 고쳐 Pod를 새로 띄운다.</li>
+<li><code>describe pod</code>의 <code>Environment:</code>는 그 컨테이너가 <strong>받은</strong> 값이다.</li>
 </ul>
 </section>
 <section class="concept" id="먼저-app-화면의-에러부터">
 <h3>먼저 App 화면의 에러부터</h3>
+<p>앱의 화면이나 <code>kubectl logs</code>에 나온 문장이 볼 곳을 알려 준다. PostgreSQL을 쓰는 앱이면 보통 이런 모양이다. 문구는 드라이버마다 조금 다르다.</p>
 <div class="table-wrap"><table>
-<thead><tr><th>메시지</th><th>뜻</th><th>볼 곳</th></tr></thead>
+<thead><tr><th>메시지에 들어 있는 말</th><th>뜻</th><th>볼 곳</th></tr></thead>
 <tbody>
-<tr><td><code>Unknown MySQL server host 'xxx'</code></td><td>그 이름의 Service가 없음</td><td><code>DB_Host</code> 값 vs <code>kubectl get svc</code> 이름</td></tr>
-<tr><td><code>Can't connect ... (111 Connection refused)</code></td><td>이름은 찾았는데 연결 거절</td><td>Service의 selector(endpoints), port, targetPort</td></tr>
-<tr><td><code>Access denied for user 'root'</code></td><td>계정·비밀번호 틀림</td><td><code>DB_User</code>/<code>DB_Password</code> vs mysql Pod의 env</td></tr>
-<tr><td><code>DB_Database=Not Set</code></td><td>DB 이름을 안 줬다는 정보 표시</td><td>원인 아님</td></tr>
+<tr><td><code>could not translate host name</code></td><td>그런 이름의 Service가 없다</td><td><code>DB_HOST</code> 값과 <code>kubectl get svc</code>의 이름</td></tr>
+<tr><td><code>Connection refused</code></td><td>이름은 찾았는데 받는 쪽이 없다</td><td>Service의 port, targetPort, Pod 목록</td></tr>
+<tr><td><code>timeout</code></td><td>가다가 막혔다</td><td>NetworkPolicy → <a href="15-cni-networkpolicy.html#정책이-안-먹으면-cni부터-확인한다">15</a>, CNI</td></tr>
+<tr><td><code>password authentication failed</code></td><td>도착했는데 계정이 틀렸다</td><td>두 Pod의 계정 env</td></tr>
 </tbody>
 </table></div>
+<p>아래로 갈수록 더 멀리까지 간 것이다. 에러가 바뀌었다면 한 칸 나아간 것이니 되돌리지 않는다.</p>
 </section>
 <section class="concept" id="대조할-것">
 <h3>대조할 것</h3>
 <div class="table-wrap"><table>
-<thead><tr><th>웹앱 쪽</th><th>대조 기준</th></tr></thead>
+<thead><tr><th>웹앱 쪽 값</th><th>맞춰 볼 곳</th></tr></thead>
 <tbody>
-<tr><td><code>DB_Host</code></td><td><code>kubectl get svc -n &lt;ns&gt;</code>의 Service 이름</td></tr>
-<tr><td><code>DB_User</code> / <code>DB_Password</code></td><td>mysql Pod의 <code>MYSQL_ROOT_PASSWORD</code> (이것만 있으면 계정은 기본 <code>root</code>)</td></tr>
-<tr><td>mysql-service</td><td><code>Selector</code>가 mysql Pod 라벨, <code>TargetPort</code> 3306, <code>Endpoints</code>에 Pod IP:3306</td></tr>
-<tr><td>web-service</td><td>NodePort 30081 → 8080, selector가 웹앱 Pod 라벨</td></tr>
+<tr><td><code>DB_HOST</code></td><td><code>kubectl get svc -n shop</code>의 이름</td></tr>
+<tr><td><code>DB_PORT</code></td><td>shop-db Service의 <code>port</code></td></tr>
+<tr><td><code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>DB Pod의 <code>POSTGRES_USER</code>(없으면 <code>postgres</code>), <code>POSTGRES_PASSWORD</code></td></tr>
+<tr><td>Service의 selector</td><td>Pod의 라벨</td></tr>
+<tr><td>Service의 targetPort</td><td>앱이 실제로 듣는 포트</td></tr>
 </tbody>
 </table></div>
-<div class="code" data-lang="bash"><pre><code>kubectl get svc,ep -n &lt;ns&gt;                        <span class="c"># Service 이름과 ENDPOINTS 한눈에</span>
-kubectl describe svc &lt;mysql Service&gt; -n &lt;ns&gt;      <span class="c"># Selector, TargetPort, Endpoints</span>
-kubectl describe deploy &lt;웹앱 Deployment&gt; -n &lt;ns&gt; <span class="c"># Environment의 DB_Host, DB_User, DB_Password</span></code></pre></div>
-<p>mysql 이미지는 env로 계정을 만든다. <code>MYSQL_ROOT_PASSWORD</code>는 기본 계정 root의 비밀번호이고, <code>MYSQL_USER</code>·<code>MYSQL_PASSWORD</code>는 추가 계정이 필요할 때만 쓴다. 원본 정리본은 Docker Hub의 공식 mysql 이미지 설명을 다시 열어 확인하지 못했다고 적어 두었는데, 옮기면서 공식 설명의 소스(<code>docker-library/docs</code>의 mysql)로 확인했다. root 계정은 <code>MYSQL_ROOT_PASSWORD</code>로 기본 생성되므로 <code>MYSQL_USER</code>로 따로 만들 필요가 없다. 직접 확인하려면 접속해 본다.</p>
-<div class="code" data-lang="bash"><pre><code>kubectl exec -it mysql -n beta -- mysql -u root -ppaswrd -e "select 1;"   <span class="c"># -p와 비밀번호는 붙여 쓴다</span></code></pre></div>
+<div class="code" data-lang="bash"><pre><code>kubectl get svc,endpointslices -n shop
+kubectl set env deploy/shop-web -n shop --list      <span class="c"># 웹앱이 받는 값</span>
+kubectl set env deploy/shop-db -n shop --list       <span class="c"># DB가 받은 값</span>
+<span class="c"># 웹앱이 쓰는 값으로 직접 접속해 본다</span>
+kubectl exec -n shop deploy/shop-db -- env PGPASSWORD=&lt;비밀번호&gt; psql -h shop-db -U postgres -c 'select 1'</code></pre></div>
+<ul>
+<li class="warn">⚠️ DB 이미지의 계정 env는 <strong>데이터 폴더가 비어 있을 때 한 번만</strong> 쓰인다. 볼륨이 남아 있으면 env를 바꿔도 비밀번호는 옛것 그대로다.</li>
+</ul>
 </section>
 <section class="concept" id="env를-고칠-때-deployment-소속인지부터">
 <h3>env를 고칠 때: Deployment 소속인지부터</h3>
-<p>alpha 문제에서 Pod YAML을 고쳐 <code>kubectl replace --force</code> 했는데 반영이 안 됐다. 그 Pod가 Deployment 소속이라 ReplicaSet이 <strong>자기 템플릿(<code>DB_Host: mysql</code>)</strong>대로 Pod를 다시 만들기 때문이다.</p>
-<div class="code" data-lang="bash"><pre><code>kubectl get pod &lt;이름&gt; -o yaml | grep -A3 ownerReferences   <span class="c"># kind: ReplicaSet이면 Deployment 소속</span>
-<span class="c"># describe pod의 "Controlled By: ReplicaSet/..." 줄도 같은 뜻</span></code></pre></div>
+<p>Pod를 직접 고쳐 다시 만들어도 값이 옛날로 돌아올 때가 있다. ReplicaSet이 <strong>자기 템플릿</strong>대로 Pod를 다시 만들기 때문이다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get pod &lt;이름&gt; -n shop -o jsonpath='{.metadata.ownerReferences[*].kind}'; echo   <span class="c"># ReplicaSet이면 Deployment 소속</span>
+kubectl set env deploy/shop-web -n shop DB_HOST=shop-db
+kubectl rollout status deploy/shop-web -n shop</code></pre></div>
 <div class="table-wrap"><table>
-<thead><tr><th>구분</th><th>Deployment 소속 (<code>이름-해시-랜덤</code>)</th><th>단독 Pod</th></tr></thead>
+<thead><tr><th>구분</th><th>Deployment 소속</th><th>단독 Pod</th></tr></thead>
 <tbody>
 <tr><td>고치는 곳</td><td>Deployment</td><td>Pod YAML</td></tr>
-<tr><td>방법</td><td><code>kubectl set env deploy/webapp-mysql -n alpha DB_Host=mysql-service</code> 또는 <code>kubectl edit deploy</code></td><td><code>-o yaml</code>로 뽑아 수정 후 <code>kubectl replace --force -f</code></td></tr>
-<tr><td>Pod를 지우면</td><td>새 Pod가 다시 생김 (재시작 효과)</td><td>영영 사라짐</td></tr>
+<tr><td>방법</td><td><code>kubectl set env</code> 또는 <code>kubectl edit deploy</code></td><td>YAML로 뽑아 고친 뒤 <code>kubectl replace --force -f</code></td></tr>
+<tr><td>Pod를 지우면</td><td>새로 생긴다</td><td>영영 없어진다</td></tr>
 </tbody>
 </table></div>
-<p><code>replace --force</code>는 Pod를 지우고 같은 이름으로 다시 만든다 → <a href="12-sidecar.html#파드의-컨테이너-목록은-바꿀-수-없어-다시-만든다">12. 파드의 컨테이너 목록은 바꿀 수 없어 다시 만든다</a></p>
+<p>단독 Pod를 다시 만드는 법 → <a href="12-sidecar.html#파드의-컨테이너-목록은-바꿀-수-없어-다시-만든다">12</a></p>
 </section>
-<section class="concept" id="service-이름을-맞출-때">
-<h3>Service 이름을 맞출 때</h3>
-<p>문제에 "양쪽 중 어느 쪽을 고쳐도 된다"고 했으면 Service를 그림 이름으로 맞춰도 된다. Service 이름은 수정이 안 되니 다시 만든다. selector, port, targetPort는 <code>kubectl edit svc</code>로 바로 고쳐진다.</p>
-<div class="code" data-lang="bash"><pre><code>kubectl get svc mysql -n alpha -o yaml &gt; svc.yaml
-<span class="c"># metadata.name을 mysql-service로, resourceVersion·uid·clusterIP·clusterIPs 삭제 (clusterIPs만 남기면 에러)</span>
-kubectl delete svc mysql -n alpha &amp;&amp; kubectl apply -f svc.yaml
-kubectl get ep mysql-service -n alpha     <span class="c"># Pod IP:3306이 보이면 OK</span></code></pre></div>
+<section class="concept" id="service-이름을-바꿔야-할-때">
+<h3>Service 이름을 바꿔야 할 때</h3>
+<p>보통은 웹앱의 <code>DB_HOST</code>를 고치는 게 쉽다. 여러 앱이 이미 그 이름을 부르고 있어서 Service 쪽을 바꿔야 한다면, 이름은 수정할 수 없으니 새로 만든다. selector와 포트는 <code>kubectl edit svc</code>로 바로 고쳐진다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get svc database -n shop -o yaml &gt; svc.yaml
+<span class="c"># metadata.name을 shop-db로 바꾸고 resourceVersion, uid, clusterIP, clusterIPs를 지운다</span>
+kubectl apply -f svc.yaml
+kubectl get endpointslices -n shop -l kubernetes.io/service-name=shop-db
+kubectl delete svc database -n shop       <span class="c"># 새 것이 되는지 본 뒤에 지운다</span></code></pre></div>
+<ul>
+<li class="warn">⚠️ <code>clusterIP</code>만 지우고 <code>clusterIPs</code>를 남기면 에러가 난다.</li>
+</ul>
 </section>
-<section class="concept" id="같은-앱이-다른-원인으로-실패한-사례">
-<h3>같은 앱이 다른 원인으로 실패한 사례</h3>
-<p>2 tier 앱은 이름·포트·계정이 맞아도 클러스터 쪽 원인으로 실패할 수 있다. 증상이 비슷해서 Pod 상태부터 본다.</p>
+<section class="concept" id="앱은-맞는데-클러스터가-문제일-때">
+<h3>앱은 맞는데 클러스터가 문제일 때</h3>
+<p>이름과 값이 다 맞아도 실패하면 아래를 본다.</p>
 <div class="table-wrap"><table>
-<thead><tr><th>사례</th><th>원인</th><th>노트</th></tr></thead>
+<thead><tr><th>보이는 것</th><th>의심할 곳</th><th>노트</th></tr></thead>
 <tbody>
-<tr><td>triton의 Pod들이 Pending</td><td>CNI가 없어 노드가 NotReady, <code>not-ready:NoSchedule</code> taint</td><td><a href="18-pod-pending.html#2-tier-앱-연결-확인">18. 2 tier 앱 연결 확인</a></td></tr>
-<tr><td>다시 실패한 2 tier 앱</td><td>kube-proxy의 <code>--config</code>가 ConfigMap에 없는 파일을 가리킴</td><td><a href="19-kube-proxy.html">19</a></td></tr>
-<tr><td>Service는 있는데 연결이 안 됨</td><td>selector 불일치로 endpoints가 <code>&lt;none&gt;</code></td><td><a href="22-service-ingress.html#라벨과-selector">22. 라벨과 selector</a></td></tr>
+<tr><td>두 Pod가 모두 Pending</td><td>CNI가 없어 노드가 NotReady</td><td><a href="18-pod-pending.html">18</a></td></tr>
+<tr><td>Pod IP로는 되는데 Service IP로는 안 됨</td><td>kube-proxy</td><td><a href="19-kube-proxy.html">19</a></td></tr>
+<tr><td>Service IP로는 되는데 이름으로는 안 됨</td><td>CoreDNS</td><td><a href="25-network-debug.html">25</a></td></tr>
+<tr><td>Pod 목록이 비어 있음</td><td>selector와 라벨</td><td><a href="22-service-ingress.html#라벨과-selector">22</a></td></tr>
 </tbody>
 </table></div>
 </section>
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="웹--db-pod를-고쳤는데-값이-돌아온다">
+<h3><span class="tag">웹 + DB</span> Pod를 고쳤는데 값이 돌아온다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: Pod YAML의 env를 고쳐 다시 만들었는데 잠시 뒤 보니 옛 값이었다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>그 Pod는 ReplicaSet이 관리한다. 이름이 <code>shop-web-7c9d...-x2k4p</code>처럼 길면 거의 그렇다. Deployment의 템플릿을 고친다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl set env deploy/shop-web -n shop DB_HOST=shop-db</code></pre></div></li>
+</ul>
+</article>
+<article class="lab" id="웹--db-에러가-바뀐-것은-좋은-신호다">
+<h3><span class="tag">웹 + DB</span> 에러가 바뀐 것은 좋은 신호다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 이름 에러를 고쳤더니 이번엔 비밀번호 에러가 나서, 잘못 고친 줄 알고 되돌릴 뻔했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>에러가 바뀌었다는 건 한 칸 더 갔다는 뜻이다. 고장이 두 군데 이상일 수 있으니 화면이 정상으로 나올 때까지 이어서 본다 → <a href="#먼저-app-화면의-에러부터">에러 읽는 순서</a></p></li>
+</ul>
+</article>
 </section>
 
 <nav class="pager">

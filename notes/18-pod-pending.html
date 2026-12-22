@@ -11,7 +11,7 @@
 <header class="topbar">
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">18. Pod Pending · CNI 트러블슈팅</span>
-<button type="button" class="quiz-toggle" aria-pressed="false" title="실습 카드의 답과 해설을 흐리게 가린다">정답 가리기</button>
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -24,13 +24,14 @@
 <li><a href="#cni가-없으면-새-pod가-pending이-되는-이유">CNI가 없으면 새 Pod가 Pending이 되는 이유</a></li>
 <li><a href="#flannel-network는-클러스터-파드-cidr과-같아야-한다">flannel Network는 클러스터 파드 CIDR과 같아야 한다</a></li>
 <li><a href="#노드가-ready가-되면-파드는-알아서-돌아온다">노드가 Ready가 되면 파드는 알아서 돌아온다</a></li>
-<li><a href="#시험에서-만나면-링크보다-절차를-외운다">시험에서 만나면</a></li>
-<li><a href="#2-tier-앱-연결-확인">2 tier 앱 연결 확인</a></li>
+<li><a href="#cni가-없을-때-밟는-순서">CNI가 없을 때 밟는 순서</a></li>
+<li><a href="#events와-kubectl-debug">Events와 kubectl debug</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
 <ol>
-<li><a href="#cni-triton의-pod들이-pending"><span class="tag">CNI</span> triton의 Pod들이 Pending</a></li>
+<li><a href="#pending-로그가-없다고-나와서-막혔다"><span class="tag">Pending</span> 로그가 없다고 나와서 막혔다</a></li>
+<li><a href="#cni-노드가-ready인데-앱끼리-통신이-안-된다"><span class="tag">CNI</span> 노드가 Ready인데 앱끼리 통신이 안 된다</a></li>
 </ol>
 </li>
 </ol>
@@ -41,7 +42,7 @@
 <p class="eyebrow">NOTE 18</p>
 <h1>Pod Pending · CNI 트러블슈팅</h1>
 <p class="tldr"><span class="label">외울 한 줄</span>Pending → describe po(taint) → node NotReady → Conditions(cni) → <code>/etc/cni/net.d</code> → CNI 재설치(대역 맞춰서).</p>
-<p>Pod가 Pending이면 로그가 아니라 스케줄링을 봐야 한다. 실습의 원인은 CNI(Flannel)가 사라져 노드가 NotReady가 되고, 자동으로 붙은 taint 때문에 새 Pod가 배치되지 못한 것이었다.</p>
+<p>Pod가 Pending이면 로그가 아니라 스케줄링을 봐야 한다. 자주 놓치는 원인이 CNI다. CNI가 사라지면 노드가 NotReady가 되고, 자동으로 붙은 taint 때문에 새 Pod가 배치되지 못한다.</p>
 </header>
 
 <section class="part concepts" id="concepts">
@@ -58,7 +59,7 @@
 </tbody>
 </table></div>
 <p class="warn">⚠️ Pending Pod는 컨테이너가 시작도 안 해서 로그가 없다.</p>
-<p><code>kubectl get pods</code>의 STATUS가 Pending이면 아직 노드에 배정되지 못한 것이고, ContainerCreating이면 배정은 됐지만 컨테이너가 뜰 준비(네트워크 sandbox, 이미지, 볼륨)가 아직 안 끝난 것이다. 둘 다 파드 phase로는 Pending이다. CNI 미설치 랩에서 앱 파드는 Pending, 이미 배정돼 있던 CoreDNS는 ContainerCreating이었다.</p>
+<p><code>kubectl get pods</code>의 STATUS가 Pending이면 아직 노드에 배정되지 못한 것이고, ContainerCreating이면 배정은 됐지만 컨테이너가 뜰 준비(네트워크 sandbox, 이미지, 볼륨)가 아직 안 끝난 것이다. 둘 다 파드 phase로는 Pending이다. CNI가 없는 클러스터에서는 새 앱 파드가 Pending, 이미 배정된 파드가 ContainerCreating으로 보일 수 있다.</p>
 </section>
 <section class="concept" id="cni가-없으면-새-pod가-pending이-되는-이유">
 <h3>CNI가 없으면 새 Pod가 Pending이 되는 이유</h3>
@@ -74,7 +75,7 @@ kubectl describe node controlplane | grep -A10 Conditions
 kubectl get node controlplane -o jsonpath='{.spec.podCIDR}'; echo
 grep cluster-cidr /etc/kubernetes/manifests/kube-controller-manager.yaml</code></pre></div>
 <p>다시 설치할 때는 클러스터의 <code>--cluster-cidr</code>에 대역을 맞춘다. 노드의 <code>spec.podCIDR</code>은 그 안에서 노드에 나눠 준 조각이라 그대로 쓰면 안 된다 → <a href="#flannel-network는-클러스터-파드-cidr과-같아야-한다">아래</a></p>
-<p>NotReady 이유는 노드에 들어가기 전에 <code>describe node</code>의 Ready 조건에 이미 적혀 있다. CNI가 없으면 Ready가 False, Reason이 KubeletNotReady이고 메시지에 <code>cni plugin not initialized</code>가 나온다. 출력 형태(같은 증상의 공개 사례 기준, 랩 화면은 아님):</p>
+<p>NotReady 이유는 노드에 들어가기 전에 <code>describe node</code>의 Ready 조건에 이미 적혀 있다. CNI가 없으면 Ready가 False, Reason이 KubeletNotReady이고 메시지에 <code>cni plugin not initialized</code>가 나온다. 출력은 대략 이런 모양이다:</p>
 <div class="code" data-lang="text"><pre><code>Taints:     node.kubernetes.io/not-ready:NoExecute
             node.kubernetes.io/not-ready:NoSchedule
 Conditions:
@@ -86,12 +87,12 @@ ls -la /etc/cni/net.d     <span class="c"># .kubernetes-cni-keep(0바이트)만 
 </section>
 <section class="concept" id="flannel-network는-클러스터-파드-cidr과-같아야-한다">
 <h3>flannel Network는 클러스터 파드 CIDR과 같아야 한다</h3>
-<p>flannel 매니페스트의 기본 Network는 <code>10.244.0.0/16</code>이다. flannel README도 다른 podCIDR을 쓰면 매니페스트를 받아 network 값을 맞추라고 안내한다. 공식 풀이에 따르면 triton 랩 클러스터는 <code>172.17.0.0/16</code>이었다. 값은 외워서 넣지 말고 클러스터에서 확인한다.</p>
+<p>flannel 매니페스트의 기본 Network는 <code>10.244.0.0/16</code>이다. flannel README도 다른 podCIDR을 쓰면 매니페스트를 받아 network 값을 맞추라고 안내한다. 값은 외워서 넣지 말고 클러스터에서 확인한다.</p>
 <div class="table-wrap"><table>
 <thead><tr><th>확인할 곳</th><th>나오는 값</th><th>쓰임</th></tr></thead>
 <tbody>
-<tr><td>kube-controller-manager의 <code>--cluster-cidr</code></td><td>클러스터 전체 파드 범위 (예: 172.17.0.0/16)</td><td>net-conf.json의 Network에 그대로 넣는다</td></tr>
-<tr><td><code>node.spec.podCIDR</code></td><td>노드에 나눠 준 조각 (보통 /24, 예: 172.17.0.0/24)</td><td>flannel이 그 노드의 파드에 줄 범위. Network 값으로 쓰면 안 된다</td></tr>
+<tr><td>kube-controller-manager의 <code>--cluster-cidr</code></td><td>클러스터 전체 파드 범위 (예: 10.60.0.0/16)</td><td>net-conf.json의 Network에 그대로 넣는다</td></tr>
+<tr><td><code>node.spec.podCIDR</code></td><td>노드에 나눠 준 조각 (보통 /24, 예: 10.60.0.0/24)</td><td>flannel이 그 노드의 파드에 줄 범위. Network 값으로 쓰면 안 된다</td></tr>
 </tbody>
 </table></div>
 <div class="code" data-lang="bash"><pre><code>grep cluster-cidr /etc/kubernetes/manifests/kube-controller-manager.yaml
@@ -102,15 +103,15 @@ kubectl cluster-info dump | grep -m1 -- --cluster-cidr
 <span class="c"># 받아서, 한 줄 바꾸고, apply</span>
 curl -LO https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml
 grep -n '10.244' kube-flannel.yml               <span class="c"># 바꿀 줄 확인 (net-conf.json의 Network)</span>
-sed -i 's#10.244.0.0/16#172.17.0.0/16#' kube-flannel.yml
-grep -n '"Network"' kube-flannel.yml            <span class="c"># "Network": "172.17.0.0/16"</span>
+sed -i 's#10.244.0.0/16#10.60.0.0/16#' kube-flannel.yml
+grep -n '"Network"' kube-flannel.yml            <span class="c"># "Network": "10.60.0.0/16"</span>
 kubectl apply -f kube-flannel.yml</code></pre></div>
 <ul>
-<li class="warn">⚠️ 공식 풀이 설명에 따르면 Network가 클러스터 파드 CIDR과 다르면 flannel 파드는 뜨고 노드도 Ready가 되지만, 파드 간 통신이 안 돼 앱은 계속 실패한다. 노드 Ready만 보고 끝내지 말고 앱 화면까지 확인한다.</li>
+<li class="warn">⚠️ Network가 클러스터 파드 CIDR과 다르면 flannel 파드는 뜨고 노드도 Ready가 되지만, 파드 간 통신이 안 돼 앱은 계속 실패한다. 노드 Ready만 보고 끝내지 말고 앱 화면까지 확인한다.</li>
 <li><strong>vi 대신 sed</strong>: 바꿀 값이 한 줄이라 sed가 빠르고 오타가 없다. 바꾸기 전후로 grep해 확인한다. 10.244가 여러 줄 나오면 vi로 net-conf.json 부분만 고친다.</li>
-<li><strong>apply로 충분</strong>: flannel 매니페스트에는 Calico처럼 큰 CRD가 없다. 공식 풀이도 apply로 설치했다(<a href="15-cni-networkpolicy.html#큰-crd-묶음은-apply-말고-create">15</a>).</li>
+<li><strong>apply로 충분</strong>: flannel 매니페스트에는 Calico처럼 큰 CRD가 없다.(<a href="15-cni-networkpolicy.html#큰-crd-묶음은-apply-말고-create">15</a>).</li>
 <li><strong>파이프 한 줄</strong>: <code>curl -sL &lt;URL&gt; | sed '...' | kubectl apply -f -</code>도 되지만, 적용 전에 값을 확인할 수 없어 파일로 받는 편이 낫다.</li>
-<li><strong>Helm</strong>: <code>--set podCidr=...</code>로 CIDR을 넘길 수 있지만 네임스페이스 생성, pod-security 라벨, repo 추가가 먼저 필요하다. 이 문제에서는 매니페스트 방식이 더 짧다.</li>
+<li><strong>Helm</strong>: <code>--set podCidr=...</code>로 CIDR을 넘길 수 있지만 네임스페이스 생성, pod-security 라벨, repo 추가가 먼저 필요하다. 한 번 설치하는 데는 매니페스트 방식이 더 짧다.</li>
 </ul>
 <p><strong>CNI가 없는 노드에 flannel 파드는 어떻게 뜨나</strong>: flannel DaemonSet은 <code>hostNetwork: true</code>라서 파드 네트워크(CNI) 없이 노드 네트워크로 뜨고, NoSchedule taint를 모두 허용하는 toleration이 있어 not-ready taint가 붙은 노드에도 배정된다. 뜬 뒤 init 컨테이너가 <code>/opt/cni/bin/flannel</code>과 <code>/etc/cni/net.d/10-flannel.conflist</code>를 노드에 복사하면서 CNI가 준비된다(<a href="14-pod-network.html">14. DaemonSet</a>).</p>
 <div class="code" data-lang="bash"><pre><code>grep -n -E 'hostNetwork|tolerations' -A2 kube-flannel.yml</code></pre></div>
@@ -125,95 +126,80 @@ kubectl apply -f kube-flannel.yml</code></pre></div>
 <div class="table-wrap"><table>
 <thead><tr><th>상황</th><th>기존 파드의 네트워크</th><th>파드 재생성</th></tr></thead>
 <tbody>
-<tr><td>CNI가 없었다 (이 문제)</td><td>없음. 배정·생성 전이었다</td><td>필요 없음. 공식 풀이도 재생성 없이 Running</td></tr>
+<tr><td>CNI가 없었다</td><td>없음. 배정·생성 전이었다</td><td>필요 없음. 이제 처음으로 네트워크를 받는다</td></tr>
 <tr><td>CNI를 바꿨다 (flannel → Calico)</td><td>옛 CNI가 붙인 네트워크 그대로</td><td>필요 (<a href="15-cni-networkpolicy.html#cni를-바꾸면-기존-파드는-다시-만들어야-한다">15</a>)</td></tr>
 </tbody>
 </table></div>
 <div class="code" data-lang="bash"><pre><code>kubectl get pods -n kube-flannel                 <span class="c"># kube-flannel-ds Running</span>
 ls /etc/cni/net.d                                <span class="c"># 10-flannel.conflist</span>
 kubectl get nodes                                <span class="c"># Ready</span>
-kubectl get pods -A | grep -E 'coredns|triton'   <span class="c"># Running</span>
-<span class="c"># 마지막으로 app 탭(NodePort 30081)에서 초록 페이지 확인</span></code></pre></div>
+kubectl get pods -A | grep -v Running           <span class="c"># 남는 줄이 없어야 한다 (Completed는 정상)</span>
+<span class="c"># 마지막으로 앱에 직접 접속해 본다</span></code></pre></div>
 </section>
-<section class="concept" id="시험에서-만나면-링크보다-절차를-외운다">
-<h3>시험에서 만나면: 링크보다 절차를 외운다</h3>
-<ul>
-<li><strong>링크</strong>: flannel·Calico 문서는 허용 문서 목록에 없다. 그런 문서가 필요한 문제는 링크나 매니페스트가 문제에 같이 나온다는 게 KodeKloud 답변과 응시 후기의 공통 내용이다. 실제 문제는 비공개라 확정은 아니다.</li>
-<li><strong>모르는 것 대비</strong>: 후기에서는 링크가 파일 하나(예: tigera-operator.yaml)만 주어졌다는 말이 있다. 그래서 "매니페스트를 받아 CIDR을 맞추고 적용한다"는 절차를 외운다.</li>
-<li><strong>문제 형태</strong>: "앱이 안 된다"만 주고 원인을 찾게 하는 형태와, "CNI를 설치하라(NetworkPolicy 지원)"처럼 대놓고 시키는 형태가 있다. 정책 지원을 요구하면 flannel이 아니라 Calico다(<a href="15-cni-networkpolicy.html#시험-메모-문서-없이도-순서를-떠올릴-수-있어야-한다">15</a>).</li>
-</ul>
+<section class="concept" id="cni가-없을-때-밟는-순서">
+<h3>CNI가 없을 때 밟는 순서</h3>
 <div class="table-wrap"><table>
 <thead><tr><th>단계</th><th>할 일</th><th>명령</th></tr></thead>
 <tbody>
-<tr><td>1. 증상</td><td>파드가 Pending인지, 이유가 not-ready taint인지</td><td><code>kubectl get pods -A</code>, <code>kubectl describe pod</code></td></tr>
-<tr><td>2. 원인</td><td>노드 Ready 조건 메시지, net.d 비었는지</td><td><code>kubectl describe node</code>, <code>ls -la /etc/cni/net.d</code></td></tr>
-<tr><td>3. CIDR</td><td>클러스터 파드 CIDR 확인</td><td><code>grep cluster-cidr /etc/kubernetes/manifests/kube-controller-manager.yaml</code></td></tr>
-<tr><td>4. 설치</td><td>매니페스트를 받아 CIDR을 맞추고 적용</td><td><code>curl -LO</code> → <code>grep</code> → <code>sed</code> → <code>kubectl apply</code> (Calico는 create)</td></tr>
-<tr><td>5. 확인</td><td>노드 Ready, 파드 Running, 앱 동작</td><td><code>kubectl get nodes</code>, <code>kubectl get pods -A</code></td></tr>
+<tr><td>1. 증상</td><td>Pending이고 이유가 not-ready taint인지</td><td><code>kubectl describe pod &lt;이름&gt;</code></td></tr>
+<tr><td>2. 원인</td><td>노드 Ready의 메시지, 설정 폴더가 비었는지</td><td><code>kubectl describe node</code>, <code>ls -la /etc/cni/net.d</code></td></tr>
+<tr><td>3. 대역</td><td>클러스터 Pod 대역 확인</td><td><code>grep cluster-cidr /etc/kubernetes/manifests/kube-controller-manager.yaml</code></td></tr>
+<tr><td>4. 설치</td><td>파일로 받아 대역을 맞추고 적용</td><td><code>curl -LO</code> → <code>grep</code> → <code>sed</code> → <code>kubectl apply</code></td></tr>
+<tr><td>5. 확인</td><td>노드 Ready, Pod Running, 앱 응답</td><td><code>kubectl get nodes</code>, <code>kubectl get pods -A</code></td></tr>
 </tbody>
 </table></div>
-<div class="code" data-lang="text"><pre><code><span class="c"># 외워 둘 URL (시험 환경에서 열린다는 보장은 없음)</span>
-https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml
-https://raw.githubusercontent.com/projectcalico/calico/&lt;버전&gt;/manifests/&lt;파일명&gt;</code></pre></div>
+<p>정책까지 필요하면 Flannel이 아니라 Calico 쪽이다 → <a href="15-cni-networkpolicy.html#문서-없이-떠올릴-설치-순서">15</a></p>
 </section>
-<section class="concept" id="2-tier-앱-연결-확인">
-<h3>2 tier 앱 연결 확인</h3>
-<p>노드가 Ready로 돌아와 Pod가 Running이 된 뒤에 보는 문제의 본론이다.</p>
-<div class="code" data-lang="bash"><pre><code>kubectl get ep -n triton                         <span class="c"># ENDPOINTS가 &lt;none&gt;이면 selector와 Pod 라벨 불일치</span>
-kubectl describe svc mysql -n triton             <span class="c"># selector, port 3306</span>
-kubectl describe svc web-service -n triton       <span class="c"># selector, 8080, nodePort</span>
-kubectl describe deploy webapp-mysql -n triton   <span class="c"># 환경변수 DB_Host가 Service 이름(mysql)인지</span></code></pre></div>
-<p>앱 화면의 에러 메시지로 원인을 가르는 법과 env를 고치는 법은 <a href="24-two-tier-app.html">24. 2 tier 앱 트러블슈팅</a>에 따로 정리했다. 같은 2 tier 앱이 다시 실패한 다음 문제는 kube-proxy가 원인이었다 → <a href="19-kube-proxy.html">19</a></p>
+<section class="concept" id="events와-kubectl-debug">
+<h3>Events와 kubectl debug</h3>
+<p>로그가 없거나 셸이 없는 Pod를 볼 때 쓴다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl events -n shop --for pod/web-0          <span class="c"># 이 Pod에 생긴 일만</span>
+kubectl events -A --types=Warning               <span class="c"># 클러스터 전체의 경고</span>
+kubectl events -n shop -w                       <span class="c"># 새로 생기는 것을 지켜보기</span>
+
+<span class="c"># 떠 있는 Pod 옆에 도구가 든 컨테이너를 붙인다 (Pod는 다시 안 뜬다)</span>
+kubectl debug -n shop -it web-0 --image=busybox --target=web
+<span class="c"># 바로 죽는 Pod는 복사본을 만들어 셸로 띄운다</span>
+kubectl debug -n shop web-0 -it --copy-to=web-dbg --container=web -- sh
+<span class="c"># 노드 들여다보기. 노드의 파일은 /host 아래에 보인다</span>
+kubectl debug node/node01 -it --image=busybox</code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>상황</th><th>쓸 것</th></tr></thead>
+<tbody>
+<tr><td>이미지에 셸도 curl도 없다</td><td><code>--image</code>로 임시 컨테이너 붙이기</td></tr>
+<tr><td>시작하자마자 죽어서 들어갈 수 없다</td><td><code>--copy-to</code>로 복사본 만들기</td></tr>
+<tr><td>ssh 없이 노드 파일을 보고 싶다</td><td><code>kubectl debug node/&lt;노드&gt;</code></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>--target</code>은 그 컨테이너의 프로세스까지 같이 보게 해 준다.</li>
+<li class="warn">⚠️ 붙인 임시 컨테이너는 지울 수 없고 Pod가 없어질 때 같이 사라진다. 복사본과 <code>node-debugger-...</code> Pod는 남으니 직접 지운다.</li>
+<li>Events는 기본 1시간만 남는다. 오래된 일은 안 보일 수 있다.</li>
+</ul>
 </section>
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<article class="lab" id="cni-triton의-pod들이-pending">
-<h3><span class="tag">CNI</span> triton의 Pod들이 Pending</h3>
-<p class="lab-meta">KodeKloud 실습 · 2 tier 앱(triton)</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="pending-로그가-없다고-나와서-막혔다">
+<h3><span class="tag">Pending</span> 로그가 없다고 나와서 막혔다</h3>
 <ul>
-<li class="situation"><p><strong>상황</strong>: triton 네임스페이스의 2 tier 앱(web-service → webapp-mysql → mysql)을 고치는 문제. <code>kubectl get po -A</code>를 보니 triton의 Pod들이 Pending이었다.</p></li>
-<li class="answer"><p><strong>풀이</strong></p>
-<div class="table-wrap"><table>
-<thead><tr><th>순서</th><th>한 일</th><th>본 것</th><th>판단</th></tr></thead>
-<tbody>
-<tr><td>1</td><td><code>kubectl get po -A</code></td><td>triton의 Pod들이 Pending</td><td>스케줄링 문제</td></tr>
-<tr><td>2</td><td><code>kubectl describe po mysql -n triton</code></td><td>FailedScheduling, untolerated taint</td><td>노드의 taint</td></tr>
-<tr><td>3</td><td><code>kubectl get nodes</code></td><td>controlplane NotReady</td><td>노드가 원인</td></tr>
-<tr><td>4</td><td>노드 describe의 Taints</td><td><code>not-ready:NoSchedule</code></td><td>NotReady라 자동으로 붙은 taint</td></tr>
-<tr><td>5</td><td>노드 describe의 Conditions</td><td><code>cni plugin not initialized</code></td><td>CNI 문제</td></tr>
-<tr><td>6</td><td><code>ls -la /etc/cni/net.d</code>, <code>kubectl get ds -A</code></td><td>0바이트 <code>.kubernetes-cni-keep</code>만 있음, flannel DaemonSet 없음</td><td>CNI를 다시 설치</td></tr>
-<tr><td>7</td><td>노드의 <code>spec.podCIDR</code> 확인</td><td><code>172.17.0.0/24</code></td><td>Flannel 기본값과 달라 매니페스트 수정 필요. Network에는 이 /24가 아니라 클러스터 CIDR <code>172.17.0.0/16</code>을 넣는다(공식 풀이)</td></tr>
-<tr><td>8</td><td>Flannel 설치</td><td></td><td></td></tr>
-<tr><td>9</td><td><code>ls /etc/cni/net.d</code>, <code>kubectl get nodes</code>, <code>kubectl get po -n triton</code></td><td>conflist 생성, Ready, Running</td><td>taint는 자동으로 빠짐</td></tr>
-<tr><td>10</td><td><code>kubectl get ep -n triton</code>, <code>kubectl describe svc -n triton</code></td><td></td><td>Service 연결 확인 (문제의 본론)</td></tr>
-</tbody>
-</table></div></li>
-<li class="why"><p><strong>왜</strong>: CNI가 사라져 <code>/etc/cni/net.d</code>가 비자 노드가 NotReady가 됐고, 자동으로 붙은 <code>not-ready:NoSchedule</code> taint 때문에 새 Pod가 어느 노드에도 배치되지 못했다. 원래 쓰던 CNI가 Flannel이라(노드 Conditions의 기록) Flannel을 대역에 맞춰 다시 설치했다.</p></li>
-<li class="answer"><p><strong>더 짧은 풀이</strong>: 공식 풀이는 get nodes → get pods -A → CNI 파드 grep → journalctl 순서로 원인을 찾고, 172.17.0.0/16을 편집기로 넣었다. 매니페스트를 받아 Network를 고친 뒤 apply하는 핵심은 flannel README 그대로라 두고, 진단과 확인만 줄였다.</p>
-<div class="code" data-lang="bash"><pre><code><span class="c"># 1. 증상에서 원인까지</span>
-kubectl get pods -n triton                                    <span class="c"># Pending</span>
-kubectl describe pod mysql -n triton | grep FailedScheduling  <span class="c"># not-ready taint</span>
-kubectl describe node controlplane | grep -E 'Taints|KubeletNotReady'
-<span class="c">#   → ... cni plugin not initialized</span>
-ls -la /etc/cni/net.d/                                        <span class="c"># .conf/.conflist 없음</span>
-
-<span class="c"># 2. 파드 CIDR 확인</span>
+<li class="situation"><p><strong>몰랐던 것</strong>: Pending인 Pod에 <code>kubectl logs</code>를 쳤는데 볼 게 없었다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>Pending은 컨테이너가 시작도 안 한 상태다. 로그 대신 스케줄러가 남긴 이유를 읽는다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl describe pod web-0 -n shop | sed -n '/Events/,$p'
+kubectl get nodes</code></pre></div></li>
+</ul>
+</article>
+<article class="lab" id="cni-노드가-ready인데-앱끼리-통신이-안-된다">
+<h3><span class="tag">CNI</span> 노드가 Ready인데 앱끼리 통신이 안 된다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: CNI를 깔고 노드가 Ready가 돼서 다 고친 줄 알았다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>Flannel의 <code>Network</code>가 클러스터 Pod 대역과 다르면 노드는 Ready인데 다른 노드의 Pod와 통신이 안 될 수 있다. 끝났다고 하기 전에 Pod끼리 직접 불러 본다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get cm kube-flannel-cfg -n kube-flannel -o jsonpath='{.data.net-conf\.json}'
 grep cluster-cidr /etc/kubernetes/manifests/kube-controller-manager.yaml
-
-<span class="c"># 3. 받아서 Network만 바꾸고 적용</span>
-curl -LO https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml
-grep -n '10.244' kube-flannel.yml
-sed -i 's#10.244.0.0/16#172.17.0.0/16#' kube-flannel.yml       <span class="c"># 2에서 확인한 값</span>
-grep -n '"Network"' kube-flannel.yml
-kubectl apply -f kube-flannel.yml
-
-<span class="c"># 4. 확인 (파드는 다시 만들지 않는다)</span>
-kubectl get nodes                                             <span class="c"># Ready</span>
-kubectl get pods -n triton                                    <span class="c"># Running</span></code></pre></div></li>
-<li class="next"><p><strong>메모</strong>: 문제에는 CNI라는 말이 없다(Troubleshooting Test 1, 노드는 controlplane 한 대 v1.33.0, 앱은 NodePort 30081). Ready가 Unknown이면 CNI가 아니라 kubelet 쪽이다(<a href="17-kubelet.html">17</a>). 기본 Network(10.244.0.0/16)를 그대로 apply하면 노드는 Ready가 돼도 앱이 실패한다. 파드는 네트워크를 받은 적 없는 Pending 파드라 다시 만들 필요가 없다.</p></li>
-<li><p><strong>관련 개념</strong>: <a href="#cni가-없으면-새-pod가-pending이-되는-이유">연결고리</a> · <a href="#flannel-network는-클러스터-파드-cidr과-같아야-한다">파드 CIDR 맞추기</a> · <a href="#노드가-ready가-되면-파드는-알아서-돌아온다">설치 후 복구</a> · <a href="15-cni-networkpolicy.html#flannel-설치">15. Flannel 설치</a> · <a href="14-pod-network.html#클러스터-안의-세-범위는-겹치면-안-된다">14. 세 범위</a></p></li>
+kubectl run ping --rm -it --image=busybox --restart=Never -- wget -qO- -T3 http://&lt;다른 노드의 Pod IP&gt;</code></pre></div></li>
 </ul>
 </article>
 </section>

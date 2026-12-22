@@ -12,6 +12,7 @@
 <a class="brand" href="../index.html">CKA 오답노트</a>
 <span class="crumb">08. 인가(Authorization) · RBAC</span>
 
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -27,9 +28,13 @@
 <li><a href="#verbs">verbs</a></li>
 <li><a href="#만들고-확인하기">만들고 확인하기</a></li>
 <li><a href="#serviceaccount와-clusterrole">ServiceAccount와 ClusterRole</a></li>
+<li><a href="#serviceaccount-토큰">ServiceAccount 토큰</a></li>
 </ol>
 </li>
-<li><a href="#labs">🧪 실습 문제</a>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
+<ol>
+<li><a href="#rbac-바인딩의-role을-바꾸려는데-거절당한다"><span class="tag">RBAC</span> 바인딩의 Role을 바꾸려는데 거절당한다</a></li>
+</ol>
 </li>
 </ol>
 </details>
@@ -111,12 +116,12 @@ configmaps  []                 [kube-proxy]    [get]</code></pre></div>
 </section>
 <section class="concept" id="만들고-확인하기">
 <h3>만들고 확인하기</h3>
-<div class="code" data-lang="bash"><pre><code>kubectl create role developer --verb=list,create,delete --resource=pods -n default
-kubectl create rolebinding dev-user-binding --role=developer --user=dev-user -n default
+<div class="code" data-lang="bash"><pre><code>kubectl create role app-editor --verb=list,create,delete --resource=pods -n default
+kubectl create rolebinding app-editor-jiwoo --role=app-editor --user=jiwoo -n default
 <span class="c"># 그룹: --group=&lt;이름&gt;, ServiceAccount: --serviceaccount=&lt;네임스페이스&gt;:&lt;이름&gt;</span>
 
-kubectl auth can-i create pods --as dev-user        <span class="c"># yes 또는 no</span>
-kubectl describe rolebinding dev-user-binding        <span class="c"># Subjects = 누구에게</span>
+kubectl auth can-i create pods --as jiwoo        <span class="c"># yes 또는 no</span>
+kubectl describe rolebinding app-editor-jiwoo        <span class="c"># Subjects = 누구에게</span>
 kubectl get roles -A                                 <span class="c"># 모든 네임스페이스의 Role</span></code></pre></div>
 <ul>
 <li>Role과 RoleBinding은 같은 네임스페이스에 만든다.</li>
@@ -133,7 +138,7 @@ kubectl get roles -A                                 <span class="c"># 모든 �
 <tr><td>ServiceAccount</td><td>신원. 파드(프로그램)용이고 API 오브젝트라 <code>kubectl create sa</code>로 만든다</td></tr>
 <tr><td>ClusterRole</td><td>권한 내용. 네임스페이스에 속하지 않는다</td></tr>
 <tr><td>ClusterRoleBinding</td><td>신원과 ClusterRole을 클러스터 전체 범위로 연결</td></tr>
-<tr><td>RoleBinding + ClusterRole</td><td>ClusterRole의 권한을 <strong>그 네임스페이스 안에서만</strong> 준다. 같은 권한을 여러 네임스페이스에 재사용할 때 쓴다: <code>kubectl create rolebinding &lt;이름&gt; --clusterrole=view --user=dev-user -n dev</code></td></tr>
+<tr><td>RoleBinding + ClusterRole</td><td>ClusterRole의 권한을 <strong>그 네임스페이스 안에서만</strong> 준다. 같은 권한을 여러 네임스페이스에 재사용할 때 쓴다: <code>kubectl create rolebinding &lt;이름&gt; --clusterrole=view --user=jiwoo -n dev</code></td></tr>
 </tbody>
 </table></div>
 <ul>
@@ -141,18 +146,52 @@ kubectl get roles -A                                 <span class="c"># 모든 �
 <li>PV, 노드, StorageClass처럼 네임스페이스에 속하지 않는 리소스의 권한은 Role이 아니라 ClusterRole로 준다. <code>kubectl api-resources --namespaced=false</code>로 확인한다.</li>
 <li>파드는 <code>spec.serviceAccountName</code>으로 신원을 받는다.</li>
 </ul>
-<div class="code" data-lang="bash"><pre><code>kubectl create sa pv-viewer
-kubectl create clusterrole pv-viewer-role --verb=list --resource=persistentvolumes
-kubectl create clusterrolebinding pv-viewer-binding --clusterrole=pv-viewer-role \
-  --serviceaccount=default:pv-viewer          <span class="c"># 네임스페이스:이름</span>
-kubectl auth can-i list pv --as=system:serviceaccount:default:pv-viewer</code></pre></div>
+<div class="code" data-lang="bash"><pre><code>kubectl create sa disk-reader
+kubectl create clusterrole disk-reader-role --verb=list --resource=persistentvolumes
+kubectl create clusterrolebinding disk-reader-binding --clusterrole=disk-reader-role \
+  --serviceaccount=default:disk-reader          <span class="c"># 네임스페이스:이름</span>
+kubectl auth can-i list pv --as=system:serviceaccount:default:disk-reader</code></pre></div>
 <p><code>--as</code>로 ServiceAccount를 흉내 낼 때는 <code>system:serviceaccount:&lt;네임스페이스&gt;:&lt;이름&gt;</code> 형식이다.</p>
+</section>
+<section class="concept" id="serviceaccount-토큰">
+<h3>ServiceAccount 토큰</h3>
+<p>Pod나 스크립트가 apiserver에 자기를 증명할 때 쓰는 값이다. 지금은 Secret으로 저장해 두지 않고, 필요할 때 만료 시간이 있는 토큰을 만든다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl create token disk-reader --duration=1h</code></pre></div>
+<p>Pod에는 이미 자동으로 들어 있다. 위치는 <code>/var/run/secrets/kubernetes.io/serviceaccount/</code>이고 <code>token</code>, <code>ca.crt</code>, <code>namespace</code> 세 파일이다. Pod 안에서 직접 불러 보면 권한 문제를 나눠서 볼 수 있다.</p>
+<div class="code" data-lang="bash"><pre><code>D=/var/run/secrets/kubernetes.io/serviceaccount
+curl --cacert $D/ca.crt -H "Authorization: Bearer $(cat $D/token)" \
+  https://kubernetes.default.svc/api/v1/persistentvolumes</code></pre></div>
+<div class="table-wrap"><table>
+<thead><tr><th>응답</th><th>뜻</th><th>볼 곳</th></tr></thead>
+<tbody>
+<tr><td>401 Unauthorized</td><td>누구인지 확인하지 못했다</td><td>토큰이 만료됐거나 잘못됨</td></tr>
+<tr><td>403, <code>system:anonymous</code></td><td>이름표 없이 들어온 손님으로 처리됐다</td><td><code>Authorization</code> 헤더</td></tr>
+<tr><td>403, <code>system:serviceaccount:...</code></td><td>누구인지는 아는데 권한이 없다</td><td>Role과 RoleBinding</td></tr>
+</tbody>
+</table></div>
+<ul>
+<li>토큰이 필요 없는 Pod는 <code>automountServiceAccountToken: false</code>로 끈다.</li>
+<li>주소도 권한을 따른다. <code>/api/v1/pods</code>는 클러스터 전체 목록이라 ClusterRoleBinding이 필요하고, <code>/api/v1/namespaces/dev/pods</code>는 dev의 RoleBinding이면 된다.</li>
+</ul>
 </section>
 </section>
 
 <section class="part labs" id="labs">
-<h2>🧪 실습 문제</h2>
-<p>아직 없음. 새 문제는 <a href="../index.html#실습-문제-추가하는-법">템플릿</a>대로 여기에 추가.</p>
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="rbac-바인딩의-role을-바꾸려는데-거절당한다">
+<h3><span class="tag">RBAC</span> 바인딩의 Role을 바꾸려는데 거절당한다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: RoleBinding이 엉뚱한 Role을 가리켜서 <code>kubectl edit</code>로 고치려고 했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p><code>roleRef</code>는 만든 뒤에 바꿀 수 없다. 지우고 다시 만든다. 받는 사람(<code>subjects</code>)은 고칠 수 있다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl delete rolebinding app-editor-jiwoo
+kubectl create rolebinding app-editor-jiwoo --role=app-editor --user=jiwoo
+kubectl auth can-i create pods --as jiwoo</code></pre></div>
+<ul>
+<li>ClusterRoleBinding으로 Role을 묶을 수는 없다. 네임스페이스를 넘는 권한은 ClusterRole이어야 한다 → <a href="#serviceaccount와-clusterrole">ServiceAccount와 ClusterRole</a></li>
+</ul></li>
+</ul>
+</article>
 </section>
 
 <nav class="pager">
