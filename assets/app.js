@@ -1,4 +1,5 @@
 // CKA 오답노트: 코드 복사, 정답 가리기, 목차 위치 표시, 학습 순서와 지도, 복습 체크 저장
+// quiz.js도 여기의 store와 ROUTE를 쓴다(window.CKA)
 (() => {
   'use strict';
 
@@ -115,6 +116,8 @@
     ['고장 찾고 시험 준비', [['18-pod-pending', 'Pod Pending'], ['16-control-plane', '컨트롤 플레인 고장'], ['17-kubelet', 'kubelet 고장'], ['19-kube-proxy', 'kube-proxy 고장'], ['25-network-debug', '네트워크 고장'], ['24-two-tier-app', '웹 + DB 앱 고장'], ['20-exam', '시험장 팁']]],
   ];
 
+  window.CKA = { store, ROUTE };
+
   const path = ROUTE.flatMap(([step, notes], i) =>
     notes.map(([file, title]) => ({ step: `${i + 1}단계 ${step}`, num: file.slice(0, 2), file, title })));
   const readKey = (num) => 'cka-read-' + num;
@@ -144,6 +147,10 @@
     back.className = 'second';
     back.href = '../index.html#지도';
     back.textContent = '지도로 돌아가기';
+    const test = document.createElement('a');
+    test.className = 'second';
+    test.href = `../quiz.html?note=${note.num}`;
+    test.textContent = '이 노트 퀴즈 풀기';
     const label = document.createElement('label');
     const check = document.createElement('input');
     check.type = 'checkbox';
@@ -152,7 +159,7 @@
     label.append(check, ' 이 노트 다 봄');
     const row = document.createElement('div');
     row.className = 'start-row';
-    row.append(go, back, label);
+    row.append(go, test, back, label);
     box.append(where, row);
     pager.before(box);
   }

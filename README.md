@@ -6,6 +6,10 @@ CKA를 공부하면서 몰랐다가 알게 된 것을 내 말로 정리한 노�
 
 처음이면 이 링크부터. 볼 순서가 나오고, 지도의 상자를 누르면 해당 노트로 간다.
 
+**[퀴즈 풀기 → hjc96.github.io/cka-study/quiz.html](https://hjc96.github.io/cka-study/quiz.html)**
+
+노트 내용으로 만든 4지선다 483문제. 틀린 문제만 모아 다시 풀 수 있다. 푼 기록은 그 브라우저에만 저장된다.
+
 ## 쿠버네티스 아키텍처
 
 노트 33개가 다루는 내용을 한 장에 모은 지도다. 파란 숫자가 노트 번호다.
@@ -187,20 +191,24 @@ open index.html
 ```
 cka-study/
 ├── index.html          학습 지도, 노트 목록, 시험 직전 체크리스트, 다시 볼 것, 업데이트 기록
+├── quiz.html           4지선다 퀴즈
 ├── notes/              주제별 노트 33개 (01 ~ 33)
 └── assets/
     ├── style.css       공통 스타일 (다크 모드 포함)
     ├── app.js          코드 복사, 정답 가리기, 목차 위치 표시, 학습 순서와 지도
+    ├── quiz-data.js    퀴즈 문제와 해설
+    ├── quiz.js         문제 고르기, 채점, 기록 저장
     ├── map.svg         전체 지도
     └── *.svg           영역별 그림 13장
 ```
 
-새로 배운 것을 추가하는 법과 템플릿은 `index.html`의 "배운 것 추가하는 법"에 있다.
+새로 배운 것을 추가하는 법과 템플릿은 `index.html`의 "배운 것 추가하는 법"에 있다. 퀴즈 문제는 `assets/quiz-data.js`에 더한다.
 
 ## 출처와 저작권
 
 - 설명은 직접 쓴 것이고, 예제의 이름·IP·도메인과 "몰랐던 것"의 상황은 설명하려고 만든 것이다.
 - 실제 시험 문제, 유료 강의·모의시험의 문제와 해설은 싣지 않는다. 그런 내용이 남아 있으면 이슈로 알려 주면 지운다.
+- 퀴즈 문제와 보기, 해설도 노트 내용으로 직접 만들었다. 실제 시험이나 모의시험의 문제가 아니다.
 - 사실 확인에는 공식 문서와 공개 소스를 썼고, 확인한 곳은 각 노트에 링크했다.
 - 일부 예제는 [Kubernetes 문서](https://kubernetes.io/docs/)에서 가져와 설명을 붙이거나 고쳤다(25의 `hostnames`, 27의 `php-apache`, 30의 `CronTab`). Kubernetes 문서는 [CC BY 4.0](https://github.com/kubernetes/website/blob/main/LICENSE)이고 저작권은 The Kubernetes Authors에게 있다.
 - 25의 기본 Corefile은 [kubeadm 소스](https://github.com/kubernetes/kubernetes/blob/master/cmd/kubeadm/app/phases/addons/dns/manifests.go)(Apache License 2.0)의 값이다.
