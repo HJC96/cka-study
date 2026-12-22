@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>퀴즈 · CKA 오답노트</title>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+<script src="assets/quiz-data.js" defer></script>
+<script src="assets/quiz.js" defer></script>
+</head>
+<body class="quiz-page">
+<header class="topbar">
+<a class="brand" href="index.html">CKA 오답노트</a>
+<nav class="topnav" aria-label="사이트"><a href="index.html#지도">지도</a><a href="quiz.html" aria-current="page">퀴즈</a></nav>
+</header>
+
+<main class="wrap quiz-wrap">
+
+<section id="setup">
+<h1>4지선다 퀴즈</h1>
+<p class="muted">노트 33개의 내용으로 만든 <span id="total"></span>문제다. 답을 고르면 바로 채점하고 해설을 보여 준다. 두 번 이어서 맞히면 외운 문제로 센다.</p>
+
+<div class="q-stat">
+<div class="q-bar" id="stat-bar" role="img"></div>
+<p id="stat-text"></p>
+</div>
+
+<div class="start-row" id="resume" hidden>
+<button type="button" class="start" id="resume-go"><span>하던 퀴즈 이어서</span><strong id="resume-text"></strong></button>
+</div>
+
+<form id="form" class="q-form">
+<label class="q-field"><span>범위</span><select id="scope"></select></label>
+<fieldset class="q-field"><legend>문제 고르기</legend>
+<div class="q-seg">
+<label><input type="radio" name="pick" value="auto" checked><span>알아서</span></label>
+<label><input type="radio" name="pick" value="wrong"><span>틀린 것만</span></label>
+<label><input type="radio" name="pick" value="new"><span>안 푼 것만</span></label>
+</div></fieldset>
+<fieldset class="q-field"><legend>문제 수</legend>
+<div class="q-seg">
+<label><input type="radio" name="count" value="10"><span>10</span></label>
+<label><input type="radio" name="count" value="20" checked><span>20</span></label>
+<label><input type="radio" name="count" value="50"><span>50</span></label>
+<label><input type="radio" name="count" value="0"><span>전부</span></label>
+</div></fieldset>
+<p class="muted q-hint" id="hint" aria-live="polite"></p>
+<button type="submit" class="start" id="go"><strong>퀴즈 시작</strong></button>
+</form>
+
+<h2>노트별로 풀기</h2>
+<p class="muted">학습 순서대로 놓았다. 오른쪽 숫자는 외운 문제 수다.</p>
+<div id="by-note"></div>
+
+<p class="muted q-foot">푼 기록은 이 브라우저에만 저장된다. 다른 기기에서는 처음부터 시작한다. <button type="button" class="q-link" id="reset">기록 지우기</button></p>
+</section>
+
+<section id="play" hidden>
+<div class="q-top"><p id="where"></p><button type="button" class="q-link" id="quit">그만하기</button></div>
+<div class="q-bar" id="play-bar" role="img"></div>
+<p class="q-note" id="q-note"></p>
+<h1 id="question" tabindex="-1"></h1>
+<div class="code" id="q-code" hidden><pre><code></code></pre></div>
+<ol class="q-options" id="options"></ol>
+<div id="feedback" aria-live="polite"></div>
+<div class="q-next"><button type="button" class="start" id="next" hidden><strong></strong></button></div>
+<p class="muted q-keys">키보드: 1~4로 고르고 Enter로 넘어간다.</p>
+</section>
+
+<section id="result" hidden>
+<h1 id="score" tabindex="-1"></h1>
+<p class="muted" id="score-sub"></p>
+<div class="start-row">
+<button type="button" class="start" id="retry"><strong>틀린 문제만 다시</strong></button>
+<button type="button" class="start" id="more"><strong>이어서 더 풀기</strong></button>
+<button type="button" class="q-link" id="home">처음 화면으로</button>
+</div>
+<div id="review"></div>
+</section>
+
+<noscript><p>퀴즈는 자바스크립트가 켜져 있어야 동작한다.</p></noscript>
+</main>
+</body>
+</html>
