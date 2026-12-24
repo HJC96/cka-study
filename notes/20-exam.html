@@ -118,6 +118,10 @@
 <tbody>
 <tr><td>네임스페이스 리소스에 <code>-n</code> 빠뜨림 (Pod, Role, Release 등)</td><td><code>-n &lt;네임스페이스&gt;</code></td><td><a href="08-rbac.html#role-읽는-법">08</a> · <a href="09-helm.html#명령">09</a></td></tr>
 <tr><td><code>describe po web shop</code></td><td><code>describe po web -n shop</code></td><td></td></tr>
+<tr><td><code>metadata.name</code>에 네임스페이스 이름을 적거나, 이름을 기억나는 대로 지음</td><td>이름은 복사하고, 만든 뒤 <code>kubectl get &lt;종류&gt; &lt;이름&gt; -n &lt;네임스페이스&gt;</code>로 그 이름이 있는지 본다. 이름은 고칠 수 없어서 지우고 다시 만든다</td><td></td></tr>
+<tr><td><code>create deployment</code>가 붙인 컨테이너 이름을 그대로 둠</td><td>이미지 이름에서 따온 것이다. 원하는 이름이 있으면 YAML에서 고친다</td><td><a href="11-rollout.html#롤링-업데이트-set-image의-왼쪽-이름은-deployment-이름이-아니다">11</a></td></tr>
+<tr><td><code>describe -o json</code></td><td><code>describe</code>에는 <code>-o</code>가 없다. <code>get -o json</code>을 쓰고, Events는 <code>kubectl get events --field-selector involvedObject.name=&lt;이름&gt;</code></td><td></td></tr>
+<tr><td><code>apt-get install … &amp;&amp; kubelet='1.37.x-*'</code></td><td><code>&amp;&amp;</code> 뒤의 <code>이름=값</code>은 패키지가 아니라 셸 변수가 된다. 에러 없이 설치만 빠진다. 패키지는 <code>install</code> 뒤에 띄어쓰기로 잇는다</td><td><a href="02-upgrade.html">02</a></td></tr>
 <tr><td><code>describe &lt;이름&gt;</code> (종류 없이)</td><td><code>describe po &lt;이름&gt;</code></td><td></td></tr>
 <tr><td><code>get po all -A</code></td><td><code>get all -A</code></td><td></td></tr>
 <tr><td><code>logs po web</code></td><td><code>logs web -n shop</code></td><td></td></tr>
@@ -169,6 +173,13 @@
 <ul>
 <li>리스트의 <code>-</code>는 부모 키와 같은 열에 써도 되고 2칸 들여써도 된다. 의미는 같다. 한 파일 안에서는 한 가지로 맞춘다.</li>
 <li>jsonpath로 한 줄에 하나씩: <code>kubectl get pv -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}'</code></li>
+<li>조건에 맞는 것만: <code>kubectl get pods -o jsonpath='{.items[?(@.status.phase=="Pending")].metadata.name}{"\n"}'</code>. 표로 보려면 <code>-o custom-columns=NAME:.metadata.name,PHASE:.status.phase</code></li>
+<li>awk는 바깥을 작은따옴표, 찾을 글자를 큰따옴표로 감싼다: <code>awk '$2=="Pending" {print $1}'</code>. 안쪽을 작은따옴표로 쓰거나 따옴표를 빼면 변수로 읽혀서 에러 없이 빈 결과가 나온다.</li>
+<li>grep의 <code>-A 2</code>는 아래 2줄, <code>-B 2</code>는 위 2줄, <code>-C 2</code>는 위아래 2줄을 같이 보여 준다.</li>
+<li>출력은 두 갈래다. <code>&gt; 파일</code>은 일반 출력(1번)만, <code>2&gt; 파일</code>은 에러 출력(2번)만 담는다. 둘 다는 <code>&gt; 파일 2&gt;&amp;1</code>이고, <code>2&gt;&amp;1 &gt; 파일</code>로 순서를 바꾸면 에러는 화면에 남는다.</li>
+<li>파이프도 일반 출력만 넘긴다. 도움말이 grep에 안 걸리면 에러 출력으로 나온 것이다: <code>openssl x509 -help 2&gt;&amp;1 | grep -i date</code></li>
+<li>네임스페이스가 없는 종류(PV, StorageClass, ClusterRole 등)에 <code>namespace</code>를 적으면 에러 없이 버려진다. 반대로 있는 종류에 안 적으면 현재 context의 네임스페이스에 생긴다. 모르겠으면 <code>kubectl api-resources --namespaced=false</code>로 본다.</li>
+<li>YAML의 <code>namespace</code>와 <code>-n</code>이 다르면 apply가 거부된다.</li>
 <li><code>--sort-by</code>는 항목 하나 기준 경로라 <code>.items[*]</code> 없이 쓴다: <code>kubectl get pv --sort-by=.spec.capacity.storage</code>. <code>-o jsonpath</code>는 전체 목록 기준이라 <code>.items[*]</code>가 필요하다.</li>
 <li><code>--sort-by</code>는 용량(<code>1Gi</code>, <code>500Mi</code>)을 숫자로 비교한다. kubectl 소스(<code>sorter.go</code>)가 값이 Quantity로 읽히면 크기로 비교하고, 아니면 문자열로 비교한다(2026-12-20 master 기준 확인).</li>
 <li>파일 내용으로 찾으면 <code>grep -rl '찾을말' /경로</code>(<code>-l</code>은 파일 이름만), 이름으로 찾으면 <code>find /경로 -name '*.yaml'</code>.</li>

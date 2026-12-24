@@ -233,7 +233,7 @@ kubectl run t --rm -it --restart=Never --image=busybox:1.28 -- nslookup kubernet
 <ul>
 <li class="warn">⚠️ <code>cluster.local</code>을 지우고 바꾸는 게 아니라 <strong>옆에 더한다</strong>. 지우면 기존 이름이 모두 안 풀린다.</li>
 <li>IP로 이름을 찾는 역방향 조회는 맨 앞에 적은 도메인으로 답한다. 그래서 <code>cluster.local</code>을 앞에 둔다.</li>
-<li>되돌릴 때는 백업 파일의 <code>resourceVersion</code>과 <code>uid</code>를 지우고 <code>kubectl replace -f</code>를 쓴다.</li>
+<li>되돌릴 때 백업을 그냥 apply하면 <code>the object has been modified</code>로 거부된다. 백업에 옛 <code>resourceVersion</code>이 적혀 있어서다. 그 줄과 <code>uid</code>를 지우고 <code>kubectl replace -f</code>를 쓰거나, 지웠다 다시 만드는 <code>kubectl replace --force -f coredns-backup.yaml</code>을 쓴다.</li>
 <li>바깥 도메인을 다른 DNS 서버로 보내려면 <code>corp.example:53 { forward . 10.0.0.53 }</code>처럼 블록을 따로 만든다.</li>
 </ul>
 </section>

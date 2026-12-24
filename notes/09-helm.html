@@ -197,6 +197,8 @@ grep -c 'kind: CustomResourceDefinition' argocd.yaml   <span class="c"># CRD를 
 </tbody>
 </table></div>
 <p>어느 쪽인지는 values에 CRD 관련 키가 있는지, 차트를 풀었을 때 <code>crds/</code> 디렉터리가 있는지로 본다.</p>
+<p class="warn">⚠️ 반대로 CRD를 기본으로 안 까는 차트도 있다. cert-manager 차트는 <code>crds.enabled</code>의 기본값이 <code>false</code>라서 <code>--set crds.enabled=true</code>를 줘야 한다(차트의 <code>values.yaml</code>에서 확인). 빼먹으면 설치는 끝났는데 CR을 만들 때 <code>no matches for kind</code>가 난다 → <a href="30-crd-operator.html#설치-직후-cr이-거부될-때">30</a></p>
+<p>차트가 넣어 주는 것은 보통 컨트롤러와 CRD까지다. 그 종류로 만드는 CR은 대개 내가 따로 apply한다.</p>
 <div class="code" data-lang="bash"><pre><code>helm show values argo/argo-cd --version &lt;차트 버전&gt; | grep -n -A3 '^crds:'
 helm pull argo/argo-cd --version &lt;차트 버전&gt; --untar   <span class="c"># ./argo-cd 디렉터리로 풀림</span>
 ls argo-cd                                       <span class="c"># crds/ 가 있는지</span>

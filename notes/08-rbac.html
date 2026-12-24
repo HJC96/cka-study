@@ -30,6 +30,7 @@
 <li><a href="#만들고-확인하기">만들고 확인하기</a></li>
 <li><a href="#serviceaccount와-clusterrole">ServiceAccount와 ClusterRole</a></li>
 <li><a href="#serviceaccount-토큰">ServiceAccount 토큰</a></li>
+<li><a href="#api-주소를-알아내는-법">API 주소를 알아내는 법</a></li>
 </ol>
 </li>
 <li><a href="#labs">💡 몰랐다가 알게 된 것</a>
@@ -173,6 +174,24 @@ curl --cacert $D/ca.crt -H "Authorization: Bearer $(cat $D/token)" \
 <ul>
 <li>토큰이 필요 없는 Pod는 <code>automountServiceAccountToken: false</code>로 끈다.</li>
 <li>주소도 권한을 따른다. <code>/api/v1/pods</code>는 클러스터 전체 목록이라 ClusterRoleBinding이 필요하고, <code>/api/v1/namespaces/dev/pods</code>는 dev의 RoleBinding이면 된다.</li>
+</ul>
+</section>
+<section class="concept" id="api-주소를-알아내는-법">
+<h3>API 주소를 알아내는 법</h3>
+<p>토큰으로 직접 부르려면 주소가 필요하다. 외우지 않고 kubectl에게 물어본다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get deploy -n dev -v=6 2&gt;&amp;1 | grep -o 'url="[^"]*"'
+<span class="c"># url="https://10.0.0.5:6443/apis/apps/v1/namespaces/dev/deployments?limit=500"</span></code></pre></div>
+<p>규칙으로도 만들 수 있다. <code>kubectl api-resources</code>의 APIVERSION에 <code>/</code>가 없으면 <code>/api</code>, 있으면 <code>/apis</code>로 시작한다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>APIVERSION</th><th>클러스터 전체</th><th>dev 네임스페이스만</th></tr></thead>
+<tbody>
+<tr><td><code>v1</code> (Pod, Service 등)</td><td><code>/api/v1/pods</code></td><td><code>/api/v1/namespaces/dev/pods</code></td></tr>
+<tr><td><code>batch/v1</code> (Job 등)</td><td><code>/apis/batch/v1/jobs</code></td><td><code>/apis/batch/v1/namespaces/dev/jobs</code></td></tr>
+</tbody>
+</table></div>
+<ul>
+<li><code>-v=6</code>의 로그는 표준 에러로 나온다. <code>2&gt;&amp;1</code>이 없으면 grep에 안 걸린다 → <a href="20-exam.html#yaml--출력--리눅스-문법">20</a></li>
+<li>Pod 안의 결과를 밖의 파일로 옮길 때는 <code>-it</code>를 뺀다: <code>kubectl exec web -- cat out.json &gt; out.json</code>. <code>-t</code>가 있으면 줄 끝에 <code>\r</code>이 섞인다. <code>cat -A</code>로 보면 <code>^M$</code>로 보인다.</li>
 </ul>
 </section>
 </section>

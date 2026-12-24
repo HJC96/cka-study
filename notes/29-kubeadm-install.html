@@ -30,6 +30,11 @@
 <li><a href="#ha-컨트롤-플레인을-여러-대로">HA: 컨트롤 플레인을 여러 대로</a></li>
 </ol>
 </li>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
+<ol>
+<li><a href="#join-에러를-없애려다-컨트롤-플레인을-지울-뻔했다"><span class="tag">join</span> 에러를 없애려다 컨트롤 플레인을 지울 뻔했다</a></li>
+</ol>
+</li>
 </ol>
 </details>
 </nav>
@@ -192,6 +197,27 @@ sudo kubeadm join &lt;로드밸런서 DNS&gt;:6443 --token &lt;토큰&gt; \
 </section>
 </section>
 
+<section class="part labs" id="labs">
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="join-에러를-없애려다-컨트롤-플레인을-지울-뻔했다">
+<h3><span class="tag">join</span> 에러를 없애려다 컨트롤 플레인을 지울 뻔했다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>kubeadm join</code>이 파일과 포트가 이미 있다고 해서 <code>kubeadm reset</code>부터 하려고 했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>에러가 맞는 말을 하고 있었다. 이미 클러스터에 속한 노드, 그것도 컨트롤 플레인에서 쳤기 때문이다. join은 <strong>새로 들어올 서버</strong>에서 친다. 에러를 없애기 전에 프롬프트의 호스트 이름부터 본다.</p>
+<ul>
+<li><code>kubelet.conf already exists</code>, <code>Port 10250 is in use</code>: 이미 클러스터에 속한 노드다. 새 서버로 가서 다시 친다.</li>
+<li><code>user is not running as root</code>: <code>sudo</code>를 붙인다.</li>
+<li><code>kubeadm upgrade node</code>에서 <code>kubelet.conf</code>가 없다고 나옴: 아직 join하지 않은 서버다. 업그레이드가 아니라 join을 한다.</li>
+</ul>
+<ul>
+<li class="warn">⚠️ 컨트롤 플레인에서 <code>kubeadm reset</code>을 하면 그 노드의 etcd 데이터까지 지워진다. <code>--ignore-preflight-errors</code>로 넘기는 것도 답이 아니다.</li>
+<li><code>kubectl get nodes</code>의 VERSION은 kubelet 버전이다. kubeadm은 <code>kubeadm version -o short</code>, kubelet은 <code>kubelet --version</code>으로 따로 본다. <code>kubelet version</code>은 없는 명령이다.</li>
+<li>kubelet은 apiserver보다 낮아도 정해진 범위 안이면 동작한다. 새로 붙일 때 맞추는 것은 나중에 또 올리지 않으려는 것이다 → <a href="02-upgrade.html#버전-스큐-규칙">02</a></li>
+</ul></li>
+</ul>
+</article>
+</section>
 
 <nav class="pager">
 <a class="prev" href="28-metrics-top.html"><span>← 번호순 이전</span>28. kubectl top · metrics-server</a>

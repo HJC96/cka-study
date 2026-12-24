@@ -115,6 +115,7 @@ openssl rsa  -in server.key -noout -modulus | md5sum    <span class="c"># 두 �
 <section class="concept" id="만료일-확인과-갱신">
 <h3>만료일 확인과 갱신</h3>
 <p>kubeadm이 만든 인증서는 1년, CA는 10년짜리다. 만료되면 kubectl이 <code>certificate has expired</code>로 실패한다.</p>
+<p>같은 날짜라도 도구마다 모양이 다르다. openssl은 <code>notAfter=Mar  5 08:00:00 2027 GMT</code>, kubeadm은 <code>Mar 05, 2027 08:00 UTC</code>로 찍는다. 날짜만 떼려면 <code>openssl x509 -in &lt;파일.crt&gt; -noout -enddate | cut -d= -f2</code>.</p>
 <div class="code" data-lang="bash"><pre><code>sudo kubeadm certs check-expiration          <span class="c"># 전체 목록과 남은 기간</span>
 sudo kubeadm certs renew apiserver           <span class="c"># 하나만 갱신</span>
 sudo kubeadm certs renew all                 <span class="c"># 전부 갱신</span>
