@@ -92,6 +92,7 @@ crictl logs "$ID" &amp;&gt; /tmp/apiserver.log          <span class="c"># 화면
 <ul>
 <li class="warn">⚠️ <code>crictl logs "$ID" &gt; 파일</code>만 쓰면 파일이 비어 있을 수 있다. 에러는 보통 표준 에러(2번)로 나오기 때문이다. <code>&amp;&gt;</code>나 <code>&gt; 파일 2&gt;&amp;1</code>을 쓴다.</li>
 <li><code>crictl ps</code>는 떠 있는 것만 보여 준다. 죽은 것은 <code>-a</code>를 붙여야 나온다.</li>
+<li><code>crictl inspect</code>의 <code>runtimeType</code>은 containerd가 컨테이너를 띄울 때 쓴 런타임이다. runc를 쓰면 <code>io.containerd.runc.v2</code>다.</li>
 </ul>
 </section>
 <section class="concept" id="로그와-원인-짝짓기">

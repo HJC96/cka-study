@@ -39,6 +39,7 @@
 <ol>
 <li><a href="#pvc-맞는-pv가-있는데-안-묶인다"><span class="tag">PVC</span> 맞는 PV가 있는데 안 묶인다</a></li>
 <li><a href="#pvc-pending인데-고장이-아니다"><span class="tag">PVC</span> Pending인데 고장이 아니다</a></li>
+<li><a href="#pv-같은-이름으로-pvc를-다시-만들었는데-안-붙는다"><span class="tag">PV</span> 같은 이름으로 PVC를 다시 만들었는데 안 붙는다</a></li>
 </ol>
 </li>
 </ol>
@@ -159,6 +160,7 @@
 <ul>
 <li class="warn">⚠️ <strong>Released</strong>는 "주인은 떠났지만 짐(데이터)이 남아 있어 새 주인을 못 받는 상태"다. 새 PVC가 자동으로 붙지 않는다.</li>
 <li>동적으로 만들어진 PV는 StorageClass의 정책을 물려받고, 그 기본값은 <code>Delete</code>다.</li>
+<li>데이터를 그대로 두고 다시 쓰려면 PV의 <code>claimRef</code>를 지운다 → <a href="#pv-같은-이름으로-pvc를-다시-만들었는데-안-붙는다">아래</a></li>
 <li>Pod가 쓰고 있는 PVC를 지우면 바로 안 지워지고 <code>Terminating</code>에 머문다(보호 finalizer). Pod를 지우면 그때 삭제된다.</li>
 </ul>
 </section>
@@ -291,6 +293,22 @@ kubectl get pv,pvc -o custom-columns=KIND:.kind,NAME:.metadata.name,CLASS:.spec.
 <li class="situation"><p><strong>몰랐던 것</strong>: PVC를 만들자마자 Pending이라 YAML을 계속 고쳤다.</p></li>
 <li class="answer"><p><strong>알게 된 것</strong></p>
 <p>클래스가 <code>WaitForFirstConsumer</code>면 쓰는 Pod가 생길 때까지 기다리는 게 정상이다. Events 문장을 먼저 읽는다 → <a href="#pvc가-pending일-때">PVC가 Pending일 때</a></p></li>
+</ul>
+</article>
+<article class="lab" id="pv-같은-이름으로-pvc를-다시-만들었는데-안-붙는다">
+<h3><span class="tag">PV</span> 같은 이름으로 PVC를 다시 만들었는데 안 붙는다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: CLAIM 칸에 내 PVC 이름이 보여서 연결된 줄 알았다. 그런데 PV는 Released, PVC는 Pending이었다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>PV는 묶였던 PVC를 <code>claimRef</code>에 이름과 UID로 적어 둔다. 이름이 같아도 새로 만든 PVC는 UID가 달라서 남이다. CLAIM 칸은 떠난 주인의 기록이다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get pv pv-photos -o jsonpath='{.spec.claimRef.name} {.spec.claimRef.uid}'; echo
+kubectl get pvc photos -n shop -o jsonpath='{.metadata.uid}'; echo      <span class="c"># 위와 다르다</span>
+kubectl patch pv pv-photos --type=json -p='[{"op":"remove","path":"/spec/claimRef"}]'
+kubectl get pv,pvc -n shop                                              <span class="c"># 잠시 뒤 둘 다 Bound</span></code></pre></div>
+<ul>
+<li class="warn">⚠️ 디스크에 남은 옛 데이터가 새 PVC에 그대로 보인다. 다른 사람이 쓸 저장소라면 먼저 비운다.</li>
+<li>PV와 PVC는 1:1이다. 1Gi만 요청해도 3Gi짜리 PV를 통째로 차지한다.</li>
+</ul></li>
 </ul>
 </article>
 </section>

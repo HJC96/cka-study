@@ -147,6 +147,7 @@ kubectl get pods -n ops -o wide</code></pre></div>
         <span class="k">effect</span>: NoSchedule</code></pre></div>
 <ul>
 <li>cordon한 노드에도 뜬다. 그래서 drain할 때 <code>--ignore-daemonsets</code>가 필요하다 → <a href="03-drain-taint.html">03</a></li>
+<li><code>metadata.uid</code>는 클러스터가 정하는 고유 번호다. 직접 적으면 다시 apply할 때 <code>field is immutable</code>로 거부된다. 내가 정하는 식별자는 라벨로 넣는다.</li>
 <li>일부 노드에만 두려면 <code>nodeSelector</code>를 쓴다. 그때는 DESIRED가 전체 노드 수보다 작은 게 정상이다.</li>
 </ul>
 </section>

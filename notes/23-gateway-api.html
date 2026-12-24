@@ -32,6 +32,7 @@
 <li><a href="#labs">💡 몰랐다가 알게 된 것</a>
 <ol>
 <li><a href="#gateway-api-route를-만들었는데-아무-일도-없다"><span class="tag">Gateway API</span> Route를 만들었는데 아무 일도 없다</a></li>
+<li><a href="#httproute-헤더가-있을-때만-되고-없으면-404가-난다"><span class="tag">HTTPRoute</span> 헤더가 있을 때만 되고, 없으면 404가 난다</a></li>
 </ol>
 </li>
 </ol>
@@ -206,6 +207,30 @@ curl http://&lt;노드IP&gt;:31080/                  <span class="c"># Gateway �
 <tr><td>아무것도 없음</td><td><code>parentRefs</code>의 이름과 네임스페이스, 컨트롤러가 떠 있는지</td></tr>
 </tbody>
 </table></div></li>
+</ul>
+</article>
+<article class="lab" id="httproute-헤더가-있을-때만-되고-없으면-404가-난다">
+<h3><span class="tag">HTTPRoute</span> 헤더가 있을 때만 되고, 없으면 404가 난다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 같은 경로를 두 규칙에 나눠 적으면서 하나는 <code>Exact</code>, 하나는 <code>PathPrefix</code>로 썼다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<div class="code" data-lang="yaml"><pre><code><span class="k">rules</span>:
+- <span class="k">matches</span>:
+  - <span class="k">path</span>: {type: Exact, value: /cart}         <span class="c"># 헤더 규칙만 Exact</span>
+    <span class="k">headers</span>:
+    - {name: x-beta, value: "on"}
+  <span class="k">backendRefs</span>:
+  - {name: cart-beta, port: 80}
+- <span class="k">matches</span>:
+  - <span class="k">path</span>: {type: PathPrefix, value: /cart}    <span class="c"># 나머지는 PathPrefix</span>
+  <span class="k">backendRefs</span>:
+  - {name: cart, port: 80}</code></pre></div>
+<p>표준대로면 헤더가 안 맞는 <code>/cart</code> 요청은 두 번째 규칙으로 가야 한다. 그런데 NGINX Gateway Fabric은 <code>Exact</code>가 있으면 딱 <code>/cart</code>인 요청을 그쪽 location에만 맡긴다. 거기서 헤더가 안 맞으면 다음 규칙을 보지 않고 404로 끝난다.</p>
+<ul>
+<li>같은 경로를 나눌 때는 두 곳의 <code>type</code>을 똑같이 쓴다. 그러면 어느 구현체에서도 헤더 조건이 있는 쪽이 먼저다.</li>
+<li>규칙의 순서보다 <code>backendRefs</code>의 이름이 바뀌지 않았는지 먼저 본다. 헤더가 있을 때와 없을 때를 각각 <code>curl</code>로 확인한다.</li>
+<li>2026-12-24에 <a href="https://github.com/nginx/nginx-gateway-fabric/blob/main/internal/controller/nginx/config/servers.go" target="_blank" rel="noopener">소스(servers.go)</a>로 확인했고, 직접 띄워 보지는 않았다. 다른 구현체는 다를 수 있다.</li>
+</ul></li>
 </ul>
 </article>
 </section>
