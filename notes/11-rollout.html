@@ -34,6 +34,8 @@
 <ol>
 <li><a href="#롤링-업데이트-set-image의-왼쪽-이름은-deployment-이름이-아니다"><span class="tag">롤링 업데이트</span> set image의 왼쪽 이름은 Deployment 이름이 아니다</a></li>
 <li><a href="#롤링-업데이트-되돌렸는데-번호가-늘어난다"><span class="tag">롤링 업데이트</span> 되돌렸는데 번호가 늘어난다</a></li>
+<li><a href="#롤링-업데이트-이미지를-바꾸는데-deployment를-못-찾는다고-한다"><span class="tag">롤링 업데이트</span> 이미지를 바꾸는데 Deployment를 못 찾는다고 한다</a></li>
+<li><a href="#롤링-업데이트-교체-중에-pod가-계산보다-많이-보인다"><span class="tag">롤링 업데이트</span> 교체 중에 Pod가 계산보다 많이 보인다</a></li>
 </ol>
 </li>
 </ol>
@@ -174,6 +176,37 @@ kubectl rollout status deployment web</code></pre></div></li>
 <div class="code" data-lang="bash"><pre><code>kubectl rollout undo deployment web --to-revision=1
 kubectl rollout history deployment web
 kubectl get rs -o wide          <span class="c"># 옛 ReplicaSet이 다시 늘어났는지</span></code></pre></div></li>
+</ul>
+</article>
+<article class="lab" id="롤링-업데이트-이미지를-바꾸는데-deployment를-못-찾는다고-한다">
+<h3><span class="tag">롤링 업데이트</span> 이미지를 바꾸는데 Deployment를 못 찾는다고 한다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>kubectl set image deployment web nginx:nginx:1.28</code>을 쳤더니 멀쩡히 있는 Deployment가 <code>NotFound</code>라고 나왔다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>컨테이너와 이미지는 <code>:</code>가 아니라 <code>=</code>로 잇는다. <code>=</code>가 없으면 그 글자를 Deployment 이름으로 읽어서, 에러도 이미지가 아니라 Deployment를 가리킨다.</p>
+<div class="code" data-lang="bash"><pre><code><span class="c"># Error from server (NotFound): deployments.apps "nginx:nginx:1.28" not found</span>
+kubectl set image deployment web nginx=nginx:1.28
+kubectl set image -h          <span class="c"># 형식을 잊었으면 Examples를 본다</span></code></pre></div>
+<ul>
+<li>태그에 오타가 있으면 명령은 성공하고 Pod가 <code>ImagePullBackOff</code>가 된다. <code>rollout status</code>까지 본다.</li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="롤링-업데이트-교체-중에-pod가-계산보다-많이-보인다">
+<h3><span class="tag">롤링 업데이트</span> 교체 중에 Pod가 계산보다 많이 보인다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: replicas 3에 <code>maxSurge: 1</code>, <code>maxUnavailable: 0</code>이면 많아야 4개일 텐데 목록에는 더 많이 나왔다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>종료 중(<code>Terminating</code>)인 Pod는 이 계산에 들어가지 않는다. 꺼지는 동안 목록에만 남는다.</p>
+<div class="code"><pre><code>새 1 + 옛 3 = 4
+새 2 + 옛 2 = 4  (종료 중 1)
+새 3 + 옛 1 = 4  (종료 중 2)
+새 3 + 옛 0 = 3  (종료 중 3)</code></pre></div>
+<ul>
+<li>한 번에 1개만 더 띄울 수 있어서 새 Pod 3개가 차례로 생긴다. 중간의 <code>Pending</code>은 곧 넘어가면 정상이다.</li>
+<li>끊김이 없었는지는 목록의 줄 수가 아니라 Ready인 Pod가 3개 밑으로 내려갔는지로 본다.</li>
+<li>목록을 반복해서 보는 대신 <code>kubectl rollout status deployment web</code>을 쓴다.</li>
+</ul></li>
 </ul>
 </article>
 </section>
