@@ -39,6 +39,7 @@
 <ol>
 <li><a href="#service-에러는-없는데-연결만-안-된다"><span class="tag">Service</span> 에러는 없는데 연결만 안 된다</a></li>
 <li><a href="#ingress-host에-포트를-붙였다가-거절당했다"><span class="tag">Ingress</span> host에 포트를 붙였다가 거절당했다</a></li>
+<li><a href="#ingress-ingressclass를-찾는데-아무것도-안-나온다"><span class="tag">Ingress</span> IngressClass를 찾는데 아무것도 안 나온다</a></li>
 </ol>
 </li>
 </ol>
@@ -255,6 +256,19 @@ kubectl get pods -n shop --show-labels</code></pre></div></li>
 <div class="code" data-lang="bash"><pre><code>kubectl create ingress shop -n shop --rule="shop.example.com/api*=api:8000"</code></pre></div>
 <ul>
 <li>경로 끝에 <code>*</code>가 있으면 Prefix, 없으면 Exact다.</li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="ingress-ingressclass를-찾는데-아무것도-안-나온다">
+<h3><span class="tag">Ingress</span> IngressClass를 찾는데 아무것도 안 나온다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>kubectl get ingress</code>에서 IngressClass 이름을 찾으려 했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>서로 다른 리소스다. IngressClass는 어느 컨트롤러가 처리할지 가리키는 이름표이고, 네임스페이스에 속하지 않는다. Ingress를 아직 안 만들었으면 <code>get ingress</code>가 비어 있는 게 정상이다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get ingressclass                 <span class="c"># NAME이 넣을 이름, CONTROLLER가 처리할 컨트롤러</span>
+kubectl create ingress shop -n shop --class=&lt;NAME&gt; --rule="shop.example.com/api*=api:8000"</code></pre></div>
+<ul>
+<li>없는 이름을 써도 Ingress는 에러 없이 만들어진다. 만든 뒤 <code>kubectl get ingress</code>의 CLASS 열을 <code>get ingressclass</code>와 맞춰 본다.</li>
 </ul></li>
 </ul>
 </article>

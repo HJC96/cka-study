@@ -146,7 +146,7 @@ kubectl get roles -A                                 <span class="c"># 모든 �
 <ul>
 <li>User는 API 오브젝트가 아니다. 인증서의 CN 같은 이름일 뿐이라 <code>kubectl get users</code> 같은 건 없다 → <a href="06-csr.html">06</a></li>
 <li>PV, 노드, StorageClass처럼 네임스페이스에 속하지 않는 리소스의 권한은 Role이 아니라 ClusterRole로 준다. <code>kubectl api-resources --namespaced=false</code>로 확인한다.</li>
-<li>파드는 <code>spec.serviceAccountName</code>으로 신원을 받는다.</li>
+<li>파드는 <code>spec.serviceAccountName</code>으로 신원을 받는다. Deployment라면 <code>spec.template.spec</code> 아래다. Deployment의 <code>spec</code> 바로 아래에 쓰면 <code>unknown field "spec.serviceAccountName"</code>으로 거부된다. 명령으로는 <code>kubectl set serviceaccount deployment &lt;이름&gt; &lt;SA&gt;</code>.</li>
 </ul>
 <div class="code" data-lang="bash"><pre><code>kubectl create sa disk-reader
 kubectl create clusterrole disk-reader-role --verb=list --resource=persistentvolumes
