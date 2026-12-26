@@ -32,6 +32,7 @@
 <ol>
 <li><a href="#kube-proxy-에러에-나온-파일이-노드에-없다"><span class="tag">kube-proxy</span> 에러에 나온 파일이 노드에 없다</a></li>
 <li><a href="#kube-proxy-죽었는데-접속이-된다"><span class="tag">kube-proxy</span> 죽었는데 접속이 된다</a></li>
+<li><a href="#kube-proxy-옵션이-틀렸나-설정-내용이-틀렸나"><span class="tag">kube-proxy</span> 옵션이 틀렸나, 설정 내용이 틀렸나</a></li>
 </ol>
 </li>
 </ol>
@@ -159,6 +160,30 @@ curl -m 3 "$(kubectl get svc probe -o jsonpath='{.spec.clusterIP}')"
 kubectl delete deployment,svc probe</code></pre></div>
 <ul>
 <li>규칙이 남는 이유 → <a href="25-network-debug.html#kube-proxy는-규칙을-쓰고-패킷은-커널이-바꾼다">25</a></li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="kube-proxy-옵션이-틀렸나-설정-내용이-틀렸나">
+<h3><span class="tag">kube-proxy</span> 옵션이 틀렸나, 설정 내용이 틀렸나</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 설정 파일이 노드에 없다는 것까지는 알았는데, DaemonSet과 ConfigMap 중 어느 쪽을 고쳐야 하는지 헷갈렸다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>틀린 것이 어디에 적혀 있는지로 고른다.</p>
+<ul>
+<li><code>--config</code> 같은 <strong>실행 옵션</strong>이 틀렸으면 DaemonSet을 고친다. Pod는 알아서 교체된다.</li>
+<li>옵션은 맞고 <strong>파일 내용</strong>이 틀렸으면 ConfigMap을 고치고 다시 띄운다.</li>
+</ul>
+<div class="code" data-lang="bash"><pre><code><span class="c"># 실행 옵션</span>
+kubectl -n kube-system edit ds kube-proxy
+
+<span class="c"># 파일 내용</span>
+kubectl -n kube-system edit cm kube-proxy
+kubectl -n kube-system rollout restart ds kube-proxy
+
+<span class="c"># 둘 다 끝까지 확인</span>
+kubectl -n kube-system rollout status ds kube-proxy</code></pre></div>
+<ul>
+<li>다른 구성요소는 어디를 고치는지 → <a href="16-control-plane.html#컨트롤-플레인-고칠-곳은-누가-띄웠느냐로-정해진다">16</a></li>
 </ul></li>
 </ul>
 </article>

@@ -36,6 +36,7 @@
 <ol>
 <li><a href="#컨트롤-플레인-pending과-pod가-없음은-고장-난-곳이-다르다"><span class="tag">컨트롤 플레인</span> Pending과 "Pod가 없음"은 고장 난 곳이 다르다</a></li>
 <li><a href="#컨트롤-플레인-manifest-백업이-pod로-뜬다"><span class="tag">컨트롤 플레인</span> manifest 백업이 Pod로 뜬다</a></li>
+<li><a href="#컨트롤-플레인-고칠-곳은-누가-띄웠느냐로-정해진다"><span class="tag">컨트롤 플레인</span> 고칠 곳은 누가 띄웠느냐로 정해진다</a></li>
 </ol>
 </li>
 </ol>
@@ -221,6 +222,33 @@ kubectl get pods -n kube-system | grep -E 'scheduler|controller-manager'</code><
 <li class="answer"><p><strong>알게 된 것</strong></p>
 <p>kubelet은 <code>/etc/kubernetes/manifests</code> 안의 파일을 전부 Pod로 띄우려고 한다. 백업은 반드시 밖에 둔다.</p>
 <div class="code" data-lang="bash"><pre><code>sudo cp /etc/kubernetes/manifests/kube-scheduler.yaml /tmp/</code></pre></div></li>
+</ul>
+</article>
+<article class="lab" id="컨트롤-플레인-고칠-곳은-누가-띄웠느냐로-정해진다">
+<h3><span class="tag">컨트롤 플레인</span> 고칠 곳은 누가 띄웠느냐로 정해진다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>kube-system</code>의 구성요소가 고장 났을 때 노드의 파일을 <code>vi</code>로 열지, <code>kubectl edit</code>을 쓸지 매번 헷갈렸다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>그 구성요소를 <strong>누가 실행하는지</strong>로 나누면 고칠 곳이 정해진다. kubeadm 기본 구성이면 이렇다.</p>
+<ul>
+<li><strong>static pod</strong> (apiserver, controller-manager, scheduler, etcd): 컨트롤 플레인 노드에서 <code>/etc/kubernetes/manifests/*.yaml</code>을 <code>vi</code>로 고친다. 저장하면 kubelet이 다시 띄운다. <code>kubectl edit</code>으로는 고쳐지지 않는다.</li>
+<li><strong>일반 리소스</strong> (kube-proxy와 대부분의 CNI는 DaemonSet, CoreDNS는 Deployment): <code>kubectl edit ds</code>나 <code>deploy</code>로 고치면 Pod가 알아서 교체된다. ConfigMap(<code>cm</code>)만 고쳤으면 보통 <code>kubectl rollout restart</code>까지 한다.</li>
+<li><strong>systemd 서비스</strong> (kubelet): 그 노드에 ssh해서 <code>/var/lib/kubelet/config.yaml</code>이나 <code>/etc/kubernetes/kubelet.conf</code>를 고치고 <code>systemctl restart kubelet</code>. 서비스 파일을 고쳤으면 <code>daemon-reload</code>가 먼저다 → <a href="17-kubelet.html#kubelet-옵션은-10-kubeadmconf가-네-변수로-조립한다">17</a></li>
+</ul>
+<p>Pod 이름의 끝이 노드 이름이면 static pod, 랜덤 문자면 일반 리소스로 짐작한다(<a href="33-statefulset-daemonset.html#이름만-봐도-누가-만들었는지-안다">33</a>). 애매하면 소유자를 본다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl -n kube-system describe pod &lt;이름&gt; | grep "Controlled By"
+<span class="c"># Node/...        → static pod. 노드에서 vi</span>
+<span class="c"># DaemonSet/...   → kubectl edit ds</span>
+<span class="c"># ReplicaSet/...  → 그 위의 Deployment를 kubectl edit deploy</span></code></pre></div>
+<p>어디부터 볼지는 증상으로 정한다.</p>
+<ol>
+<li><strong>kubectl이 안 된다</strong>: apiserver, etcd, kubelet을 의심한다. 노드에서 <code>systemctl status kubelet</code>, <code>journalctl -u kubelet</code>, <code>crictl ps -a</code>, <code>crictl logs &lt;ID&gt;</code> → <a href="#진단-순서">진단 순서</a></li>
+<li><strong>노드가 NotReady다</strong>: 그 노드에 ssh해서 kubelet부터 본다 → <a href="17-kubelet.html#한눈에-보는-판단-흐름">17</a></li>
+<li><strong>kubectl은 되는데 Pod가 죽는다</strong>: <code>kubectl logs</code>와 <code>describe</code>로 원인을 보고, 위에서 나눈 대로 고친다.</li>
+</ol>
+<ul>
+<li>manifest가 기본 폴더에 없으면 <code>grep staticPodPath /var/lib/kubelet/config.yaml</code>로 실제 경로를 찾는다.</li>
+</ul></li>
 </ul>
 </article>
 </section>
