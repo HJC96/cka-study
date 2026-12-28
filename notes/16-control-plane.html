@@ -37,6 +37,7 @@
 <li><a href="#컨트롤-플레인-pending과-pod가-없음은-고장-난-곳이-다르다"><span class="tag">컨트롤 플레인</span> Pending과 "Pod가 없음"은 고장 난 곳이 다르다</a></li>
 <li><a href="#컨트롤-플레인-manifest-백업이-pod로-뜬다"><span class="tag">컨트롤 플레인</span> manifest 백업이 Pod로 뜬다</a></li>
 <li><a href="#컨트롤-플레인-고칠-곳은-누가-띄웠느냐로-정해진다"><span class="tag">컨트롤 플레인</span> 고칠 곳은 누가 띄웠느냐로 정해진다</a></li>
+<li><a href="#컨트롤-플레인-replicas를-늘렸는데-pod가-안-늘어난다"><span class="tag">컨트롤 플레인</span> replicas를 늘렸는데 Pod가 안 늘어난다</a></li>
 </ol>
 </li>
 </ol>
@@ -252,6 +253,23 @@ kubectl get pods -n kube-system | grep -E 'scheduler|controller-manager'</code><
 </ol>
 <ul>
 <li>manifest가 기본 폴더에 없으면 <code>grep staticPodPath /var/lib/kubelet/config.yaml</code>로 실제 경로를 찾는다.</li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="컨트롤-플레인-replicas를-늘렸는데-pod가-안-늘어난다">
+<h3><span class="tag">컨트롤 플레인</span> replicas를 늘렸는데 Pod가 안 늘어난다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>scale</code>로 3개로 늘렸는데 <code>1/3</code>에서 멈췄다. 새 Pod가 뜨다가 실패한 줄 알고 Pod만 들여다봤다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>실패한 게 아니라 <strong>아예 안 만들어진 것</strong>이다. ReplicaSet의 <code>DESIRED</code>가 예전 숫자 그대로면 그 숫자를 바꿔 줄 controller-manager가 멈춘 것이다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get deploy,rs,pods                               <span class="c"># 1/3인데 DESIRED는 1</span>
+kubectl get pods -n kube-system | grep controller-manager
+kubectl describe pod -n kube-system &lt;그 Pod&gt; | tail -20   <span class="c"># 이유</span>
+vim /etc/kubernetes/manifests/kube-controller-manager.yaml</code></pre></div>
+<ul>
+<li><code>executable file not found</code>면 <code>command</code> 첫 줄의 실행 파일 이름이 틀린 것이다. 시작도 못 했으니 <code>logs</code>에는 이유가 없다.</li>
+<li>숫자 <code>1</code>과 글자 <code>l</code>은 눈으로 구분이 안 된다. 이름을 통째로 지우고 다시 친다.</li>
+<li><code>scale</code>은 다시 안 해도 된다. controller-manager가 살아나면 저장된 숫자에 맞춘다. v1.37.1에서 controller-manager를 껐다 켜서 확인했다.</li>
 </ul></li>
 </ul>
 </article>
