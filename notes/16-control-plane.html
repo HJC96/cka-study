@@ -93,6 +93,9 @@ crictl logs "$ID" &amp;&gt; /tmp/apiserver.log          <span class="c"># 화면
 <ul>
 <li class="warn">⚠️ <code>crictl logs "$ID" &gt; 파일</code>만 쓰면 파일이 비어 있을 수 있다. 에러는 보통 표준 에러(2번)로 나오기 때문이다. <code>&amp;&gt;</code>나 <code>&gt; 파일 2&gt;&amp;1</code>을 쓴다.</li>
 <li><code>crictl ps</code>는 떠 있는 것만 보여 준다. 죽은 것은 <code>-a</code>를 붙여야 나온다.</li>
+<li>쓰는 법은 <code>docker</code>와 거의 같다: <code>crictl logs &lt;ID&gt;</code>, <code>crictl exec -it &lt;ID&gt; sh</code>. ID는 앞 몇 글자만 써도 된다. 재시작하면 ID가 바뀌니 <code>not found</code>가 나오면 다시 조회한다.</li>
+<li class="warn">⚠️ <code>exec</code>는 떠 있는 컨테이너에만 된다. etcd, apiserver, scheduler, controller-manager, CoreDNS 이미지에는 셸도 없어서 <code>"sh": executable file not found</code>가 나온다(v1.37.0에서 확인). 이것들은 <code>logs</code>와 <code>inspect</code>로 본다.</li>
+<li>ID를 모르면 <code>/var/log/containers/</code>를 본다. 파일 이름이 <code>&lt;파드&gt;_&lt;네임스페이스&gt;_&lt;컨테이너&gt;-&lt;ID&gt;.log</code>라 이름으로 찾을 수 있다.</li>
 <li><code>crictl inspect</code>의 <code>runtimeType</code>은 containerd가 컨테이너를 띄울 때 쓴 런타임이다. runc를 쓰면 <code>io.containerd.runc.v2</code>다.</li>
 </ul>
 </section>
@@ -103,6 +106,7 @@ crictl logs "$ID" &amp;&gt; /tmp/apiserver.log          <span class="c"># 화면
 <tbody>
 <tr><td>etcd: <code>open /etc/kubernetes/pki/etcd/server-cert.crt: no such file or directory</code></td><td>etcd.yaml의 <code>--cert-file</code> 경로 오타</td><td>실제 파일(<code>server.crt</code>)로 수정</td></tr>
 <tr><td>apiserver: <code>dial tcp 127.0.0.1:2379: connect: connection refused</code></td><td>etcd가 죽어 있음</td><td>etcd부터 고치기</td></tr>
+<tr><td>apiserver: <code>dial tcp 127.0.0.1:2380: connect: connection refused</code></td><td><code>--etcd-servers</code>에 peer 포트를 적음. kubeadm의 etcd는 2380을 노드 IP에만 열고 <code>127.0.0.1</code>에는 열지 않는다</td><td>2379로 수정 → <a href="05-etcd.html">05</a></td></tr>
 <tr><td>etcd: <code>rejected connection ... remote error: tls: bad certificate</code></td><td>접속해 온 쪽(apiserver)이 TLS를 거부. 흔한 원인은 apiserver의 <code>--etcd-cafile</code>이 다른 CA를 가리키는 것</td><td>kube-apiserver.yaml의 etcd 플래그 확인</td></tr>
 </tbody>
 </table></div>

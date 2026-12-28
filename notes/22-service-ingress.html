@@ -40,6 +40,7 @@
 <li><a href="#service-에러는-없는데-연결만-안-된다"><span class="tag">Service</span> 에러는 없는데 연결만 안 된다</a></li>
 <li><a href="#ingress-host에-포트를-붙였다가-거절당했다"><span class="tag">Ingress</span> host에 포트를 붙였다가 거절당했다</a></li>
 <li><a href="#ingress-ingressclass를-찾는데-아무것도-안-나온다"><span class="tag">Ingress</span> IngressClass를 찾는데 아무것도 안 나온다</a></li>
+<li><a href="#ip-get-pod에-나온-ip를-노드-ip로-알았다"><span class="tag">IP</span> get pod에 나온 IP를 노드 IP로 알았다</a></li>
 </ol>
 </li>
 </ol>
@@ -229,7 +230,7 @@ kubectl create secret tls shop-tls --cert=tls.crt --key=tls.key -n shop</code></
 <ul>
 <li>명령으로는 규칙 뒤에 붙인다: <code>--rule="shop.example.com/*=web:80,tls=shop-tls"</code></li>
 <li class="warn">⚠️ 이름이 안 맞거나 Secret이 없으면 컨트롤러가 자기 기본 인증서를 보여 주기도 한다. 접속이 된다고 끝내지 말고 <code>subject</code>를 확인한다.</li>
-<li>TLS는 컨트롤러에서 풀린다. 뒤쪽 Service에는 보통 HTTP로 간다.</li>
+<li>TLS는 컨트롤러에서 풀린다. 뒤쪽 Service에는 보통 HTTP로 간다. 그래서 HTTPS여도 <code>number</code>에는 Service의 포트(80)를 그대로 적는다. 443은 Ingress 어디에도 안 적는다. <code>tls</code>가 있으면 컨트롤러가 443으로 받는다.</li>
 </ul>
 </section>
 </section>
@@ -269,6 +270,27 @@ kubectl get pods -n shop --show-labels</code></pre></div></li>
 kubectl create ingress shop -n shop --class=&lt;NAME&gt; --rule="shop.example.com/api*=api:8000"</code></pre></div>
 <ul>
 <li>없는 이름을 써도 Ingress는 에러 없이 만들어진다. 만든 뒤 <code>kubectl get ingress</code>의 CLASS 열을 <code>get ingressclass</code>와 맞춰 본다.</li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="ip-get-pod에-나온-ip를-노드-ip로-알았다">
+<h3><span class="tag">IP</span> get pod에 나온 IP를 노드 IP로 알았다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>kubectl get pod -o wide</code>에 나온 IP가 노드 IP인 줄 알았다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>그 칸은 Pod IP다. 그 출력에서 노드에 대한 것은 NODE 칸의 이름뿐이다. IP마다 짝이 되는 포트가 정해져 있어서 섞어 쓰면 접속이 안 된다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>IP</th><th>보는 법</th><th>붙이는 포트</th><th>예</th></tr></thead>
+<tbody>
+<tr><td>Pod IP</td><td><code>get pod -o wide</code></td><td><code>targetPort</code></td><td><code>10.244.1.7:8080</code></td></tr>
+<tr><td>Service IP</td><td><code>get svc</code>의 CLUSTER-IP</td><td><code>port</code></td><td><code>10.96.30.12:80</code></td></tr>
+<tr><td>노드 IP</td><td><code>get nodes -o wide</code>의 INTERNAL-IP</td><td><code>nodePort</code></td><td><code>192.168.0.11:30080</code></td></tr>
+</tbody>
+</table></div>
+<div class="code" data-lang="bash"><pre><code>curl -s -o /dev/null -w '%{http_code}\n' http://192.168.0.11:30080/   <span class="c"># 응답 코드만 보기</span></code></pre></div>
+<ul>
+<li>본문이 비어 있는 응답이면 <code>curl</code>만 쳤을 때 아무것도 안 나온다. 실패로 보지 말고 응답 코드를 본다.</li>
+<li>kubeadm의 Service 대역은 기본이 <code>10.96.0.0/12</code>다. <code>10.96</code>으로 시작하면 ClusterIP로 짐작한다 → <a href="14-pod-network.html#클러스터-안의-세-범위는-겹치면-안-된다">14</a></li>
 </ul></li>
 </ul>
 </article>

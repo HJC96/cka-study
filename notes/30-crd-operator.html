@@ -36,7 +36,7 @@
 <p class="eyebrow">NOTE 30</p>
 <h1>CRD · 오퍼레이터</h1>
 <p class="tldr"><span class="label">외울 한 줄</span>CRD는 새 리소스 <strong>종류</strong>를 등록하는 것, CR은 그 종류로 만든 <strong>물건</strong>, 오퍼레이터는 CR을 보고 실제 일을 하는 <strong>컨트롤러 Pod</strong>.<br>CRD만 있으면 기록만 되고 아무 일도 안 일어난다.</p>
-<p>Calico, cert-manager, Argo CD, Gateway API가 모두 CRD를 쓴다. 직접 만들기보다 <strong>찾고, 읽고, 설치하는</strong> 쪽이 먼저다. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령을 실제 클러스터에서 돌려 보지는 않았다.</p>
+<p>Calico, cert-manager, Argo CD, Gateway API가 모두 CRD를 쓴다. 직접 만들기보다 <strong>찾고, 읽고, 설치하는</strong> 쪽이 먼저다. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령은 <code>kubectl explain</code>만 실제 클러스터(v1.37.0)에서 돌려 봤다.</p>
 </header>
 
 <section class="part concepts" id="concepts">
@@ -61,12 +61,15 @@ kubectl api-resources --api-group=cert-manager.io   <span class="c"># 짧은 이
 
 kubectl explain certificate.spec                 <span class="c"># 필드 설명. 기본 리소스와 똑같이 된다</span>
 kubectl explain certificate.spec --recursive | less   <span class="c"># 아래 필드까지 한 번에</span>
+kubectl explain certificate.spec.issuerRef       <span class="c"># 알고 싶은 필드까지 점으로 들어간다</span>
+kubectl explain certificate --recursive | grep -n issuerRef   <span class="c"># 어디에 있는지 모를 때</span>
 
 kubectl get certificates -A                      <span class="c"># 만들어진 CR</span>
 kubectl describe crd certificates.cert-manager.io</code></pre></div>
 <ul>
 <li>CRD의 이름은 항상 <code>복수형.그룹</code>이다. 예: <code>certificates.cert-manager.io</code>.</li>
 <li>CR을 쓸 때 <code>apiVersion</code>은 <code>그룹/버전</code>이다. 예: <code>cert-manager.io/v1</code>. 버전은 <code>kubectl api-resources</code>의 APIVERSION 열에서 본다.</li>
+<li>explain은 맨 위의 <code>FIELD:</code>가 찾던 필드인지 본다. 한 단계 덜 들어가면 <code>FIELD: spec</code>이 나온다. 그 안에도 찾던 이름이 보여서 맞은 줄 알기 쉽다.</li>
 <li class="warn">⚠️ <code>no matches for kind "…" in version "…"</code>는 CRD가 설치되지 않았거나 apiVersion이 틀렸다는 뜻이다.</li>
 </ul>
 </section>

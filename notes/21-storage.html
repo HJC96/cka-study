@@ -40,6 +40,8 @@
 <li><a href="#pvc-맞는-pv가-있는데-안-묶인다"><span class="tag">PVC</span> 맞는 PV가 있는데 안 묶인다</a></li>
 <li><a href="#pvc-pending인데-고장이-아니다"><span class="tag">PVC</span> Pending인데 고장이 아니다</a></li>
 <li><a href="#pv-같은-이름으로-pvc를-다시-만들었는데-안-붙는다"><span class="tag">PV</span> 같은 이름으로 PVC를 다시 만들었는데 안 붙는다</a></li>
+<li><a href="#pv-같은-볼륨을-쓰는-deployment가-둘이라-하나가-죽는다"><span class="tag">PV</span> 같은 볼륨을 쓰는 Deployment가 둘이라 하나가 죽는다</a></li>
+<li><a href="#storageclass-patch-파일이-안-먹는다"><span class="tag">StorageClass</span> patch 파일이 안 먹는다</a></li>
 </ol>
 </li>
 </ol>
@@ -145,6 +147,7 @@
     <span class="k">persistentVolumeClaim</span>:
       <span class="k">claimName</span>: logs</code></pre></div>
 <p>묶이는 조건은 <strong>accessModes가 맞고, PV 용량 ≥ 요청 용량, storageClassName이 같음</strong>이다. 하나라도 안 맞으면 PVC는 <code>Pending</code>으로 남는다.</p>
+<p>PV 하나를 콕 집으려면 PVC의 <code>spec</code>에 <code>volumeName: &lt;PV 이름&gt;</code>을 적는다. 그래도 위 조건은 맞아야 한다. 클래스가 <code>WaitForFirstConsumer</code>여도 이때는 Pod를 기다리지 않고 바로 묶인다(v1.37.0에서 확인).</p>
 <p class="warn">⚠️ <strong>기본 StorageClass가 있는 클러스터</strong>(<code>kubectl get sc</code>에 <code>(default)</code>)에서 PVC의 <code>storageClassName</code>을 생략하면 기본 클래스 이름이 자동으로 들어간다. 그러면 클래스가 없는 위 PV와는 묶이지 않고, 새 PV가 동적으로 만들어지거나 Pending이 된다. 손으로 만든 PV에 붙이려면 PVC에 <code>storageClassName: ""</code>라고 적거나, 양쪽에 같은 클래스 이름을 적는다.</p>
 </section>
 <section class="concept" id="reclaim-policy-pvc를-지운-뒤-pv를-어떻게-할지">
@@ -231,8 +234,10 @@ kubectl describe pvc logs     <span class="c"># Status, Volume, Used By, Events<
 kubectl patch storageclass old  -p '{"metadata":{"annotations":{"storageclass.kubernetes.io/is-default-class":"false"}}}'
 kubectl get sc                    <span class="c"># 이름 옆에 (default)</span></code></pre></div>
 <ul>
-<li>기본이 둘 이상이면 가장 나중에 만든 것이 쓰인다. 헷갈리지 않게 하나만 남긴다.</li>
+<li>기본이 둘 이상이면 가장 나중에 만든 것이 쓰인다. 헷갈리지 않게 하나만 남긴다. 새것을 켜고 옛것을 끄는 것까지 해야 끝이다.</li>
+<li class="warn">⚠️ <code>(default)</code>가 하나만 보인다고 기본이 하나인 건 아니다. v1.37부터는 실제로 쓰이는 하나에만 붙는다. v1.36까지는 <code>"true"</code>인 클래스마다 붙었다(쿠버네티스 소스 <a href="https://github.com/kubernetes/kubernetes/blob/v1.37.0/pkg/printers/internalversion/printers.go" target="_blank" rel="noopener">printers.go</a>). 클래스마다 따로 보여 주는 <code>describe</code>로 확인한다.</li>
 </ul>
+<div class="code" data-lang="bash"><pre><code>kubectl describe sc | grep -E '^Name|IsDefault'    <span class="c"># Yes가 하나만 있어야 한다</span></code></pre></div>
 <p>용량은 클래스에 <code>allowVolumeExpansion: true</code>가 있을 때 늘릴 수 있다.</p>
 <div class="code" data-lang="bash"><pre><code>kubectl get sc fast -o jsonpath='{.allowVolumeExpansion}'; echo
 kubectl patch pvc data -p '{"spec":{"resources":{"requests":{"storage":"20Gi"}}}}'
@@ -265,6 +270,7 @@ kubectl describe pvc data         <span class="c"># Conditions와 Events에서 �
 <tbody>
 <tr><td>waiting for first consumer…</td><td><code>WaitForFirstConsumer</code> 클래스</td><td>정상. PVC를 쓰는 Pod를 만들면 Bound</td></tr>
 <tr><td>맞는 PV가 없다는 메시지</td><td>용량·accessModes·클래스 불일치</td><td>PV나 PVC를 조건에 맞게 수정</td></tr>
+<tr><td><code>VolumeMismatch</code>: Cannot bind to requested volume</td><td><code>volumeName</code>으로 집은 PV와 클래스 등이 다름</td><td>PV에 맞춰 PVC를 다시 만듦</td></tr>
 </tbody>
 </table></div>
 <div class="code" data-lang="bash"><pre><code>kubectl get sc     <span class="c"># PROVISIONER, RECLAIMPOLICY, VOLUMEBINDINGMODE, (default) 표시</span>
@@ -308,6 +314,37 @@ kubectl get pv,pvc -n shop                                              <span cl
 <ul>
 <li class="warn">⚠️ 디스크에 남은 옛 데이터가 새 PVC에 그대로 보인다. 다른 사람이 쓸 저장소라면 먼저 비운다.</li>
 <li>PV와 PVC는 1:1이다. 1Gi만 요청해도 3Gi짜리 PV를 통째로 차지한다.</li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="pv-같은-볼륨을-쓰는-deployment가-둘이라-하나가-죽는다">
+<h3><span class="tag">PV</span> 같은 볼륨을 쓰는 Deployment가 둘이라 하나가 죽는다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 잘못 만든 Deployment를 그대로 두고 이름만 바꿔 새로 만들었다. PVC는 Bound인데 새 DB Pod가 계속 재시작했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>옛 Pod가 같은 데이터 폴더를 쓰고 있었다. RWO는 <a href="#accessmodes">노드 기준</a>이라 같은 노드의 두 Pod가 함께 마운트하는 것은 막지 않는다. 그런데 DB는 데이터 파일을 잠그고 쓴다. 나중에 뜬 쪽은 잠금을 못 얻고 죽는다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl describe pvc data -n shop | grep -A2 'Used By'   <span class="c"># 이 PVC를 쓰는 Pod가 둘인지</span>
+kubectl logs deploy/db -n shop --tail=20                 <span class="c"># lock이 들어간 에러</span>
+kubectl delete deploy db-old -n shop
+kubectl rollout restart deploy db -n shop</code></pre></div>
+<ul>
+<li>PVC가 Bound인 것과 앱이 잘 도는 것은 다르다. RESTARTS와 로그까지 본다.</li>
+<li>DB를 Deployment 하나로 띄우면 이미지를 바꿀 때도 옛 Pod와 새 Pod가 잠깐 겹친다. <code>Recreate</code>로 두면 겹치지 않는다 → <a href="11-rollout.html#한꺼번에-바꾸기와-잠깐-멈추기">11</a></li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="storageclass-patch-파일이-안-먹는다">
+<h3><span class="tag">StorageClass</span> patch 파일이 안 먹는다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: annotation 부분만 적은 파일을 <code>kubectl patch sc fast --patch -file sc-patch.yaml</code>로 넣었더니 에러가 두 개 났다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>명령과 파일을 둘 다 고쳐야 했다. <code>--patch-file</code>은 한 단어다. 띄어 쓰면 <code>-file</code>을 패치 내용으로, <code>sc-patch.yaml</code>을 StorageClass 이름으로 읽어서 에러가 두 개 난다. 파일에는 맨 위부터의 자리를 그대로 적는다. <code>metadata:</code>가 없으면 <code>annotations</code>가 어디 것인지 몰라서 버려지고, 에러 없이 <code>patched (no change)</code>만 나온다.</p>
+<div class="code" data-lang="yaml"><pre><code><span class="k">metadata</span>:                                                <span class="c"># 빠뜨리면 버려진다</span>
+  <span class="k">annotations</span>:
+    <span class="k">storageclass.kubernetes.io/is-default-class</span>: "true"  <span class="c"># 따옴표를 빼면 에러</span></code></pre></div>
+<div class="code" data-lang="bash"><pre><code>kubectl patch sc fast --patch-file sc-patch.yaml</code></pre></div>
+<ul>
+<li>annotation 이름은 <code>kubectl get sc &lt;지금 기본 클래스&gt; -o yaml</code>에서 복사한다. 한 곳만 고치면 되니 <code>kubectl edit sc fast</code>도 빠르다.</li>
 </ul></li>
 </ul>
 </article>

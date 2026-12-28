@@ -219,6 +219,8 @@ kubectl replace --force -f pod.yaml</code></pre></div>
 <li>키를 전부 넣고 환경변수 이름이 키 이름과 같으면 <code>envFrom</code>과 <code>configMapKeyRef</code>의 결과는 같다.</li>
 <li>환경변수는 컨테이너가 시작할 때 한 번 주입된다. ConfigMap을 바꿔도 떠 있는 컨테이너의 값은 안 바뀐다 → <a href="24-two-tier-app.html">24</a></li>
 <li>볼륨으로 붙이면 키 이름이 파일 이름이 된다. ConfigMap을 바꾸면 파일은 잠시 뒤 따라 바뀐다(<code>subPath</code>로 붙인 것은 제외). 앱이 다시 읽는지는 앱에 달렸다. kube-proxy가 이렇게 설정을 받는다 → <a href="19-kube-proxy.html#configmap을-볼륨으로-붙이면-키-하나가-파일-하나">19</a></li>
+<li>ConfigMap을 고쳤는데 앱이 예전 설정 그대로면 <code>kubectl rollout restart deployment &lt;이름&gt;</code>으로 Pod를 새로 띄운다.</li>
+<li><code>immutable: true</code>를 적은 ConfigMap은 값을 못 고친다(<code>field is immutable when `immutable` is set</code>). <code>false</code>로 되돌릴 수도 없어서 지우고 다시 만들고 Pod도 다시 띄운다. 내용을 다 맞춘 뒤 마지막에 넣는다.</li>
 </ul>
 </section>
 </section>
