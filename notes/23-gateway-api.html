@@ -155,7 +155,8 @@ HTTPRoute(shop)            <span class="n">← / → web:80 → Pod</span></code
 <tbody>
 <tr><td><code>ingressClassName</code></td><td>Gateway의 <code>gatewayClassName</code></td></tr>
 <tr><td><code>tls[].secretName</code></td><td>Gateway listener의 <code>tls.certificateRefs</code></td></tr>
-<tr><td><code>rules[].host</code></td><td>HTTPRoute의 <code>hostnames</code></td></tr>
+<tr><td>443 (Ingress에는 안 적는다)</td><td>Gateway listener의 <code>port: 443</code>, <code>protocol: HTTPS</code></td></tr>
+<tr><td><code>rules[].host</code></td><td>HTTPRoute의 <code>hostnames</code>. listener의 <code>hostname</code>에도 적을 수 있다</td></tr>
 <tr><td><code>path</code> + <code>pathType: Prefix</code></td><td><code>matches[].path</code> + <code>type: PathPrefix</code></td></tr>
 <tr><td><code>backend.service.name</code> / <code>port.number</code></td><td><code>backendRefs[].name</code> / <code>port</code></td></tr>
 <tr><td>rewrite annotation</td><td><code>filters</code>의 <code>URLRewrite</code></td></tr>
@@ -175,6 +176,7 @@ HTTPRoute(shop)            <span class="n">← / → web:80 → Pod</span></code
 <li><code>matches</code>의 항목 하나 안에 적은 조건은 <strong>그리고</strong>, 항목을 <code>-</code>로 나누면 <strong>또는</strong>이다.</li>
 <li>여러 규칙에 맞으면 경로가 더 길고 구체적인 것이 먼저다. 경로가 같으면 헤더 조건이 많은 쪽이 이긴다.</li>
 <li>옮긴 뒤에는 새 입구로 확인하고 나서 Ingress를 지운다.</li>
+<li>밖에서 받는 443과 인증서는 Gateway에, 뒤쪽 Service의 포트(80)는 HTTPRoute에 나눠 적는다.</li>
 </ul>
 </section>
 <section class="concept" id="확인-명령">
@@ -185,6 +187,7 @@ kubectl describe gateway edge -n infra   <span class="c"># listener의 allowedRo
 kubectl describe httproute shop -n shop     <span class="c"># Parents 상태 Accepted / NotAllowedByListeners</span>
 curl http://&lt;노드IP&gt;:31080/                  <span class="c"># Gateway 컨트롤러 Service의 NodePort</span></code></pre></div>
 <p><code>NotAllowedByListeners</code>는 Gateway의 <code>allowedRoutes</code>가 그 네임스페이스의 Route를 허용하지 않는다는 뜻이다. <code>kubectl get gateway</code>의 열(CLASS, ADDRESS, PROGRAMMED)도 소스의 printcolumn과 같다.</p>
+<p>PROGRAMMED와 GatewayClass의 ACCEPTED가 둘 다 <code>Unknown</code>에 머물면 그 클래스를 맡을 컨트롤러가 없는 것이다(v1.37.0에서 확인). YAML이 맞아도 접속은 안 된다.</p>
 </section>
 </section>
 

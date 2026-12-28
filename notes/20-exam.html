@@ -25,6 +25,7 @@
 <li><a href="#시험-중-볼-수-있는-자료">시험 중 볼 수 있는 자료</a></li>
 <li><a href="#문서-위치">문서 위치</a></li>
 <li><a href="#자주-한-실수">자주 한 실수</a></li>
+<li><a href="#겉으로는-멀쩡해-보이는-실수">겉으로는 멀쩡해 보이는 실수</a></li>
 <li><a href="#습관">습관</a></li>
 <li><a href="#yaml--출력--리눅스-문법">YAML · 출력 · 리눅스 문법</a></li>
 <li><a href="#시작하기-전에-확인할-것">시작하기 전에 확인할 것</a></li>
@@ -154,6 +155,29 @@
 <tr><td>probe 포트를 <code>containerPort</code>나 짐작한 값으로</td><td><code>describe</code> Events와 <code>exec</code>로 실제 listen 포트 확인</td><td><a href="26-pod-config.html#포트는-앱이-정하고-yaml은-맞춰-준다">26</a></td></tr>
 <tr><td>Job 옵션(backoffLimit 등)을 Pod 레벨에</td><td><code>jobTemplate.spec</code> 바로 아래</td><td><a href="26-pod-config.html#job과-cronjob-필드는-jobtemplatespec-바로-아래">26</a></td></tr>
 <tr><td>Ingress host에 NodePort(<code>:31080</code> 등)를 붙임</td><td>host에는 도메인만</td><td><a href="22-service-ingress.html#ingress-host에는-도메인만-쓴다">22</a></td></tr>
+<tr><td><code>kubectl patch … --patch -file x.yaml</code></td><td><code>--patch-file</code>은 한 단어다. 띄어 쓰면 <code>-file</code>을 패치 내용으로, <code>x.yaml</code>을 리소스 이름으로 읽는다</td><td><a href="21-storage.html#storageclass-patch-파일이-안-먹는다">21</a></td></tr>
+<tr><td>requests를 limits보다 크게 적음</td><td>limits 이하로. 넘으면 거부된다</td><td><a href="27-hpa.html#requests는-예약-limits는-상한">27</a></td></tr>
+<tr><td>옆에 있는 비슷한 이름의 파일을 적용함</td><td>파일 경로를 통째로 복사한다</td><td></td></tr>
+<tr><td>잘못 만든 리소스를 두고 이름만 바꿔 다시 만듦</td><td>바로 지운다. 이름이 달라도 같은 볼륨을 두고 부딪힌다</td><td><a href="21-storage.html#pv-같은-볼륨을-쓰는-deployment가-둘이라-하나가-죽는다">21</a></td></tr>
+</tbody>
+</table></div>
+</section>
+<section class="concept" id="겉으로는-멀쩡해-보이는-실수">
+<h3>겉으로는 멀쩡해 보이는 실수</h3>
+<p>에러가 안 나서 다 된 줄 알고 넘어가는 것들이다. 만든 뒤에 결과를 한 번 더 조회해야 보인다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>실수</th><th>보이는 모습</th><th>확인하는 법</th><th>노트</th></tr></thead>
+<tbody>
+<tr><td>argo-cd 차트에 <code>--skip-crds</code></td><td>파일이 잘 만들어진다</td><td><code>grep -c 'kind: CustomResourceDefinition'</code></td><td><a href="09-helm.html#helm-skip-crds로-뺐는데-파일에-crd가-남아-있다">09</a></td></tr>
+<tr><td><code>helm template</code>에서 <code>-n</code>, <code>--version</code>을 뺌</td><td>파일이 잘 만들어진다</td><td>파일의 <code>namespace:</code>와 <code>helm.sh/chart</code></td><td><a href="09-helm.html#install은-릴리스를-만들고-template은-yaml만-출력한다">09</a></td></tr>
+<tr><td>사이드카 명령이 바로 끝남</td><td><code>1/1 Running</code></td><td>READY 숫자, 사이드카 자신의 로그</td><td><a href="12-sidecar.html#사이드카-running인데-사이드카가-꺼져-있다">12</a></td></tr>
+<tr><td>limits를 너무 작게 줌</td><td>처음에는 <code>Running</code></td><td>RESTARTS, <code>describe</code>의 <code>Last State</code></td><td><a href="27-hpa.html#limits-조금씩만-주면-되는-줄-알았다">27</a></td></tr>
+<tr><td>같은 볼륨을 쓰는 Deployment가 둘</td><td>PVC는 <code>Bound</code></td><td>RESTARTS와 로그, <code>describe pvc</code>의 <code>Used By</code></td><td><a href="21-storage.html#pv-같은-볼륨을-쓰는-deployment가-둘이라-하나가-죽는다">21</a></td></tr>
+<tr><td>기본 StorageClass가 둘</td><td><code>(default)</code>가 하나만 보인다 (v1.37부터)</td><td><code>kubectl describe sc</code>의 <code>IsDefaultClass</code></td><td><a href="21-storage.html#기본-클래스-지정과-용량-늘리기">21</a></td></tr>
+<tr><td>patch 파일에서 <code>metadata:</code>를 빠뜨림</td><td><code>patched (no change)</code></td><td>바꾼 값을 다시 조회</td><td><a href="21-storage.html#storageclass-patch-파일이-안-먹는다">21</a></td></tr>
+<tr><td>sysctl 값을 파일에만 적음</td><td>파일 내용은 맞다</td><td><code>sysctl &lt;이름&gt;</code>으로 지금 값</td><td><a href="29-kubeadm-install.html#sysctl-파일에-적었는데-값이-그대로다">29</a></td></tr>
+<tr><td><code>kubectl explain</code>을 한 단계 덜 들어감</td><td>설명이 나온다</td><td>맨 위의 <code>FIELD:</code></td><td><a href="30-crd-operator.html#있는-crd-찾고-읽기">30</a></td></tr>
+<tr><td>Flannel만 있는데 NetworkPolicy를 만듦</td><td>정책이 만들어진다</td><td>막혀야 할 곳에 접속해 보기</td><td><a href="15-cni-networkpolicy.html#정책은-있는데-막히지-않는다면">15</a></td></tr>
 </tbody>
 </table></div>
 </section>
@@ -163,6 +187,8 @@
 <li>작업 전에 문제에 적힌 호스트로 <code>ssh</code>하고, 프롬프트의 호스트 이름을 확인한다. context 전환을 시키는 연습 문제라면 <code>kubectl config current-context</code>로 확인한다.</li>
 <li>적용 전에 미리 본다: <code>kubectl kustomize</code>, <code>helm template</code>, <code>--dry-run</code>, <code>kubeadm upgrade plan</code>.</li>
 <li>적용 후에 확인한다: <code>kubectl get nodes</code>, <code>kubectl get ep</code>, <code>kubectl auth can-i</code>.</li>
+<li><code>Running</code>만 보고 끝내지 않는다. READY, RESTARTS, 로그까지 본다. 값을 고쳤으면 그 값을 다시 조회한다 → <a href="#겉으로는-멀쩡해-보이는-실수">겉으로는 멀쩡해 보이는 실수</a></li>
+<li>그대로 두라는 조건이 있으면, 끝나고 그 값이 안 바뀌었는지도 본다.</li>
 <li>출력이 길면 grep으로 줄인다: <code>-i</code>(대소문자 무시), <code>-A n</code>(아래 n줄 더), <code>-E "a|b"</code>(여러 단어). 옵션 정리 → <a href="17-kubelet.html#grep--ei는-확장-정규식과-대소문자-무시를-합친-것">17</a></li>
 <li>입력 줄이기: 미리 설정된 <code>k</code>(연습 환경에 없으면 <code>alias k=kubectl</code>), <code>kubectl get deploy</code>처럼 줄임말(po, svc, deploy, ds, cm, ns, csr) 사용.</li>
 <li>필드 이름은 <code>kubectl explain</code>으로, annotation 이름은 문서 예시에서 찾는다. annotation은 컨트롤러마다 달라서 explain에 없다.</li>
@@ -183,6 +209,7 @@
 <li><code>--sort-by</code>는 항목 하나 기준 경로라 <code>.items[*]</code> 없이 쓴다: <code>kubectl get pv --sort-by=.spec.capacity.storage</code>. <code>-o jsonpath</code>는 전체 목록 기준이라 <code>.items[*]</code>가 필요하다.</li>
 <li><code>--sort-by</code>는 용량(<code>1Gi</code>, <code>500Mi</code>)을 숫자로 비교한다. kubectl 소스(<code>sorter.go</code>)가 값이 Quantity로 읽히면 크기로 비교하고, 아니면 문자열로 비교한다(2026-12-20 master 기준 확인).</li>
 <li>파일 내용으로 찾으면 <code>grep -rl '찾을말' /경로</code>(<code>-l</code>은 파일 이름만), 이름으로 찾으면 <code>find /경로 -name '*.yaml'</code>.</li>
+<li><code>~</code>는 지금 로그인한 사용자의 홈이다. root면 <code>/root</code>, 일반 사용자면 보통 <code>/home/&lt;이름&gt;</code>이다. <code>sudo -i</code>를 하면 <code>~</code>가 가리키는 곳도 바뀐다. 어느 폴더에 있든 <code>~/파일</code>은 같은 파일이다.</li>
 <li>apt는 Advanced Package Tool의 약자다. 쿠버네티스 저장소 주소(<code>/etc/apt/sources.list.d/kubernetes.list</code>)에 마이너 버전이 들어 있어서 업그레이드 때 먼저 바꾼다 → <a href="02-upgrade.html#막힐-때">02</a></li>
 <li><code>/opt</code> 아래 <code>cni</code>(<code>/opt/cni/bin</code>)와 <code>containerd</code>는 표준 위치다 → <a href="13-cri-cni.html">13</a></li>
 </ul>

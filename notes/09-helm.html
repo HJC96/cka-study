@@ -13,6 +13,7 @@
 <a class="to-map" href="../index.html#지도">지도</a>
 <span class="crumb">09. Helm</span>
 
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -34,6 +35,12 @@
 <li><a href="#확인과-삭제에서-헷갈리는-것">확인과 삭제에서 헷갈리는 것</a></li>
 <li><a href="#upgrade와-rollback-주의">upgrade와 rollback 주의</a></li>
 <li><a href="#helm-3과-4의-플래그-차이">Helm 3과 4의 플래그 차이</a></li>
+</ol>
+</li>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
+<ol>
+<li><a href="#helm-skip-crds로-뺐는데-파일에-crd가-남아-있다"><span class="tag">Helm</span> --skip-crds로 뺐는데 파일에 CRD가 남아 있다</a></li>
+<li><a href="#helm-차트-자리에-저장소-주소를-넣었다"><span class="tag">Helm</span> 차트 자리에 저장소 주소를 넣었다</a></li>
 </ol>
 </li>
 </ol>
@@ -162,7 +169,9 @@ helm get values &lt;릴리스&gt; -n &lt;ns&gt; --revision 1  <span class="c"># 
 helm template argocd argo/argo-cd \
   -n argocd --version &lt;차트 버전&gt; \
   --set crds.install=false &gt; argocd.yaml
-grep -c 'kind: CustomResourceDefinition' argocd.yaml   <span class="c"># CRD를 뺐으면 0</span></code></pre></div>
+grep -c 'kind: CustomResourceDefinition' argocd.yaml   <span class="c"># CRD를 뺐으면 0</span>
+grep '^  namespace:' argocd.yaml | sort | uniq -c      <span class="c"># -n으로 준 이름만 나오는지</span>
+grep -m1 'helm.sh/chart' argocd.yaml                   <span class="c"># --version으로 준 차트 버전인지</span></code></pre></div>
 <div class="table-wrap"><table>
 <thead><tr><th>옵션</th><th>뜻</th></tr></thead>
 <tbody>
@@ -186,6 +195,7 @@ grep -c 'kind: CustomResourceDefinition' argocd.yaml   <span class="c"># CRD를 
 </tbody>
 </table></div>
 <p class="warn">⚠️ template과 <code>--dry-run</code> 결과에는 Secret 값도 그대로 찍힌다(Helm 문서 주의사항).</p>
+<p class="warn">⚠️ template에서 <code>-n</code>이나 <code>--version</code>을 빼도 에러가 안 난다. argo-cd 차트는 <code>-n</code>이 없으면 현재 컨텍스트의 네임스페이스(보통 <code>default</code>)가 적힌 YAML이 나오고, <code>--version</code>이 없으면 최신 차트로 만들어진다. 뽑은 파일을 위의 grep으로 확인한다.</p>
 </section>
 <section class="concept" id="crd를-빼는-방법은-차트마다-다르다">
 <h3>CRD를 빼는 방법은 차트마다 다르다</h3>
@@ -283,6 +293,50 @@ helm uninstall argocd -n argocd --keep-history   <span class="c"># 기록을 남
 </section>
 </section>
 
+<section class="part labs" id="labs">
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="helm-skip-crds로-뺐는데-파일에-crd가-남아-있다">
+<h3><span class="tag">Helm</span> --skip-crds로 뺐는데 파일에 CRD가 남아 있다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>helm template</code>에 <code>--skip-crds</code>를 붙이면 어느 차트든 CRD가 빠지는 줄 알았다. 뽑은 파일은 길어서, 훑어보고 없다고 생각했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>argo-cd 차트는 CRD를 <code>crds/</code>가 아니라 <code>templates/</code> 안에 둔다. <code>--skip-crds</code>는 <code>crds/</code>만 건너뛰니 아무것도 안 빠지고, 차트가 정해 둔 값으로 꺼야 한다. 눈으로 찾지 말고 개수를 센다. 차트 10.20.14에서 세어 보니 이렇게 나왔다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>붙인 옵션</th><th>CRD</th></tr></thead>
+<tbody>
+<tr><td>없음</td><td>3개</td></tr>
+<tr><td><code>--skip-crds</code></td><td>3개</td></tr>
+<tr><td><code>--set crds.install=false</code></td><td>0개</td></tr>
+</tbody>
+</table></div>
+<div class="code" data-lang="bash"><pre><code>helm show values argo/argo-cd --version &lt;차트 버전&gt; | grep -A6 '^crds'   <span class="c"># 끄는 값의 이름 찾기</span>
+<span class="c"># crds:</span>
+<span class="c">#   install: true      →  --set crds.install=false</span>
+grep -c 'kind: CustomResourceDefinition' argocd.yaml</code></pre></div>
+<ul>
+<li><code>crds.install</code>은 쿠버네티스 문서에 없다. 차트를 만든 사람이 정한 이름이라 차트마다 다르다. 외우지 말고 <code>helm show values</code>에서 찾아 들여쓰기를 점으로 잇는다.</li>
+<li>순서: values에 CRD를 끄는 값이 있으면 <code>--set</code>, 없으면 <code>--skip-crds</code>. 어느 쪽이든 마지막에 센다 → <a href="#crd를-빼는-방법은-차트마다-다르다">CRD를 빼는 방법</a></li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="helm-차트-자리에-저장소-주소를-넣었다">
+<h3><span class="tag">Helm</span> 차트 자리에 저장소 주소를 넣었다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>helm install argocd https://argoproj.github.io/argo-helm</code>을 쳤더니 <code>does not appear to be a gzipped archive; got 'text/html; charset=utf-8'</code>이라고 나왔다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>저장소는 차트가 모여 있는 곳이지 차트가 아니다. 차트 압축 파일을 받으려다 웹페이지를 받아서 난 에러다. 저장소를 먼저 등록하고, 그때 붙인 이름으로 <code>저장소/차트</code>를 적는다.</p>
+<div class="code" data-lang="bash"><pre><code>helm repo add argo https://argoproj.github.io/argo-helm
+helm search repo argo/argo-cd            <span class="c"># 저장소/차트 이름과 버전 확인</span>
+
+<span class="c">#            릴리스    저장소/차트</span>
+helm install argocd    argo/argo-cd  -n argocd --create-namespace</code></pre></div>
+<ul>
+<li>차트는 설치 파일, 릴리스는 그것으로 설치한 결과다. 같은 차트를 여러 번 설치할 수 있어서 이름을 따로 붙인다. 설치한 뒤의 upgrade, rollback, uninstall에는 릴리스 이름을 쓴다 → <a href="#용어">용어</a></li>
+<li>YAML 파일만 만들면 되는 일이면 <code>install</code>이 아니라 <code>template</code>이다.</li>
+</ul></li>
+</ul>
+</article>
+</section>
 
 <nav class="pager">
 <a class="prev" href="08-rbac.html"><span>← 번호순 이전</span>08. 인가(Authorization) · RBAC</a>

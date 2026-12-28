@@ -39,6 +39,7 @@
 <li><a href="#networkpolicy-정책을-만들었는데-아무것도-안-막힌다"><span class="tag">NetworkPolicy</span> 정책을 만들었는데 아무것도 안 막힌다</a></li>
 <li><a href="#cni-flannel을-지웠는데-흔적이-남는다"><span class="tag">CNI</span> Flannel을 지웠는데 흔적이 남는다</a></li>
 <li><a href="#cni-apply가-annotation이-너무-길다며-실패한다"><span class="tag">CNI</span> apply가 annotation이 너무 길다며 실패한다</a></li>
+<li><a href="#cni-operator만-받고-다-설치한-줄-알았다"><span class="tag">CNI</span> operator만 받고 다 설치한 줄 알았다</a></li>
 </ol>
 </li>
 </ol>
@@ -316,7 +317,28 @@ sudo rm /etc/cni/net.d/10-flannel.conflist</code></pre></div></li>
 <ul>
 <li class="situation"><p><strong>몰랐던 것</strong>: 늘 쓰던 <code>kubectl apply</code>가 CRD 묶음에서만 실패했다.</p></li>
 <li class="answer"><p><strong>알게 된 것</strong></p>
-<p>apply는 YAML 전체를 annotation에 복사해 두는데 그 크기에 한도가 있다. 처음 설치라면 <code>kubectl create -f</code>, 이미 있으면 <code>kubectl apply --server-side -f</code>를 쓴다 → <a href="#큰-crd-묶음은-apply-말고-create">이유</a></p></li>
+<p>apply는 YAML 전체를 annotation에 복사해 두는데 그 크기에 한도가 있다. 처음 설치라면 <code>kubectl create -f</code>, 이미 있으면 <code>kubectl apply --server-side -f</code>를 쓴다 → <a href="#큰-crd-묶음은-apply-말고-create">이유</a></p>
+<ul>
+<li>나머지는 다 만들어지고 제일 큰 CRD(<code>installations.operator.tigera.io</code>)만 빠진다. 출력이 길어서 마지막 에러 한 줄을 놓치기 쉽다. 그러면 operator Pod가 <code>no matches for kind "Installation"</code>을 내며 계속 죽는다.</li>
+<li>그때는 <code>kubectl create -f</code>를 한 번 더 한다. 있는 것은 <code>AlreadyExists</code>로 넘어가고 빠진 것만 만들어진다.</li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="cni-operator만-받고-다-설치한-줄-알았다">
+<h3><span class="tag">CNI</span> operator만 받고 다 설치한 줄 알았다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>tigera-operator.yaml</code>을 받아 놓고 Calico를 다 설치한 줄 알았다. Pod 대역을 어느 파일에서 바꾸는지도 몰랐다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>받은 파일은 <code>kubectl create -f</code>로 넣어야 설치가 시작된다. 그것도 설치해 주는 프로그램(operator)까지다. 무엇을 어떤 대역으로 깔지는 <code>custom-resources.yaml</code>에 적고, 이 주문서까지 넣어야 Calico가 뜬다. 대역은 이 파일의 <code>cidr</code> 한 줄이다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get pods -n tigera-operator          <span class="c"># 없으면 operator 파일을 아직 안 넣은 것</span>
+kubectl get installation                     <span class="c"># 비어 있으면 주문서를 아직 안 넣은 것</span>
+kubectl get pods -n calico-system            <span class="c"># 실제 Calico. calico-node가 노드 수만큼 Running</span>
+
+<span class="c"># 클러스터의 Pod 대역. kubeadm으로 만들었으면 여기에도 적혀 있다</span>
+kubectl get cm kubeadm-config -n kube-system -o yaml | grep podSubnet</code></pre></div>
+<ul>
+<li>두 파일은 같은 경로(<code>manifests/</code>)에 있다. 주소를 하나만 받았으면 파일 이름만 바꿔 받는다 → <a href="#calico는-tigera-operator로-세-단계">세 단계</a></li>
+</ul></li>
 </ul>
 </article>
 </section>

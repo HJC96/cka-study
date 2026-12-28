@@ -13,6 +13,7 @@
 <a class="to-map" href="../index.html#지도">지도</a>
 <span class="crumb">27. requests · limits와 HPA</span>
 
+<button type="button" class="quiz-toggle" aria-pressed="false" title="알게 된 것을 흐리게 가린다">정답 가리기</button>
 </header>
 <div class="layout">
 <nav class="toc" aria-label="이 페이지 목차">
@@ -22,12 +23,19 @@
 <li><a href="#concepts">개념</a>
 <ol>
 <li><a href="#requests는-예약-limits는-상한">requests는 예약, limits는 상한</a></li>
+<li><a href="#노드-자원을-pod-수로-나누기">노드 자원을 Pod 수로 나누기</a></li>
 <li><a href="#메모리가-모자라면-누가-먼저-쫓겨나나">메모리가 모자라면 누가 먼저 쫓겨나나</a></li>
 <li><a href="#hpa는-사용량-비율로-replicas를-정한다">HPA는 사용량 비율로 replicas를 정한다</a></li>
 <li><a href="#만드는-법">만드는 법</a></li>
 <li><a href="#hpa를-쓰면-yaml에서-replicas를-뺀다">HPA를 쓰면 YAML에서 replicas를 뺀다</a></li>
 <li><a href="#targets가-unknown이면-두-가지를-본다">TARGETS가 unknown이면 두 가지를 본다</a></li>
 <li><a href="#부하를-줘서-확인하기">부하를 줘서 확인하기</a></li>
+</ol>
+</li>
+<li><a href="#labs">💡 몰랐다가 알게 된 것</a>
+<ol>
+<li><a href="#requests-allocatable을-남은-양으로-알았다"><span class="tag">requests</span> Allocatable을 남은 양으로 알았다</a></li>
+<li><a href="#limits-조금씩만-주면-되는-줄-알았다"><span class="tag">limits</span> 조금씩만 주면 되는 줄 알았다</a></li>
 </ol>
 </li>
 </ol>
@@ -38,7 +46,7 @@
 <p class="eyebrow">NOTE 27</p>
 <h1>requests · limits와 HPA</h1>
 <p class="tldr"><span class="label">외울 한 줄</span>HPA의 CPU %는 limits가 아니라 <strong>requests</strong> 대비다. requests가 없으면 계산을 못 해 TARGETS가 <code>&lt;unknown&gt;</code>에 머문다.<br>requests는 스케줄러가 자리를 잡을 때, limits는 실행 중 상한.</p>
-<p>HPA(HorizontalPodAutoscaler)는 사용량을 보고 Deployment의 replicas를 늘리고 줄인다. 계산의 기준이 requests라서 둘을 같이 정리한다. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령을 실제 클러스터에서 돌려 보지는 않았다.</p>
+<p>HPA(HorizontalPodAutoscaler)는 사용량을 보고 Deployment의 replicas를 늘리고 줄인다. 계산의 기준이 requests라서 둘을 같이 정리한다. 공식 문서와 쿠버네티스 1.37 소스로 확인해 정리했다. 명령은 노드 자원을 나누는 부분만 실제 클러스터(v1.37.0)에서 돌려 봤다.</p>
 </header>
 
 <section class="part concepts" id="concepts">
@@ -68,8 +76,31 @@
 <ul>
 <li>스케줄러는 실제 사용량이 아니라 <strong>requests의 합</strong>으로 판단한다. 노드가 한가해 보여도 requests가 꽉 차 있으면 <code>Insufficient cpu</code>로 Pending이다 → <a href="18-pod-pending.html">18</a></li>
 <li>노드별 requests 합은 <code>kubectl describe node &lt;노드&gt;</code>의 <code>Allocated resources</code>에서 본다.</li>
-<li>명령으로 넣기: <code>kubectl set resources deployment web --requests=cpu=200m,memory=128Mi --limits=cpu=500m,memory=256Mi</code></li>
+<li>명령으로 넣기: <code>kubectl set resources deployment web --requests=cpu=200m,memory=128Mi --limits=cpu=500m,memory=256Mi</code>. init 컨테이너까지 한꺼번에 바뀐다. 하나만 바꾸려면 <code>-c &lt;컨테이너&gt;</code>. <code>--requests</code>만 쓰면 limits는 그대로 남는다.</li>
+<li class="warn">⚠️ requests는 limits보다 클 수 없다. 크게 적으면 <code>must be less than or equal to cpu limit of 500m</code>으로 거부된다. limits를 못 바꾸는 상황이면 requests는 거기까지만 올린다.</li>
+<li><code>kubectl patch</code>로 고칠 때는 컨테이너의 <code>name</code>을 꼭 적는다. 이름으로 컨테이너를 찾아 적은 값만 바꾸기 때문이다. 빼면 <code>does not contain declared merge key: name</code> 에러가 난다.</li>
 <li>네임스페이스에 LimitRange가 있으면 안 적은 값이 기본값으로 채워진다. cpu·memory를 제한하는 ResourceQuota가 있으면 그 값을 안 적은 Pod는 생성이 거부된다(<code>must specify …</code>).</li>
+</ul>
+</section>
+<section class="concept" id="노드-자원을-pod-수로-나누기">
+<h3>노드 자원을 Pod 수로 나누기</h3>
+<p>한 노드에 같은 Pod를 여러 개 띄우면서 자원을 고르게 나눠 줄 때의 계산이다.</p>
+<div class="code"><pre><code>Pod 하나의 requests = (Allocatable − 다른 Pod의 Requests) ÷ Pod 수, 그다음 10~20% 낮춤
+
+예: Pod 4개. Allocatable은 cpu 4, memory 7900Mi
+    다른 Pod의 Requests는 cpu 400m, memory 300Mi
+    CPU    (4000 − 400) ÷ 4 = 900m    → 800m
+    메모리 (7900 − 300) ÷ 4 = 1900Mi  → 1600Mi</code></pre></div>
+<div class="code" data-lang="bash"><pre><code>kubectl scale deployment web --replicas=0                         <span class="c"># 내 Pod가 계산에 섞이지 않게</span>
+kubectl describe node node01 | grep -A8 '^Allocatable'            <span class="c"># 총량</span>
+kubectl describe node node01 | grep -A6 '^Allocated resources'    <span class="c"># 예약된 양은 Requests 칸</span>
+kubectl set resources deployment web --requests=cpu=800m,memory=1600Mi
+kubectl scale deployment web --replicas=4</code></pre></div>
+<ul>
+<li>단위: CPU <code>1</code> = <code>1000m</code>. 메모리는 <code>Ki ÷ 1024 = Mi</code>, <code>1Gi</code> = <code>1024Mi</code>.</li>
+<li>Deployment에는 Pod 하나의 값을 적는다. 모든 Pod에 똑같이 들어간다.</li>
+<li>일반 init 컨테이너는 메인과 동시에 돌지 않으니 더하지 않는다. init 중 가장 큰 값과 메인 컨테이너들의 합 가운데 큰 쪽이 Pod의 몫이다. 계속 떠 있는 네이티브 사이드카(→ <a href="12-sidecar.html#사이드카-restartpolicy를-무조건-적는-줄-알았다">12</a>)는 더한다.</li>
+<li>문서: <a href="https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/" target="_blank" rel="noopener">Resource Management for Pods and Containers</a></li>
 </ul>
 </section>
 <section class="concept" id="메모리가-모자라면-누가-먼저-쫓겨나나">
@@ -186,6 +217,36 @@ kubectl get hpa php-apache --watch</code></pre></div>
 </section>
 </section>
 
+<section class="part labs" id="labs">
+<h2>💡 몰랐다가 알게 된 것</h2>
+<article class="lab" id="requests-allocatable을-남은-양으로-알았다">
+<h3><span class="tag">requests</span> Allocatable을 남은 양으로 알았다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: <code>describe node</code>의 Allocatable이 남은 양인 줄 알았다. 이미 예약된 양을 따로 빼야 하는지 몰랐다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>Allocatable은 남은 양이 아니라 Pod에 줄 수 있는 <strong>총량</strong>이다. Pod가 떠 있어도 줄지 않는다. 이미 예약된 양을 직접 빼야 한다. 안 빼고 나누면 마지막 Pod가 <code>Insufficient cpu</code>로 Pending이 된다.</p>
+<ul>
+<li>빼는 값은 <code>Allocated resources</code>의 <strong>Requests</strong> 칸이다. Limits 칸이 아니다. 스케줄러가 requests로 자리를 세기 때문이다.</li>
+<li>내 Pod가 이미 떠 있으면 그 requests도 합에 들어 있다. 0개로 줄여 놓고 본다 → <a href="#노드-자원을-pod-수로-나누기">계산하는 법</a></li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="limits-조금씩만-주면-되는-줄-알았다">
+<h3><span class="tag">limits</span> 조금씩만 주면 되는 줄 알았다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: Pod가 다 뜨기만 하면 된다고 생각해 requests와 limits를 아주 작게 적었다. 처음에는 Running이었는데 앱이 응답하지 않았고, 나중에는 재시작을 반복했다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>limits는 그 이상 못 쓰게 막는 값이다. 앱이 실제로 쓰는 양보다 작으면 CPU는 느려져서 응답을 못 하고, 메모리는 <code>OOMKilled</code>로 죽는다. 자리가 잡히는 것과 앱이 도는 것은 다르다.</p>
+<div class="code" data-lang="bash"><pre><code>kubectl get pods                                      <span class="c"># RESTARTS가 오르는지</span>
+kubectl describe pod &lt;파드&gt; | grep -A3 'Last State'   <span class="c"># Reason: OOMKilled</span>
+kubectl top pod --containers                          <span class="c"># 실제로 쓰는 양</span></code></pre></div>
+<ul>
+<li>반대로 너무 크게 적으면 자리가 모자라 Pending이 된다. 그래서 노드의 자원을 Pod 수로 나눈 값에서 조금만 낮춘다.</li>
+<li>쓰는 양을 보는 법 → <a href="28-metrics-top.html">28</a></li>
+</ul></li>
+</ul>
+</article>
+</section>
 
 <nav class="pager">
 <a class="prev" href="26-pod-config.html"><span>← 번호순 이전</span>26. 파드 스펙 · Probe · Job · env · toleration</a>

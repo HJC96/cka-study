@@ -32,6 +32,7 @@
 <li><a href="#labs">💡 몰랐다가 알게 된 것</a>
 <ol>
 <li><a href="#drain-uncordon하면-pod가-돌아오는-줄-알았다"><span class="tag">drain</span> uncordon하면 Pod가 돌아오는 줄 알았다</a></li>
+<li><a href="#taint-cordon까지-걸었더니-허락한-pod도-못-들어간다"><span class="tag">taint</span> cordon까지 걸었더니 허락한 Pod도 못 들어간다</a></li>
 </ol>
 </li>
 </ol>
@@ -139,6 +140,30 @@ kubectl rollout restart deployment web      <span class="c"># 새 Pod를 만들�
 kubectl get pods -o wide</code></pre></div>
 <ul>
 <li>관련: <a href="#uncordon해도-pod는-돌아오지-않는다">uncordon해도 Pod는 돌아오지 않는다</a></li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="taint-cordon까지-걸었더니-허락한-pod도-못-들어간다">
+<h3><span class="tag">taint</span> cordon까지 걸었더니 허락한 Pod도 못 들어간다</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 아무 Pod나 못 들어오게 하려고 taint와 cordon을 같이 걸었다. toleration을 넣은 Pod까지 Pending이 됐다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>taint는 "toleration이 있는 Pod만 받겠다"이고, cordon은 "새 Pod를 받지 않겠다"이다. 골라서 받으려면 taint만 건다.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>항목</th><th>taint (NoSchedule)</th><th>cordon</th></tr></thead>
+<tbody>
+<tr><td>toleration이 있는 새 Pod</td><td>들어온다</td><td>못 들어온다</td></tr>
+<tr><td>쓰는 때</td><td>전용 노드를 만들 때</td><td>점검, 업그레이드</td></tr>
+<tr><td>푸는 법</td><td>건 명령 끝에 <code>-</code></td><td><code>kubectl uncordon &lt;노드&gt;</code></td></tr>
+<tr><td><code>kubectl get nodes</code></td><td>표시가 없다</td><td><code>SchedulingDisabled</code></td></tr>
+</tbody>
+</table></div>
+<div class="code" data-lang="bash"><pre><code>kubectl describe pod web-0 | tail -5     <span class="c"># unschedulable이 보이면 cordon된 노드</span>
+kubectl get nodes
+kubectl uncordon node01                  <span class="c"># Pending이던 Pod는 다시 만들지 않아도 배치된다</span></code></pre></div>
+<ul>
+<li>DaemonSet Pod는 예외라서 cordon된 노드에도 뜬다.</li>
+<li>toleration 쓰는 법 → <a href="26-pod-config.html#toleration은-허용-nodeselector는-지정">26</a></li>
 </ul></li>
 </ul>
 </article>
