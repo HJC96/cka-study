@@ -41,6 +41,7 @@
 <ol>
 <li><a href="#helm-skip-crds로-뺐는데-파일에-crd가-남아-있다"><span class="tag">Helm</span> --skip-crds로 뺐는데 파일에 CRD가 남아 있다</a></li>
 <li><a href="#helm-차트-자리에-저장소-주소를-넣었다"><span class="tag">Helm</span> 차트 자리에 저장소 주소를 넣었다</a></li>
+<li><a href="#helm-새-차트를-폴더로-받았는데-upgrade인지-install인지"><span class="tag">Helm</span> 새 차트를 폴더로 받았는데 upgrade인지 install인지</a></li>
 </ol>
 </li>
 </ol>
@@ -333,6 +334,24 @@ helm install argocd    argo/argo-cd  -n argocd --create-namespace</code></pre></
 <ul>
 <li>차트는 설치 파일, 릴리스는 그것으로 설치한 결과다. 같은 차트를 여러 번 설치할 수 있어서 이름을 따로 붙인다. 설치한 뒤의 upgrade, rollback, uninstall에는 릴리스 이름을 쓴다 → <a href="#용어">용어</a></li>
 <li>YAML 파일만 만들면 되는 일이면 <code>install</code>이 아니라 <code>template</code>이다.</li>
+</ul></li>
+</ul>
+</article>
+<article class="lab" id="helm-새-차트를-폴더로-받았는데-upgrade인지-install인지">
+<h3><span class="tag">Helm</span> 새 차트를 폴더로 받았는데 upgrade인지 install인지</h3>
+<ul>
+<li class="situation"><p><strong>몰랐던 것</strong>: 차트가 서버의 폴더에 있을 때도 <code>repo add</code>부터 하는 줄 알았다. 새 버전 차트니까 무조건 <code>upgrade</code>인 줄도 알았다.</p></li>
+<li class="answer"><p><strong>알게 된 것</strong></p>
+<p>폴더에 있으면 받아 올 것이 없어서 <code>repo</code> 명령이 필요 없다. 차트 자리에 폴더 경로를 적는다. <code>upgrade</code>는 <strong>같은 릴리스</strong>를 바꾸는 것이라, 새 릴리스 이름으로 띄우고 옛것을 지우라는 요구라면 <code>install</code> 다음 <code>uninstall</code>이다.</p>
+<div class="code" data-lang="bash"><pre><code>helm list -A                          <span class="c"># 옛 릴리스의 네임스페이스</span>
+helm lint ./shop-chart                <span class="c"># 0 chart(s) failed면 통과. [INFO]는 실패가 아니다</span>
+helm install shop-new ./shop-chart -n shop
+helm list -n shop                     <span class="c"># deployed인지</span>
+kubectl get pods -n shop              <span class="c"># 새 Pod가 Running인지</span>
+helm uninstall shop-old -n shop       <span class="c"># 확인한 다음에 지운다</span></code></pre></div>
+<ul>
+<li>폴더로 설치할 때는 <code>--version</code>을 안 붙인다. Helm 3.22.2에서 없는 버전을 붙여 봐도 무시하고 폴더의 차트를 설치했다.</li>
+<li><code>./</code>를 붙여 경로로 적는다. 경로가 틀리면 저장소 이름으로 읽어서 <code>non-absolute URLs should be in form of repo_name/path_to_chart</code>가 나온다.</li>
 </ul></li>
 </ul>
 </article>
